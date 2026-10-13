@@ -1,0 +1,16 @@
+E1-S B-soft (posterior avg of banks)  b0=(0.5, 0.5): cost  13.825 +- 0.086 | mean entropy 0.693
+E1-S B-soft (posterior avg of banks)  b0=(0.55, 0.45): cost   9.382 +- 0.068 | mean entropy 0.513
+E1-S B-soft (posterior avg of banks)  b0=(0.7, 0.3): cost   8.035 +- 0.058 | mean entropy 0.475
+E1-S B-soft (posterior avg of banks)  b0=(0.95, 0.05): cost   7.544 +- 0.055 | mean entropy 0.455
+E1-S B-soft (posterior avg of banks)  b0=U(0,1): cost   8.112 +- 0.061 | mean entropy 0.474
+E1-S MAP routing                      b0=(0.5, 0.5): cost   4.024 +- 0.019 | mean entropy 0.216
+E1-S MAP routing                      b0=(0.55, 0.45): cost   4.024 +- 0.019 | mean entropy 0.216
+E1-S MAP routing                      b0=(0.7, 0.3): cost   4.027 +- 0.019 | mean entropy 0.216
+E1-S MAP routing                      b0=(0.95, 0.05): cost   4.076 +- 0.019 | mean entropy 0.216
+E1-S MAP routing                      b0=U(0,1): cost   4.043 +- 0.019 | mean entropy 0.216
+E1-S QMDP (quadratic, exact argmin)   b0=(0.5, 0.5): cost  13.825 +- 0.086 | mean entropy 0.693
+E1-S QMDP (quadratic, exact argmin)   b0=(0.55, 0.45): cost   7.991 +- 0.049 | mean entropy 0.468
+E1-S QMDP (quadratic, exact argmin)   b0=(0.7, 0.3): cost   7.096 +- 0.044 | mean entropy 0.439
+E1-S QMDP (quadratic, exact argmin)   b0=(0.95, 0.05): cost   6.897 +- 0.043 | mean entropy 0.426
+E1-S QMDP (quadratic, exact argmin)   b0=U(0,1): cost   7.194 +- 0.045 | mean entropy 0.440
+reference: Bayes 3.85, oracle 2.57, no control 13.83

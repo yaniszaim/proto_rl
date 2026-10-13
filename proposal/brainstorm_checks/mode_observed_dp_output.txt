@@ -1,0 +1,3 @@
+E1-S: clipped Riccati 2.571 +- 0.004 | constrained mode-observed DP 2.571 +- 0.004 (grid value 2.575)
+E1-A: clipped Riccati 12.016 +- 0.026 | constrained mode-observed DP 12.009 +- 0.026 (grid value 12.033)
+E1-M: clipped Riccati 3.270 +- 0.008 | constrained mode-observed DP 3.270 +- 0.008 (grid value 3.285)

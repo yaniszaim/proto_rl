@@ -1,0 +1,10 @@
+
+=== E1-S  (Bayes belief-DP reference: E1-S 3.85, E1-A 18.3; oracle Z: E1-S 2.57, E1-A 12.0)
+soft     | init (regime-optimal refs):  13.700 +- 0.069 | CEM-optimized refs:   7.000 +- 0.043
+map      | init (regime-optimal refs):   4.003 +- 0.015 | CEM-optimized refs:   4.002 +- 0.015
+gbelief  | init (regime-optimal refs):   4.413 +- 0.016 | CEM-optimized refs:   4.164 +- 0.014
+
+=== E1-A  (Bayes belief-DP reference: E1-S 3.85, E1-A 18.3; oracle Z: E1-S 2.57, E1-A 12.0)
+soft     | init (regime-optimal refs):  49.591 +- 0.244 | CEM-optimized refs:  34.224 +- 0.196
+map      | init (regime-optimal refs):  19.362 +- 0.078 | CEM-optimized refs:  19.346 +- 0.079
+gbelief  | init (regime-optimal refs):  24.198 +- 0.121 | CEM-optimized refs:  23.346 +- 0.117

@@ -1,0 +1,43 @@
+
+=== E1-S: g=[0.35, -0.35], sigma=0.15
+Riccati gains at t=0: K=[1.985, -1.985], curvature S g^2+rho=[0.204, 0.204]
+oracle Z (Riccati, clipped)            cost    2.574 +- 0.005 | pre-clip saturation 0.004 | mean belief entropy 0.241
+no control (a=0)                       cost   13.825 +- 0.086 | pre-clip saturation 0.000 | mean belief entropy 0.693
+B-soft (posterior avg of banks)        cost   13.825 +- 0.086 | pre-clip saturation 0.000 | mean belief entropy 0.693
+stakes-weighted banks                  cost   13.825 +- 0.086 | pre-clip saturation 0.000 | mean belief entropy 0.693
+QMDP (quadratic, exact argmin)         cost   13.825 +- 0.086 | pre-clip saturation 0.000 | mean belief entropy 0.693
+MAP routing                            cost    4.024 +- 0.019 | pre-clip saturation 0.000 | mean belief entropy 0.216
+Thompson (sample regime from b)        cost    4.560 +- 0.022 | pre-clip saturation 0.000 | mean belief entropy 0.216
+B-soft + probe 0.2 when max b<0.9      cost    6.440 +- 0.044 | pre-clip saturation 0.000 | mean belief entropy 0.326
+B-soft + probe 0.4 when max b<0.9      cost    5.764 +- 0.039 | pre-clip saturation 0.001 | mean belief entropy 0.259
+belief DP solved in 50.8s; grid estimate of Bayes cost E[V0(x0, b=1/2)] = 3.873
+Bayes-optimal (belief DP, greedy MC)   cost    3.852 +- 0.023 | mean belief entropy 0.207
+
+=== E1-A: g=[0.35, -0.2], sigma=0.3
+Riccati gains at t=0: K=[1.987, -2.567], curvature S g^2+rho=[0.205, 0.113]
+oracle Z (Riccati, clipped)            cost   12.111 +- 0.038 | pre-clip saturation 0.197 | mean belief entropy 0.281
+no control (a=0)                       cost   50.060 +- 0.300 | pre-clip saturation 0.000 | mean belief entropy 0.693
+B-soft (posterior avg of banks)        cost   46.514 +- 0.311 | pre-clip saturation 0.000 | mean belief entropy 0.623
+stakes-weighted banks                  cost   43.617 +- 0.314 | pre-clip saturation 0.000 | mean belief entropy 0.588
+QMDP (quadratic, exact argmin)         cost   32.383 +- 0.188 | pre-clip saturation 0.065 | mean belief entropy 0.468
+MAP routing                            cost   18.907 +- 0.094 | pre-clip saturation 0.000 | mean belief entropy 0.257
+Thompson (sample regime from b)        cost   22.246 +- 0.112 | pre-clip saturation 0.000 | mean belief entropy 0.255
+B-soft + probe 0.2 when max b<0.9      cost   43.690 +- 0.310 | pre-clip saturation 0.000 | mean belief entropy 0.582
+B-soft + probe 0.4 when max b<0.9      cost   40.134 +- 0.309 | pre-clip saturation 0.018 | mean belief entropy 0.489
+belief DP solved in 49.7s; grid estimate of Bayes cost E[V0(x0, b=1/2)] = 18.493
+Bayes-optimal (belief DP, greedy MC)   cost   18.324 +- 0.131 | mean belief entropy 0.242
+
+=== E1-M: g=[0.35, 0.15], sigma=0.15
+Riccati gains at t=0: K=[1.989, 2.769], curvature S g^2+rho=[0.206, 0.091]
+oracle Z (Riccati, clipped)            cost    3.302 +- 0.011 | pre-clip saturation 0.026 | mean belief entropy 0.509
+no control (a=0)                       cost   13.825 +- 0.086 | pre-clip saturation 0.000 | mean belief entropy 0.693
+B-soft (posterior avg of banks)        cost    3.336 +- 0.011 | pre-clip saturation 0.000 | mean belief entropy 0.505
+stakes-weighted banks                  cost    3.336 +- 0.011 | pre-clip saturation 0.000 | mean belief entropy 0.514
+QMDP (quadratic, exact argmin)         cost    3.334 +- 0.011 | pre-clip saturation 0.023 | mean belief entropy 0.513
+MAP routing                            cost    3.347 +- 0.011 | pre-clip saturation 0.000 | mean belief entropy 0.506
+Thompson (sample regime from b)        cost    3.351 +- 0.011 | pre-clip saturation 0.000 | mean belief entropy 0.504
+B-soft + probe 0.2 when max b<0.9      cost    3.713 +- 0.010 | pre-clip saturation 0.021 | mean belief entropy 0.427
+B-soft + probe 0.4 when max b<0.9      cost    4.369 +- 0.009 | pre-clip saturation 0.060 | mean belief entropy 0.366
+belief DP solved in 52.2s; grid estimate of Bayes cost E[V0(x0, b=1/2)] = 3.337
+Bayes-optimal (belief DP, greedy MC)   cost    3.295 +- 0.016 | mean belief entropy 0.511
+/opt/anaconda3/bin/python -I ambiguity_trap.py E1-S E1-A E1-M --dp  183.63s user 28.78s system 97% cpu 3:38.55 total

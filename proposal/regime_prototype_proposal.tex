@@ -1,0 +1,105 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.78in,headheight=14pt,headsep=17pt,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath,microtype}
+\usepackage{amsmath,enumitem,xcolor,titlesec,fancyhdr,lastpage,hyperref}
+\definecolor{ink}{HTML}{18364A}
+\definecolor{muted}{HTML}{52616B}
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,
+  pdftitle={Regime-Conditioned Prototype Policies},
+  pdfauthor={Yanis Zaim},pdfsubject={Brief research proposal}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}Regime-conditioned prototype policies}
+\fancyhead[R]{\small\color{muted}Research proposal}
+\fancyfoot[L]{\small\color{muted}Yanis Zaim}
+\fancyfoot[R]{\small\color{muted}\thepage\,/\,\pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{firstpage}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{9pt}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=3pt,topsep=3pt,parsep=0pt}
+\emergencystretch=1.5em
+\widowpenalty=10000
+\clubpenalty=10000
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+
+\begin{document}
+\thispagestyle{firstpage}
+{\LARGE\bfseries\color{ink}Regime-Conditioned Prototype Policies\par}
+\vspace{5pt}
+{\small\textbf{Yanis Zaim}\hfill Brief research proposal\par}
+
+\section{Motivation and mathematical setting}
+ProtoHedge computes actions by averaging behaviors attached to representative states. Moving these reference states has not produced consistent gains in our previous studies. We instead ask whether \emph{separate reference sets for recurring conditions} improve control. Examples include changing friction, inventory demand, or market volatility: the same observed state may require different actions under different conditions.
+
+Let $s_t\in\R^d$ be observed, $a_t\in\mathcal A\subset\R^m$ an action, and $z_t\in\{1,\ldots,R\}$ a hidden regime. Assume $\mathcal A$ is closed, bounded, and convex. A regime specifies a transition/reward law. Given $z_t$, its next value is drawn independently of the physical transition:
+\begin{equation}
+ (s_{t+1},r_t)\sim P_{z_t}(\cdot\mid s_t,a_t),
+ \qquad \Pr(z_{t+1}=j\mid z_t=i)=T_{ij}.
+ \label{eq:model}
+\end{equation}
+For a scalar example, let $s_{t+1}=s_t+g_{z_t}a_t+\varepsilon_t$, with $g_1=1$, $g_2=-1$, and independent zero-mean noise of finite variance. Ignoring action bounds, the one-step quadratic-cost solution is
+\begin{equation}
+ a_z^*(s)=\arg\min_a\E[s_{t+1}^{\,2}+\rho a^2\mid s_t=s,z_t=z,a_t=a]
+       =-\frac{g_zs}{1+\rho},\qquad \rho>0.
+ \label{eq:example}
+\end{equation}
+Thus the same $s$ requires opposite actions. This illustrates why state similarity alone may be insufficient; it does not establish that separate prototype sets are necessary.
+
+At decision time, use only $h_t=(s_0,a_0,r_0,\ldots,s_t)$ and the regime belief $b_t(i)=\Pr(z_t=i\mid h_t)$. For horizon $H$ and actions $a_t=\mu_\theta(s_t,b_t)$, solve
+\begin{equation}
+ J(\mu)=\E_\mu\!\left[\sum_{t=0}^{H-1}\gamma^t r_t\right],
+ \qquad \theta^*\in\arg\max_\theta J(\mu_\theta),\quad 0<\gamma\leq1.
+ \label{eq:objective}
+\end{equation}
+Include time-to-go in $s_t$. Under a known model, $(s_t,b_t)$ then contains the information needed for optimal control; in practice, $b_t$ must be estimated.
+
+\section{Proposed policy: regime-specific prototypes}
+For regime $i$, select $K_i$ observed training states $p_{ik}$ and attach trainable actions $u_{ik}\in\mathcal A$. Bars denote coordinates standardized on training data only. With temperature $\tau_i>0$,
+\begin{align}
+ w_{ik}(s)&=\frac{\exp(-\|\bar s-\bar p_{ik}\|_2^2/\tau_i)}
+                  {\sum_{j=1}^{K_i}\exp(-\|\bar s-\bar p_{ij}\|_2^2/\tau_i)},
+ &\mu_i(s)&=\sum_{k=1}^{K_i}w_{ik}(s)u_{ik},\label{eq:local}\\
+ \mu_\theta(s,b)&=\sum_{i=1}^R b(i)\mu_i(s)
+       =\sum_{i,k}\underbrace{b(i)w_{ik}(s)}_{\beta_{ik}(s,b)}u_{ik},
+ &K&=\sum_iK_i.\label{eq:policy}
+\end{align}
+Here $b(i)$ weighs regimes and $w_{ik}$ weighs cases within a regime. Since $\beta_{ik}\geq0$ and $\sum_{i,k}\beta_{ik}=1$, the action remains in $\mathcal A$ and can be reconstructed from its reference cases and weights. Initially fix $p_{ik}$ and $\tau_i$, and learn only $\theta=(u_{ik})\in\mathcal A^K$; prototype movement is a later extension.
+
+\newpage
+\section{Inference and learning}
+First evaluate the policy with the true regime, $b_t(i)=\mathbf1\{z_t=i\}$. If this is promising, estimate the regimes from observed transitions. With likelihood $\ell_t(i)=p_i(s_{t+1},r_t\mid s_t,a_t)$, the filter for~\eqref{eq:model} is
+\begin{equation}
+ b_{t+1}(j)=\frac{\sum_iT_{ij}b_t(i)\ell_t(i)}{\sum_i b_t(i)\ell_t(i)}.
+ \label{eq:filter}
+\end{equation}
+Fit the switching model separately before attempting joint training. The outcome at $t+1$ updates the next decision, not $a_t$. Train the policy with a TD3 critic $Q_\psi$, using replay states $\mathcal D$ and actor loss
+\begin{equation}
+ \mathcal L_{\mathrm{actor}}(\theta)
+ =-\E_{(s,b)\sim\mathcal D}\big[Q_\psi(s,b,\mu_\theta(s,b))\big],
+ \qquad \theta\leftarrow\Pi_{\mathcal A^K}\!\left(\theta-\eta\nabla_\theta\mathcal L_{\mathrm{actor}}\right).
+ \label{eq:learning}
+\end{equation}
+The critic estimates discounted return; $\eta>0$ is the step size and $\Pi$ projects reference actions onto their feasible set. A central difficulty is that~\eqref{eq:policy} is linear in $b$, whereas an optimal policy need not be. Averaging suitable actions for separate regimes can give a poor action under uncertainty. Compare this average with selecting one regime and, if needed, directly learning nonlinear weights from $(s,b)$ while keeping the action an explicit convex combination.
+
+\section{Research steps and main test}
+\begin{enumerate}
+ \item \textbf{Known regimes.} Start with switching linear dynamics and quadratic costs. Compare regime-specific prototypes with a global prototype set given the \emph{same true regime}, at equal total $K$, data, and training budget. Also include mode-blind and neural policies.
+ \item \textbf{Hidden regimes.} Compare the filter with a detector using only the current state and a recurrent neural policy. Vary regime duration and overlap; measure return, detection delay, and belief accuracy.
+ \item \textbf{Generality.} Test additional control or inventory tasks and, later, hedging. Examine rare regimes, rapid switching, and whether uncertain action averaging causes failures.
+\end{enumerate}
+The first decision is whether partitioning helps when information is held fixed:
+\begin{equation}
+ \Delta_J=\E_{\text{training seeds}}\!\left[
+ J(\widehat\mu_{\mathrm{separate}}^{\,\mathrm{true\ regime}})
+ -J(\widehat\mu_{\mathrm{global}}^{\,\mathrm{true\ regime}})\right],
+ \qquad K\ \text{fixed}.
+\end{equation}
+Use fresh paired seeds and confidence intervals. Advance to learned detection only if separate sets improve return, or match return with fewer prototypes; otherwise investigate the representation and training before adding complexity.
+\end{document}
