@@ -18,14 +18,16 @@ src/protorl/
   envs/        benchmark environments with hidden regimes (switching linear-quadratic cells)
   filters/     the regime tracker: exact HMM filter producing the belief b_t
   references/  answer keys: regime-known oracle (Riccati + constrained DP), Bayes-optimal belief DP, one-step E0
-  actors/      prototype libraries (exact attribution) and combination rules (AVG, STK, QMDP, MAP, TS, SIW)
+  actors/      prototype libraries (exact attribution), combination rules (AVG, STK, QMDP, MAP, TS, SIW),
+               the belief-space library (G-BEL) and the trainable PyTorch actors (torch_prototypes.py)
+  agents/      TD3 with a pluggable actor (PyTorch; imported only where needed)
   eval/        scenario tapes (shared randomness), rollouts, metrics
   utils/       manifests and I/O
 configs/       cell definitions (i1_cells.yaml) and the frozen version written by I1
 scripts/       one script per experiment (run_i1_benchmark.py, reproduce_table1.py, ...)
 tests/         mathematical and protocol tests (filter = brute-force Bayes, reconstruction, rule reductions, ...)
 results/       small summaries per experiment (bulky arrays are git-ignored)
-docs/          decision log, reference papers (docs/papers/)
+docs/          decision log, theory draft (docs/theory/propositions.pdf), reference papers (docs/papers/)
 proposal/      proposals, plans, brainstorm, and the exploratory checks that preceded the package
 ```
 
@@ -36,8 +38,14 @@ Use a Python with numpy, scipy, pandas, pyyaml, scikit-learn and pytest; torch i
 ```sh
 python -m pytest                          # all tests (about 20 s)
 python scripts/reproduce_table1.py        # I0 acceptance check (a few minutes)
-python scripts/run_i1_benchmark.py        # I1 answer key for every cell (about 30 min on 8 cores)
+python scripts/run_i1_benchmark.py        # I1 answer key for every cell (about 20 min on 8 cores)
+python scripts/run_i2_diagnosis.py        # I2 diagnosis with ideal libraries, grades the predictions (about 45 min)
+python scripts/check_i3_propositions.py   # I3 numerical checks of the propositions; writes docs/theory/numbers.tex
+python scripts/run_i4_learning_check.py   # I4 TD3 learning check with the regime known (about 1.5 h)
+latexmk -pdf -cd -outdir=../build docs/theory/propositions.tex   # theory draft (then copy to docs/theory/)
 ```
+
+Each script writes `results/<experiment>/SUMMARY.md` (human-readable), CSV tables and a `manifest.json` (code version, settings, seeds). Per-episode arrays go to `results/<experiment>/episodes/` and are git-ignored. `run_i2_diagnosis.py --analyze-only` re-grades saved episodes without recomputing them.
 
 ## Data policy
 

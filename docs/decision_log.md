@@ -44,3 +44,28 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **The single library over (state, belief) (G-BEL)** is built in its ideal form: cases on a fixed (x, belief) grid of 6×3 = 18 or 12×5 = 60 points, with attached actions equal to the Bayes agent's action at t = 0. It tests whether a smooth case blend can represent the Bayes policy at all.
 - **Reference:** the refined-grid Bayes agent, re-run on the shared evaluation tape (seed 10001, N = 4000), so differences can be paired episode by episode.
 - **Robustness sweeps** on AO-E (information mechanism) and XO-U (stakes mechanism): persistence T_ii ∈ {0.9, 0.95, 0.98, 0.995}, noise ×{0.5, 1, 2}, and starting beliefs (0.7, 0.3) and (0.95, 0.05). These use the base-grid Bayes reference, which is at most about 0.5% from the refined one.
+- *Addendum, before running:* the G-BEL temperatures are half the squared grid spacing in each coordinate, so neighbouring cases get weight e⁻² ≈ 0.14. For 6×3 cases this gives τ_x = 0.32 and τ_b = 0.125; for 12×5, τ_x = 0.066 and τ_b = 0.031.
+
+## 2026-10-21 — I4 (A4) learning check, pre-registered before running
+
+- **Condition Z:** the agent is told the true regime. Each regime has its own library: K real cases chosen as k-means medoids of the warm-up states visited in that regime (labels are allowed in this condition), with learned bounded actions u = tanh(θ). The decision weights are one-hot on the true regime.
+- **Fixed TD3 recipe** (`TD3Config` defaults in `src/protorl/agents/td3.py`):
+  - critics: twin 2×128;
+  - updates: actor every 2 critic updates, target smoothing 0.2 clipped at 0.5, exploration noise 0.1, batch 256, learning rate 3e-4;
+  - training: 200k environment steps including 10k uniform-random warm-up, one gradient update per transition, Polyak 0.005, γ = 0.99;
+  - episodes: truncated at the horizon with bootstrapping. Time is left out of the state because the stationary oracle is within 0.001% of the time-varying one.
+- **Temperature selection, development worlds only:**
+  - K = 8, τ ∈ {0.1, 0.25, 0.5};
+  - worlds dev_E1-S and dev_E1-A, seeds 5 and 6;
+  - τ* = the smallest mean REC against the oracle (ties go to 0.25).
+- **Benchmark runs:**
+  - worlds AO-E, AO-U, AS-E and AS-U;
+  - prototype actor with K ∈ {4, 8, 16} at τ*, plus the MLP actor (2×128), seeds 0–4.
+- **Evaluation:**
+  - the final iterate on the shared evaluation tape (seed 10001, N = 4000), paired against the regime-known oracle;
+  - learning curves on a separate development tape (seed 11, N = 500), for monitoring only, with no checkpoint selection.
+- **Success, from the plan:**
+  - mean REC ≤ 5% over seeds for K = 8 in all four worlds;
+  - MLP ≤ 3%;
+  - the learned policy close to the oracle's, measured as the mean absolute action difference over x ∈ [−1.5, 1.5], reported with no threshold.
+- **I3 note:** the λ ablation for SIW in AO-E (`scripts/check_i3_propositions.py`) is a post-hoc illustration of Proposition P6 on the I2 evaluation tape. It is not used to choose anything; λ* stays the value frozen on the development worlds.
