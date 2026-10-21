@@ -74,13 +74,13 @@ def mutual_information(env, a: np.ndarray, b: np.ndarray, nodes: int = 16) -> np
     return np.maximum(out, 0.0)
 
 
-def combine_siw(mu: np.ndarray, b: np.ndarray, k: np.ndarray, env, lam: float = 0.0,
+def siw_weights(mu: np.ndarray, b: np.ndarray, k: np.ndarray, env, lam: float = 0.0,
                 kappa: float | None = None, n_grid: int = 65, nodes: int = 16) -> np.ndarray:
-    """Stakes-and-information weighting for two regimes (grid search over c in [0, 1]).
+    """SIW's decision weight c on regime 0, for two regimes (grid search over c in [0, 1]).
 
-    The candidate set always contains the stakes-weighted action, so lam = 0 (or an
+    The candidate set always contains the stakes-weighted weight, so lam = 0 (or an
     action-independent information term) returns STK exactly. Ties (symmetric problems) are
-    broken toward the more likely regime, then toward regime 0.
+    broken toward the more likely regime, then toward regime 0. Returns shape (N,).
     """
     if mu.shape[1] != 2:
         raise NotImplementedError("SIW grid search is implemented for two regimes")
@@ -101,7 +101,14 @@ def combine_siw(mu: np.ndarray, b: np.ndarray, k: np.ndarray, env, lam: float = 
     side = np.where(b[:, 0] >= b[:, 1], 1.0, -1.0)[:, None]
     scale = 1e-12 * (1.0 + np.abs(score).max(axis=1, keepdims=True))
     score = score + scale * side * (c - 0.5)
-    return a[np.arange(N), np.argmax(score, axis=1)]
+    return c[np.arange(N), np.argmax(score, axis=1)]
+
+
+def combine_siw(mu: np.ndarray, b: np.ndarray, k: np.ndarray, env, lam: float = 0.0,
+                kappa: float | None = None, n_grid: int = 65, nodes: int = 16) -> np.ndarray:
+    """Stakes-and-information weighting for two regimes: the action a = c mu_0 + (1 - c) mu_1."""
+    c = siw_weights(mu, b, k, env, lam=lam, kappa=kappa, n_grid=n_grid, nodes=nodes)
+    return c * mu[:, 0] + (1.0 - c) * mu[:, 1]
 
 
 class FrozenLibraryPolicy:
