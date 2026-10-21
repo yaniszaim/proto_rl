@@ -66,11 +66,20 @@ def block_indices(u: np.ndarray, n: int) -> np.ndarray:
 
 
 def load_returns(crsp_dir: Path, ticker: str) -> pd.Series:
-    d = pd.read_csv(crsp_dir / f"{ticker}_crsp.csv", usecols=["date", "PRC", "CFACPR"], parse_dates=["date"])
-    d = d.dropna(subset=["PRC", "CFACPR"]).sort_values("date")
-    d = d[d.CFACPR > 0]
-    px = d.PRC.abs() / d.CFACPR                     # split-adjusted price (CRSP: negative PRC = bid/ask midpoint)
-    r = np.log(px.values[1:] / px.values[:-1])
+    """Daily split-adjusted log price returns. Legacy CRSP files carry FACPR (blank = no event,
+    positive at splits: P_t (1 + FACPR_t) / P_{t-1}); CIZ files carry a multiplicative DlyFacPrc
+    (1 = no event). A negative CRSP price is a bid/ask midpoint, so absolute values are used."""
+    d = pd.read_csv(crsp_dir / f"{ticker}_crsp.csv")
+    if "DlyCalDt" in d:
+        d = d.rename(columns={"DlyCalDt": "date", "DlyPrc": "PRC"})
+        factor = d["DlyFacPrc"].fillna(1.0)
+    else:
+        factor = 1.0 + d["FACPR"].fillna(0.0)
+    d = d.assign(date=pd.to_datetime(d["date"]), factor=factor).dropna(subset=["PRC"]).sort_values("date")
+    d = d.drop_duplicates("date", keep="last")
+    d = d[d.date <= pd.Timestamp("2024-12-31")]
+    p = d.PRC.abs().values
+    r = np.log(p[1:] * d.factor.values[1:] / p[:-1])
     return pd.Series(r, index=d.date.values[1:])
 
 
@@ -193,11 +202,12 @@ def plot(res: pd.DataFrame, pooled: pd.DataFrame, path: Path) -> None:
         for sp in ("top", "right", "left"):
             ax.spines[sp].set_visible(False)
         ax.spines["bottom"].set_color(grid)
-        ax.set_xlabel("CVaR5 of liability offset: ProtoHedge minus Deep Hedging (higher = ProtoHedge better)",
-                      fontsize=8, color=ink2)
-    axes[0].legend(loc="lower left", frameon=False, fontsize=8.5, labelcolor=ink2, title="regime at episode start",
-                   title_fontsize=8)
-    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    handles, labs = axes[0].get_legend_handles_labels()
+    fig.supxlabel("CVaR5 of the liability offset, ProtoHedge minus Deep Hedging (higher = ProtoHedge better)",
+                  fontsize=8.5, color=ink2)
+    fig.tight_layout(rect=(0, 0, 1, 0.88))
+    fig.legend(handles, ["calm at episode start", "volatile at episode start"], loc="upper right",
+               bbox_to_anchor=(0.99, 0.905), ncol=2, frameon=False, fontsize=8.5, labelcolor=ink2)
     fig.text(0.01, 0.97, "ProtoHedge's tail-risk advantage over Deep Hedging, by market regime (test years 2022–2024)",
              fontsize=10.5, color=ink, ha="left", va="top")
     fig.text(0.01, 0.925, "Regimes from a 2-state HMM fitted on 2005–2018 returns, filtered causally; 95% block-bootstrap "

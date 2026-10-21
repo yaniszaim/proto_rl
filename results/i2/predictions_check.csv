@@ -1,0 +1,21 @@
+world,type,clause,pass,detail
+XS-E,passive_equal,"REC <= 5% for avg, stakes, qmdp, siw",True,"avg -0.1%, stakes -0.1%, qmdp -0.1%, siw -0.1%"
+XS-E,passive_equal,map costlier than avg,True,difference +0.0429 ± 0.0008 (needs > 2 s.e.)
+XO-E,passive_equal,"REC <= 5% for avg, stakes, qmdp, siw",True,"avg +0.0%, stakes +0.0%, qmdp -0.1%, siw +0.0%"
+XO-E,passive_equal,map costlier than avg,True,difference +0.1120 ± 0.0021 (needs > 2 s.e.)
+XS-U,passive_unequal,stakes cheaper than avg,True,difference +0.0936 ± 0.0015 (needs > 2 s.e.)
+XS-U,passive_unequal,siw cheaper than avg,True,difference +0.0936 ± 0.0015 (needs > 2 s.e.)
+XS-U,passive_unequal,"map has the largest cost among avg, stakes, qmdp, map, siw",True,"avg 4.100, stakes 4.007, qmdp 4.005, map 4.234, siw 4.007"
+XO-U,passive_unequal,stakes cheaper than avg,True,difference +0.1847 ± 0.0031 (needs > 2 s.e.)
+XO-U,passive_unequal,siw cheaper than avg,True,difference +0.1847 ± 0.0031 (needs > 2 s.e.)
+XO-U,passive_unequal,"map has the largest cost among avg, stakes, qmdp, map, siw",True,"avg 6.077, stakes 5.892, qmdp 5.886, map 6.343, siw 5.892"
+AO-E,acting_opposite_equal,"REC >= 50% for avg, stakes, qmdp",True,"avg +234.2%, stakes +234.2%, qmdp +234.2%"
+AO-E,acting_opposite_equal,"REC <= 10% for map, siw",True,"map +1.5%, siw +1.8%"
+AO-E,acting_opposite_equal,thompson cheaper than avg,True,difference +22.4063 ± 0.1902 (needs > 2 s.e.)
+AO-E,acting_opposite_equal,thompson costlier than map,True,difference +1.7383 ± 0.0362 (needs > 2 s.e.)
+AO-U,acting_opposite_unequal,REC >= 50% for avg,True,avg +197.0%
+AO-U,acting_opposite_unequal,"REC <= 10% for map, siw",False,"map +14.4%, siw +2.8%"
+AO-U,acting_opposite_unequal,thompson cheaper than avg,True,difference +44.2784 ± 0.7250 (needs > 2 s.e.)
+AS-E,acting_same,"REC <= 5% for avg, stakes, qmdp, map, siw",True,"avg +0.0%, stakes +0.0%, qmdp -0.0%, map +1.7%, siw +0.0%"
+AS-U,acting_same,"REC <= 5% for avg, stakes, qmdp, map, siw",True,"avg +1.6%, stakes +0.1%, qmdp -0.0%, map +4.9%, siw +0.1%"
+ALL,global,siw REC <= 10% in every world,True,"XS-E -0.1%, XO-E +0.0%, XS-U -0.0%, XO-U +0.1%, AO-E +1.8%, AO-U +2.8%, AS-E +0.0%, AS-U +0.1%"

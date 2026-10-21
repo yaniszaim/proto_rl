@@ -110,3 +110,37 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Reported per underlying, and pooled as the average over underlyings with the same block draws for all of them.
 - **Decision rule, from the plan.** A pooled contrast whose interval excludes zero counts as clear regime dependence, which motivates regime-aware hedging. Otherwise the result is null, and the finance section leans on simulated markets.
 - **Committed outputs.** Only aggregate statistics (`results/i5/`).
+
+## 2026-10-21 — I5 (A5) outcome
+
+- **Regime models are sensible.**
+  - Equities and sector ETFs have calm-state volatility of 10–29% a year and volatile-state volatility of 27–74%; for TLT the figures are 10% and 19%.
+  - Both states are persistent, with daily stay probabilities of 0.92–0.99.
+  - 2,591 of the 6,977 test episodes start in the volatile state.
+- **Pre-registered result.**
+  - *European calls:* clear regime dependence of ProtoHedge's tail advantage over Deep Hedging, for both validation-selected models. For the mean-selected model, the CVaR5 advantage is +0.027 [0.013, 0.037] in calm periods, +0.008 [−0.006, 0.022] in volatile periods, and the contrast is −0.018 [−0.029, −0.004]. For the CVaR-selected model the contrast is −0.011 [−0.020, −0.001].
+  - *Asian calls:* no clear dependence.
+  - *Mean differences:* no regime dependence anywhere.
+- **Sensitivity, post hoc and not part of the decision rule.**
+  - XLE (energy, 2022) contributes much of the European contrast. Without XLE the mean-selected contrast is −0.008 (no interval computed); the median over underlyings is −0.011, and 7 of 10 underlyings have a negative contrast.
+  - For Asian calls, removing XLE moves the contrast to about zero.
+- **Reading.** ProtoHedge's single library keeps its tail-risk edge in calm markets but largely loses it in volatile ones. This is moderate real-data motivation for regime-specific libraries (stage D), stated with the XLE caveat.
+
+## 2026-10-21 — I2 robustness sweeps, and a post-hoc check of P6
+
+- **Pre-registered sweeps** (not part of the success criterion), on AO-E and XO-U: persistence 0.9–0.995, noise ×0.5 and ×2, and starting beliefs 0.7 and 0.95.
+  - SIW is within 3.2% of Bayes in every variant but one.
+  - Stakes weighting and SIW stay within 0.6% in all XO-U variants.
+  - In AO-E, averaging stays 117–302% above Bayes in every variant, including informative starting beliefs (+153%, +177%), as P5 predicts.
+- **The exception: AO-E with noise ×2 (σ = 0.5).** The primary SIW form (κ* = 1) is trapped there, +146%, the same as averaging. Proposition P6 predicts this: the dimensionless form can escape only if κ > κ_crit = σ²/(2g²ā²), which is 1.02 at this noise level.
+- **Post-hoc check** (`scripts/posthoc_p6_noise2.py`, `results/i3/noise2_posthoc.json`; not used to choose anything):
+
+  | Setting | Threshold | Result |
+  |---|---|---|
+  | κ = 1 | κ_crit = 1.02 | +146% (trapped) |
+  | κ = 2 | κ_crit = 1.02 | +1.3% |
+  | λ = 0.5 | λ_crit = 0.83 | +146% (trapped) |
+  | λ = 1 | λ_crit = 0.83 | +3.1% |
+
+  The thresholds predict exactly which settings are trapped.
+- **Lesson for stage B, recorded here before any stage-B run:** express the information weight relative to its P6 threshold (for example κ = ν·κ_crit with ν fixed in advance) rather than as a raw number. The threshold depends only on σ, g and ā, which a learned model also estimates. Any such change will be pre-registered and chosen on development worlds.

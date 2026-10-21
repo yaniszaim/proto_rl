@@ -1,0 +1,16 @@
+{
+  "git_commit": "b1de0d1a1d86095fc7d3bf3f20b3827215019ceb+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "I5",
+  "runs_dir": "submission_rerun_scientific_v4",
+  "block": 20,
+  "n_boot": 2000,
+  "seed": 20261021,
+  "train": [
+    "2005-01-01",
+    "2018-12-31"
+  ],
+  "wall_seconds": 76.69866681098938
+}
