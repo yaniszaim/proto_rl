@@ -1,0 +1,55 @@
+# I2 (A2) predictions, written 2026-10-21 BEFORE running the diagnosis. Do not edit after the run.
+# Source: experiment_plan.pdf, section A2.
+#
+# Setting: ideal libraries (each regime's library = the regime-known optimal controller), exact
+# belief from the true model, frozen worlds from I1, shared evaluation tape (seed 10001, N = 4000).
+# REC = (J_rule - J_Bayes) / J_Bayes, with the refined-grid Bayes agent as reference.
+#
+# Clause types
+#   rec_le [rules] t     every listed rule has REC <= t (point estimate; 95% interval reported)
+#   rec_ge [rules] t     every listed rule has REC >= t
+#   better A B           A costs less than B: paired difference (B - A) > 2 standard errors
+#   worse A B            A costs more than B: paired difference (A - B) > 2 standard errors
+#   worst_of A [rules]   A has the largest mean cost among the listed rules
+# "siw" means the primary SIW form chosen on the development worlds (constant lambda or
+# dimensionless kappa, whichever has the smaller worst-case REC there; ties -> constant lambda).
+
+worlds:
+  XS-E: passive_equal
+  XO-E: passive_equal
+  XS-U: passive_unequal
+  XO-U: passive_unequal
+  AO-E: acting_opposite_equal
+  AO-U: acting_opposite_unequal
+  AS-E: acting_same
+  AS-U: acting_same
+
+clauses:
+  passive_equal:            # regime revealed passively, equal stakes
+    - [rec_le, [avg, stakes, qmdp, siw], 0.05]
+    - [worse, map, avg]
+  passive_unequal:          # regime revealed passively, 4x stakes in one regime
+    - [better, stakes, avg]
+    - [better, siw, avg]
+    - [worst_of, map, [avg, stakes, qmdp, map, siw]]
+  acting_opposite_equal:    # regime revealed only by acting, regimes want opposite actions, equal stakes
+    - [rec_ge, [avg, stakes, qmdp], 0.50]
+    - [rec_le, [map, siw], 0.10]
+    - [better, thompson, avg]
+    - [worse, thompson, map]
+  acting_opposite_unequal:  # as above with unequal stakes: stakes/QMDP may partly escape (no clause)
+    - [rec_ge, [avg], 0.50]
+    - [rec_le, [map, siw], 0.10]
+    - [better, thompson, avg]
+  acting_same:              # regime revealed by acting, regimes want the same direction
+    - [rec_le, [avg, stakes, qmdp, map, siw], 0.05]
+
+global:
+  - [rec_le_all_worlds, siw, 0.10]
+
+success: "at least 7 of the 8 worlds pass all of their clauses, and the global clause holds"
+
+# Development (lambda selection) grids, also fixed in advance:
+lambda_grid: [0.0, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0]
+kappa_grid: [0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0]
+dev_worlds: [dev_E1-S, dev_E1-A, dev_E1-M]

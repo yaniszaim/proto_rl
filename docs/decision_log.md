@@ -33,3 +33,14 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - The clipped-Riccati oracle matches the constrained DP within 0.1% (the largest gap is dev_E1-A, +0.06%, where actions saturate on about 20% of steps).
   - The refined Bayes grid changes costs by at most about 0.5% (grid value: AS-E 0.51%, every other cell ≤ 0.40%).
 - **Official Bayes reference** for later experiments: the refined-grid solution (`bayes_fine_mean` in `results/i1/answer_key.csv`). The base grid is used only where speed matters, and it is at most about 0.5% worse.
+
+## 2026-10-21 — I2 (A2) pre-registration, before running
+
+- **Predictions and the grading rules** are in `configs/i2_predictions.yaml`, written before the run; they follow `experiment_plan.pdf` section A2. Success = at least 7 of 8 worlds pass all their clauses, and SIW has REC ≤ 10% in every world.
+- **SIW's information weight is chosen on the development worlds only:**
+  - constant λ from {0, 0.05, 0.1, 0.2, 0.5, 1, 2}, and dimensionless κ from {0.25, …, 16};
+  - choose by the smallest worst-case REC across E1-S, E1-A, E1-M;
+  - the primary form is whichever of the two has the smaller worst-case development REC (ties go to constant λ). Both forms are reported on the eight benchmark worlds.
+- **The single library over (state, belief) (G-BEL)** is built in its ideal form: cases on a fixed (x, belief) grid of 6×3 = 18 or 12×5 = 60 points, with attached actions equal to the Bayes agent's action at t = 0. It tests whether a smooth case blend can represent the Bayes policy at all.
+- **Reference:** the refined-grid Bayes agent, re-run on the shared evaluation tape (seed 10001, N = 4000), so differences can be paired episode by episode.
+- **Robustness sweeps** on AO-E (information mechanism) and XO-U (stakes mechanism): persistence T_ii ∈ {0.9, 0.95, 0.98, 0.995}, noise ×{0.5, 1, 2}, and starting beliefs (0.7, 0.3) and (0.95, 0.05). These use the base-grid Bayes reference, which is at most about 0.5% from the refined one.
