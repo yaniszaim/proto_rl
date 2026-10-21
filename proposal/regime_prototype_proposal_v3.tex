@@ -1,0 +1,165 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.9in,headheight=14pt,headsep=14pt,footskip=24pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath,microtype}
+\usepackage{amsmath,enumitem,xcolor,titlesec,fancyhdr,lastpage,hyperref}
+\definecolor{ink}{HTML}{18364A}
+\definecolor{muted}{HTML}{52616B}
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,
+  pdftitle={Regime-Aware Prototype Policies},
+  pdfauthor={Yanis Zaim},pdfsubject={Project overview}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}Regime-aware prototype policies}
+\fancyhead[R]{\small\color{muted}Project overview, October 2026}
+\fancyfoot[L]{\small\color{muted}Yanis Zaim}
+\fancyfoot[R]{\small\color{muted}\thepage\,/\,\pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{firstpage}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlist{leftmargin=1.5em,itemsep=3pt,topsep=3pt,parsep=0pt}
+\emergencystretch=1.5em
+\widowpenalty=10000
+\clubpenalty=10000
+\newcommand{\E}{\mathbb E}
+
+\begin{document}
+\thispagestyle{firstpage}
+\begin{center}
+{\LARGE\bfseries\color{ink}Project Overview: Regime-Aware Prototype Policies\par}
+\vspace{4pt}
+{\large\color{ink}Interpretable reinforcement learning under hidden regimes\par}
+\vspace{6pt}
+{\small Yanis Zaim \quad\textbullet\quad research proposal, October 2026 \quad\textbullet\quad target venue: KDD 2027\par}
+\end{center}
+
+\section{Introduction}
+Many sequential decision problems take place in environments that switch between a few recurring conditions, or \emph{regimes}. Financial markets alternate between calm and volatile periods; liquidity dries up and returns; a machine runs normally or with a degraded actuator. The regime is usually not observed directly, yet it matters: \emph{the same observable situation can call for different actions in different regimes}. A hedger holding the same position at the same price should trade differently in a calm market than in a turbulent one.
+
+In finance, such decisions must also be explainable. ProtoHedge (ICAIF 2025) showed that a hedging policy can be interpretable by design with little loss in performance. It stores a small library of real past market states, attaches a learned trade to each, and acts by averaging the trades of the past states most similar to today's. Every decision can therefore be traced to concrete historical cases. Our empirical follow-up found that this performance largely holds on historical option data.
+
+ProtoHedge, however, has a single library: it assumes one set of reference cases fits all market conditions. This project extends it to hidden regimes. We give the agent one library per regime and a way to infer the current regime from data. The central question then becomes \emph{how to combine the libraries when the agent is unsure which regime it is in}. The obvious answer, averaging the libraries' recommendations by the regime probabilities, can fail badly. Fixing it requires accounting for both what is at stake and what the agent can learn.
+
+\textbf{Goal.} An interpretable reinforcement-learning agent that (i) infers the hidden regime from data, (ii) acts through an exact combination of real reference cases, and (iii) performs close to the best agent possible given the information available.
+
+\section{Problem Formulation}
+At each time step $t$ the agent:
+\begin{itemize}
+\item \textbf{observes a state} $s_t$ (hedging: spot and option prices, time to maturity, current position);
+\item \textbf{chooses an action} $a_t$ from a bounded set (hedging: the trade);
+\item \textbf{receives a reward} $r_t$ (hedging: trading gain minus transaction costs, with the option payoff at maturity; in our benchmark problems: minus the squared distance from a target and the effort spent).
+\end{itemize}
+
+\textbf{The hidden regime.} Behind the scenes, the environment is in a regime $z_t\in\{1,\dots,R\}$ (for example $z=1$ calm, $z=2$ volatile), which the agent never sees. The regime decides how the world responds, and regimes persist but switch at random:
+\[
+(s_{t+1},r_t)\sim P_{z_t}(\cdot\mid s_t,a_t),\qquad \Pr(z_{t+1}=j\mid z_t=i)=T_{ij}.
+\]
+The first part says that the current regime governs how states and rewards evolve after an action. The second says that regimes follow a Markov chain: when $T_{ii}$ is close to 1, regimes last a long time.
+
+\textbf{The objective.} The agent looks for a policy $\pi$ that maximizes expected discounted reward,
+\[
+J(\pi)=\E\Big[\sum_{t}\gamma^t r_t\Big],\qquad 0<\gamma\le 1,
+\]
+or a risk-sensitive version, such as the CVaR of the final profit and loss used by ProtoHedge.
+
+\textbf{The belief.} Because $z_t$ is hidden, the agent keeps a \emph{belief} $b_t(i)=\Pr(z_t=i\mid\text{everything observed up to }t)$. For example, $b_t=(0.8,\,0.2)$ means ``80\% sure the market is calm''. After each step the belief is updated by Bayes' rule:
+\[
+b_{t+1}(j)\;\propto\;\sum_i T_{ij}\,b_t(i)\,P_i(s_{t+1},r_t\mid s_t,a_t).
+\]
+\begin{itemize}
+\item Regimes that explain the latest move well gain probability; regimes that explain it poorly lose probability.
+\item The factor $T_{ij}$ allows for a switch between steps.
+\end{itemize}
+The pair $(s_t,b_t)$ summarizes everything the agent knows, so policies take the form $a_t=\pi(s_t,b_t)$.
+
+\textbf{The yardstick.} The \emph{Bayes-optimal agent} is the best policy that uses only $(s_t,b_t)$. No agent without access to $z_t$ can do better, so it defines what ``close to optimal'' means. In our benchmark problems it can be computed numerically to high accuracy.
+
+\textbf{Why this is hard.} The agent must act while unsure of the regime. In some problems its own actions also determine how quickly it learns the regime: an action that does nothing reveals nothing about how actions work in the current regime.
+
+\section{Prototype Policies with One Library per Regime}
+Each regime $i$ has a library of prototypes: real training states $p_{ik}$ (standardized), each with a learned action $u_{ik}$. A regime's recommendation for a state $s$ blends the actions of similar past cases:
+\[
+\mu_i(s)=\sum_{k} w_{ik}(s)\,u_{ik},\qquad
+w_{ik}(s)=\frac{\exp(-\|s-p_{ik}\|^2/\tau)}{\sum_{l}\exp(-\|s-p_{il}\|^2/\tau)}.
+\]
+\begin{itemize}
+\item $w_{ik}(s)$ is large when $s$ resembles the past case $p_{ik}$; the temperature $\tau$ sets how many cases share each decision.
+\item With a single regime ($R=1$) this is exactly ProtoHedge.
+\item Every recommendation is an explicit, traceable combination of real cases.
+\end{itemize}
+What remains is the \emph{combination rule}: how to turn the regime recommendations $\mu_1(s),\dots,\mu_R(s)$ and the belief $b$ into one action, while keeping that action an exact combination of real cases.
+
+\section{Key Idea: Combine Libraries by Stakes and by Information}
+The natural rule averages the recommendations by the belief, $a=\sum_i b_i\,\mu_i(s)$. It fails in two distinct ways.
+\begin{itemize}
+\item \textbf{It ignores the stakes.} A wrong action can be much costlier in one regime (under-hedging in a volatile market). If regime $i$'s cost near its recommendation is $h_i\|a-\mu_i\|^2$, the best action is $\sum_i b_ih_i\mu_i/\sum_i b_ih_i$. Each regime should be weighted by \emph{probability times stakes}, not by probability alone.
+\item \textbf{It ignores information.} Suppose the regimes call for opposite actions, and the regime shows only through the response to the action. Averaging then gives timid actions exactly when the agent is unsure, and timid actions reveal little, so the agent stays unsure. Take a controller whose effect is reversed in one regime: ``push up'' averaged with ``push down'' is ``do nothing'', which teaches the agent nothing. Adaptive control knows this as the ``turn-off'' effect of cautious controllers.
+\end{itemize}
+
+\textbf{Stakes-and-Information Weighting (SIW).} We keep the libraries and choose decision weights $c$ on the simplex $\Delta_R$ (non-negative, summing to one):
+\[
+a(s,b)=\sum_i c_i\,\mu_i(s)=\sum_{i,k}c_i\,w_{ik}(s)\,u_{ik},
+\]
+where the decision weights are
+\[
+c(s,b)=\arg\max_{c\in\Delta_R}\Big[\,\underbrace{-\sum_i b_i\,h_i(s)\,\big\|a(c)-\mu_i(s)\big\|^2}_{\text{expected cost across regimes}}\;+\;\lambda\,\underbrace{I\big(z;\,s_{t+1}\mid s,b,a(c)\big)}_{\text{information gained}}\,\Big].
+\]
+Interpretation:
+\begin{itemize}
+\item \textbf{First term:} the expected cost of the action across regimes. Here $b_i$ is how likely regime $i$ is, and $h_i(s)=\sum_k w_{ik}(s)h_{ik}$ is how costly it is to miss regime $i$'s recommendation, a \emph{stakes} value carried by each prototype.
+\item \textbf{Second term:} how much the action would reveal about the regime, measured by the mutual information between the regime and the next state.
+\item \textbf{The weight $\lambda$ sets the balance.} At $\lambda=0$ the agent weighs regimes by probability and stakes, which is the Bayes action for one-step costs $h_i\|a-\mu_i\|^2$; a larger $\lambda$ makes it prefer, when unsure, actions that resolve the uncertainty.
+\item \textbf{When actions do not affect learning}, as in price-taking hedging where prices move regardless of our trades, the information term is constant and SIW reduces to stakes weighting automatically.
+\item \textbf{Interpretability is kept:} every action is still an exact combination of real cases, and no critic or black box is needed at decision time.
+\end{itemize}
+
+\textbf{Preliminary checks.} We built simulated problems in which the Bayes-optimal agent can be computed numerically, and used ideal libraries with exact beliefs.
+\begin{itemize}
+\item \textbf{Averaging} was far from optimal whenever the regimes called for opposite actions: up to about 2.5 times the optimal cost. From a symmetric starting belief it never learned the regime at all. It stayed 80--90\% worse even when its reference actions were optimized directly for averaging.
+\item \textbf{Following the most likely regime} fixed the information problem, but it is the worst rule when stakes differ.
+\item \textbf{An early version of SIW} came within about 4\% of the optimal cost in all three test problems.
+\end{itemize}
+We take three lessons forward. The combination rule must handle both stakes and information. The information weight $\lambda$ must be chosen on problems separate from those used for evaluation. And since SIW can only combine actions that its libraries propose, the libraries must cover informative actions (or include a dedicated ``probe'' case).
+
+\section{Learning the Agent and the Regimes}
+\textbf{Inferring regimes.} Beliefs come from a hidden Markov model of regime switching, fitted from data either with regime labels or without them (by expectation--maximization). Only past information enters the belief.
+
+\textbf{What counts as a regime.} Statistical fit alone can split off regimes that do not matter for decisions (two noise levels that call for the same action), or merge regimes that do matter. We therefore choose the number and definition of regimes by the return of the resulting policy. This answers the question ``what is a regime?'' by what matters for the decision.
+
+\textbf{Learning the libraries.} The prototype states are representative real states (k-means medoids, as in ProtoHedge). Reference actions are learned with an actor--critic RL algorithm (TD3), with SIW inside the actor. Stakes are read from the critic's curvature or learned jointly, and $\lambda$ is set on held-out problems.
+
+\textbf{Relation to ProtoSAC.} ProtoSAC (ICML 2026) tackles a related problem: making an RL agent interpretable through prototypes. It places a prototype actor inside Soft Actor-Critic; learned prototypes of visited states, each with a Gaussian action, are combined by similarity, and it matches SAC on most of eight fully observed control tasks. We use a similar prototype actor, but address what ProtoSAC does not: environments with hidden regimes, where the same state needs different actions. Our agent keeps a belief over regimes and one library per regime, and combines the libraries with SIW. We also learn the regimes from data and measure the agent against the computed Bayes-optimal benchmark. A ProtoSAC-style actor that receives the belief as an input will be one of our baselines.
+
+\section{Novelty and Contributions}
+\textbf{What is new:}
+\begin{enumerate}
+\item We show why the natural way of combining interpretable regime libraries fails: it ignores stakes, and it can stop the agent from ever learning the regime. This is the cautious-control turn-off effect appearing in interpretable RL.
+\item SIW is a principled combination rule that handles both failures while keeping exact case-level attribution.
+\item Regimes are chosen by their value for decisions rather than by statistical fit alone.
+\end{enumerate}
+
+\textbf{Contributions:}
+\begin{enumerate}
+\item \textbf{Analysis.} When and why averaging fails, with short proofs: the stakes formula, turn-off in symmetric problems, and a lower bound for any rule that is linear in the belief. Supported by benchmarks with computed Bayes-optimal references.
+\item \textbf{Method.} SIW, with regimes learned from data and chosen by policy return.
+\item \textbf{Evidence.} TD3 agents compared with neural, recurrent and ProtoSAC-style baselines; tests that each library stays faithful to its regime; a regime-switching hedging simulator; and historical option data on ten U.S. underlyings (2005--2024).
+\end{enumerate}
+
+\section{Project Direction (Soft Goals)}
+Along the way, we aim to demonstrate:
+\begin{itemize}
+\item \textbf{A measurable notion of optimality} (early November). Benchmark problems in which the Bayes-optimal agent is computed accurately, so that ``close to optimal'' is a number.
+\item \textbf{A verified diagnosis} (early November). Averaging fails exactly where theory predicts, when stakes differ or when actions must reveal the regime, and SIW fixes both with ideal libraries. The predictions are written down before the experiments.
+\item \textbf{Learning that keeps the benefit} (mid-November to mid-December). RL-trained libraries combined with SIW stay within about 10\% of the Bayes-optimal cost and are competitive with neural, recurrent and ProtoSAC-style agents.
+\item \textbf{Faithful explanations} (mid-December). Each library remains a good policy for its own regime, and each decision relies on a few cases.
+\item \textbf{Regimes from data} (mid-December). Learned regimes keep most of the benefit, and regimes chosen by decision value are simpler and more useful than regimes chosen by fit.
+\item \textbf{Finance} (mid-January). Regime-aware ProtoHedge lowers tail risk in simulated regime-switching markets and is competitive on real option data, with readable regime ``playbooks''.
+\end{itemize}
+
+\textbf{Final goal.} An interpretable agent that infers the regime from data, explains every action with real cases, and performs within about 10\% of the Bayes-optimal agent across benchmarks, together with a finance application, submitted to KDD 2027 (early February; exact date not yet announced). If the learned agent falls short, the analysis and SIW with ideal libraries form a narrower paper for UAI or RLC.
+\end{document}

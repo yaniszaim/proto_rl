@@ -1,0 +1,158 @@
+note: Frozen by scripts/run_i1_benchmark.py. Do not edit after method comparisons
+  start.
+defaults:
+  A: 0.92
+  rho: 0.05
+  T:
+  - - 0.98
+    - 0.02
+  - - 0.02
+    - 0.98
+  horizon: 200
+  gamma: 0.99
+  a_max: 1.0
+  sigma: 0.15
+cells:
+  AS-E:
+    g:
+    - 0.35
+    - 0.2
+    d:
+    - 0.0
+    - 0.0
+    h:
+    - 1.0
+    - 3.062499999999999
+    sigma: 0.1
+    description: action-dependent, same direction, equal stakes
+    calibration: boundary
+  AS-U:
+    g:
+    - 0.35
+    - 0.2
+    d:
+    - 0.0
+    - 0.0
+    h:
+    - 1.0
+    - 15.999999999999995
+    sigma: 0.1
+    description: action-dependent, same direction, unequal stakes
+    calibration: boundary
+  AO-E:
+    g:
+    - 0.35
+    - -0.35
+    d:
+    - 0.0
+    - 0.0
+    h:
+    - 1.0
+    - 1.0
+    sigma: 0.25
+    description: action-dependent, opposite direction, equal stakes
+    calibration: calibrated
+  AO-U:
+    g:
+    - 0.35
+    - -0.35
+    d:
+    - 0.0
+    - 0.0
+    h:
+    - 1.0
+    - 5.224489795918367
+    sigma: 0.25
+    description: action-dependent, opposite direction, unequal stakes
+    calibration: calibrated
+  XS-E:
+    g:
+    - 0.35
+    - 0.35
+    d:
+    - 0.05
+    - 0.15
+    h:
+    - 1.0
+    - 1.0
+    sigma: 0.1
+    description: exogenous, same direction, equal stakes
+    calibration: calibrated
+  XS-U:
+    g:
+    - 0.35
+    - 0.35
+    d:
+    - 0.05
+    - 0.15
+    h:
+    - 1.0
+    - 5.224489795918367
+    sigma: 0.1
+    description: exogenous, same direction, unequal stakes
+    calibration: calibrated
+  XO-E:
+    g:
+    - 0.35
+    - 0.35
+    d:
+    - 0.1
+    - -0.1
+    h:
+    - 1.0
+    - 1.0
+    sigma: 0.15
+    description: exogenous, opposite direction, equal stakes
+    calibration: calibrated
+  XO-U:
+    g:
+    - 0.35
+    - 0.35
+    d:
+    - 0.1
+    - -0.1
+    h:
+    - 1.0
+    - 5.224489795918367
+    sigma: 0.125
+    description: exogenous, opposite direction, unequal stakes
+    calibration: calibrated
+  dev_E1-S:
+    g:
+    - 0.35
+    - -0.35
+    d:
+    - 0.0
+    - 0.0
+    h:
+    - 1.0
+    - 1.0
+    sigma: 0.15
+    description: proposal Table 1, opposite gains equal size
+    calibration: fixed (development cell)
+  dev_E1-A:
+    g:
+    - 0.35
+    - -0.2
+    d:
+    - 0.0
+    - 0.0
+    h:
+    - 1.0
+    - 1.0
+    sigma: 0.3
+    description: proposal Table 1, opposite gains unequal size
+    calibration: fixed (development cell)
+  dev_E1-M:
+    g:
+    - 0.35
+    - 0.15
+    d:
+    - 0.0
+    - 0.0
+    h:
+    - 1.0
+    - 1.0
+    sigma: 0.15
+    description: proposal Table 1, same-sign gains
+    calibration: fixed (development cell)

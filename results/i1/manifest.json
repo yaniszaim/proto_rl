@@ -1,0 +1,52 @@
+{
+  "git_commit": "ade1da9a7891f08e7ae9fcfe84ca749315ba8407+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "I1",
+  "quick": false,
+  "config": {
+    "n_calib": 2000,
+    "n_eval": 4000,
+    "mode": {
+      "nx": 401,
+      "na": 201,
+      "ne": 16
+    },
+    "base": {
+      "nx": 201,
+      "n_belief": 51,
+      "na": 41,
+      "ne": 12
+    },
+    "fine": {
+      "nx": 301,
+      "n_belief": 81,
+      "na": 61,
+      "ne": 16
+    }
+  },
+  "sigma_grid": [
+    0.05,
+    0.075,
+    0.1,
+    0.125,
+    0.15,
+    0.2,
+    0.25,
+    0.3,
+    0.4,
+    0.5
+  ],
+  "gap_box": [
+    0.1,
+    0.6
+  ],
+  "delay_box": [
+    3.0,
+    15.0
+  ],
+  "calib_tape_seed": 10000,
+  "eval_tape_seed": 10001,
+  "wall_seconds": 1003.3519849777222
+}

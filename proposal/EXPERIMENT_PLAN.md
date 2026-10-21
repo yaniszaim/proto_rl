@@ -1,5 +1,7 @@
 # Regime-conditioned prototype policies: implementation and experiment plan
 
+> **Superseded (14 October 2026) by `EXPERIMENT_PLAN_v2.md`**, which follows the updated proposal (`regime_prototype_proposal_v2.pdf`). This version was written for the original framing (belief-averaged banks, oracle-first gate). It is kept for its detailed protocol and testing notes.
+
 Prepared 12 October 2026. Status: proposed protocol; no experiments have been implemented or run in this repository. Numerical settings below are starting designs, not validated benchmark results. This plan incorporates the later discussion of uncertainty-aware action selection; the existing proposal PDF has not been rewritten.
 
 **Project summary.** Extend ProtoHedge's reference-state/action representation to environments with recurring hidden regimes. First test whether organizing a fixed number of prototypes by regime is useful under equal information. Separately test the restriction imposed by averaging regime actions using posterior probabilities. If that restriction matters, investigate a value-informed combination rule that retains explicit reference-action coefficients. Introduce learned regime detection only after these mechanisms are understood with known information models.

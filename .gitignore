@@ -1,0 +1,39 @@
+# --- Large / licensed material that must never be committed -------------------
+# Copy of the moving-prototypes repo (~15 GB, its own git history). Its Data/
+# folder holds licensed WRDS OptionMetrics/CRSP files: never commit or push them.
+deephedging moveable prototypes copy/
+Data/
+*.parquet
+*.feather
+
+# --- Python ---------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# --- Experiment outputs -----------------------------------------------------------
+# Small summaries (CSV/JSON/PNG/MD) in results/ are tracked; bulky arrays are not.
+results/**/*.npz
+results/**/*.npy
+results/**/*.pt
+results/**/checkpoints/
+results/**/scratch/
+
+# --- LaTeX build products -----------------------------------------------------------
+proposal/build/
+docs/build/
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# --- OS / editor ----------------------------------------------------------------------
+.DS_Store
+.vscode/*
+!.vscode/settings.json

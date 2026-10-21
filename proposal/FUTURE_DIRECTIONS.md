@@ -1,6 +1,9 @@
 # ProtoRL: project understanding and future directions
 
 Brainstorm, 13 October 2026.
+
+> **Current plan:** the single KDD 2027 paper is defined in `regime_prototype_proposal_v3.pdf` (overview) and `EXPERIMENT_PLAN_v2.md` (experiments). This document is the wider brainstorm; ideas outside that proposal are later papers. The proposal names the combination rule SIW (stakes-and-information weighting); it corresponds to idea A2 below.
+
 - The numerical results are exploratory checks (scripts and outputs in `brainstorm_checks/`), not protocol results.
 - The novelty notes come from targeted literature searches, not a systematic review.
 

@@ -1,0 +1,132 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.68in,headheight=14pt,headsep=12pt,footskip=20pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath,microtype}
+\usepackage{amsmath,enumitem,xcolor,titlesec,fancyhdr,lastpage,hyperref,booktabs,tabularx,array,caption}
+\definecolor{ink}{HTML}{18364A}
+\definecolor{muted}{HTML}{52616B}
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,
+  pdftitle={Regime-Aware Prototype Policies},
+  pdfauthor={Yanis Zaim},pdfsubject={Updated research proposal}}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}Regime-aware prototype policies}
+\fancyhead[R]{\small\color{muted}Updated proposal, October 2026}
+\fancyfoot[L]{\small\color{muted}Yanis Zaim}
+\fancyfoot[R]{\small\color{muted}\thepage\,/\,\pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{firstpage}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{7pt}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3.5pt}
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{3pt}
+\setlist{leftmargin=1.4em,itemsep=2pt,topsep=2pt,parsep=0pt}
+\emergencystretch=1.5em
+\widowpenalty=10000
+\clubpenalty=10000
+\newcommand{\E}{\mathbb E}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+\thispagestyle{firstpage}
+{\LARGE\bfseries\color{ink}Regime-Aware Prototype Policies\par}
+\vspace{4pt}
+{\small\textbf{Yanis Zaim}\hfill Updated research proposal \,\textbullet\, target: KDD 2027\par}
+
+\section{Goal and contribution}
+ProtoHedge-style policies act by averaging a few reference behaviours: each action is a similarity-weighted combination of actions attached to real past states (prototypes), so every decision traces to concrete cases. We ask how expressive and stable such policies are, compared with neural policies, when the environment switches between \emph{hidden, recurring regimes} (e.g., volatility states in hedging), so that the same observed state can call for different actions.
+
+\textbf{Goal of the paper.} An interpretable agent that (i) infers the current regime from data, (ii) acts through an exact combination of real reference cases, and (iii) performs close to the Bayes-optimal agent.
+
+\textbf{Contribution in one sentence.} We show that the natural way to combine regime-specific case libraries---averaging them by the regime belief---fails in two predictable ways, and we propose a combination rule and a way of learning regimes that keep every action traceable to real cases while staying close to the Bayes-optimal policy.
+
+\section{Setting}
+Let $s_t$ be the observed state, $a_t\in\mathcal A$ (convex, bounded) the action, $z_t\in\{1,\dots,R\}$ a hidden regime, and $b_t(i)$ the agent's belief that $z_t=i$ given the history:
+\[
+(s_{t+1},r_t)\sim P_{z_t}(\cdot\mid s_t,a_t),\qquad \Pr(z_{t+1}=j\mid z_t=i)=T_{ij},\qquad b_{t+1}(j)\propto\textstyle\sum_i T_{ij}\,b_t(i)\,P_i(s_{t+1},r_t\mid s_t,a_t).
+\]
+Each regime $i$ has a library of prototypes: real training states $p_{ik}$ (standardized) with learned actions $u_{ik}$:
+\[
+\mu_i(s)=\sum_{k} w_{ik}(s)\,u_{ik},\qquad w_{ik}(s)=\frac{\exp(-\|s-p_{ik}\|^2/\tau)}{\sum_l\exp(-\|s-p_{il}\|^2/\tau)}.
+\]
+We seek a policy $a_t=\pi(s_t,b_t)$ that maximizes $\E[\sum_t\gamma^t r_t]$ while every action stays an explicit combination of the $u_{ik}$.
+
+\section{What changed since the first proposal}
+The first proposal combined the libraries by the belief, $\mu(s,b)=\sum_i b(i)\,\mu_i(s)$, flagged that this is linear in $b$, but planned to test first whether separate libraries help when the regime is \emph{known}. Three findings changed the plan.
+\begin{enumerate}
+\item \textbf{Prototype actors alone are no longer new.} ProtoSAC (ICML 2026) puts a prototype actor inside SAC and matches SAC on 6 of 8 control tasks. The novelty must come from the regime layer.
+\item \textbf{Known-regime tests miss the main difficulty:} with the regime known, there is nothing to combine.
+\item \textbf{Averaging by the belief fails in two specific ways when the regime is uncertain.}
+\emph{Stakes:} it ignores that errors may cost more in one regime. If regime $i$ costs $h_i(a-m_i)^2$ (best action $m_i$, stakes $h_i$), the one-step Bayes action is $\sum_i b_ih_im_i/\sum_i b_ih_i$, not $\sum_i b_im_i$.
+\emph{Information:} if the regime shows only through the response to the action and the regimes need opposite actions ($\pm m$), averaging at belief $\tfrac12$ gives $a=0$: wrong in both regimes and uninformative, so the agent stays unsure (the ``turn-off'' of cautious adaptive controllers).
+\end{enumerate}
+Preliminary checks on a switching actuator, $x_{t+1}=0.92x_t+g_{z_t}a_t+\sigma\varepsilon_t$ with cost $x_{t+1}^2+0.05a_t^2$, show that the problem is large (Table~\ref{tab:prelim}); even with 18 reference actions optimized directly for averaging, it costs 7.0 and 34.2 in the two opposite-gain cases.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Discounted cost (lower is better) & Opposite gains, equal & Opposite gains, unequal & Same-sign gains\\
+ & $g=(0.35,-0.35)$ & $g=(0.35,-0.20)$, $\sigma=0.3$ & $g=(0.35,0.15)$\\
+\midrule
+Bayes-optimal (grid dynamic programming) & 3.85 & 18.3 & 3.30\\
+Averaging by the belief (first proposal) & 13.8$^{*}$ & 46.5 & 3.34\\
+Follow the most likely regime (MAP) & 4.02 & 18.9 & 3.35\\
+Proposed rule, SIW (Sec.~4; $\lambda=0.5$) & 3.94 & 19.0 & 3.35\\
+\bottomrule
+\end{tabular}
+\caption{Preliminary checks: exact model, beliefs and stakes; ideal (regime-optimal) libraries; no learning yet; $\sigma=0.15$ unless stated; $\lambda$ chosen from six values on these cases. $^{*}$No-control cost: from a 50/50 start the averaged action stays 0 (7.5--9.4 from other starts). MAP nearly matches SIW here but ignores stakes: in a one-step task with unequal stakes, SIW is exact and MAP has the largest regret.}
+\label{tab:prelim}
+\end{table}
+
+The difficulty the first proposal flagged becomes the question: \emph{how should regime libraries be combined under uncertainty, and regimes learned, so that the policy stays interpretable and near-optimal?}
+
+\section{Proposed method}
+\textbf{Stakes-and-information weighting (SIW)} keeps the libraries and acts with $a(s,b)=\sum_i c_i\,\mu_i(s)=\sum_{i,k}c_i\,w_{ik}(s)\,u_{ik}$, where the decision weights $c$ in the simplex $\Delta_R$ are
+\[
+c(s,b)=\arg\max_{c\in\Delta_R}\Big[-\sum_i b_i\,h_i(s)\,\big\|a(c)-\mu_i(s)\big\|^2+\lambda\,I\big(z;\,s_{t+1}\mid s,b,a(c)\big)\Big].
+\]
+Here $h_i(s)=\sum_k w_{ik}(s)\,h_{ik}$ is a \emph{stakes} value carried by each prototype (how costly it is to deviate from its action) and $I$ is the mutual information between the regime and the next state (how much the action would reveal). With $\lambda=0$, SIW is the Bayes rule for one-step costs $h_i\|a-\mu_i\|^2$; when actions do not affect what is learned about the regime (as in price-taking hedging), $I$ is constant and SIW reduces to stakes weighting. Every action stays an exact combination of reference actions (so SIW cannot probe beyond their range), with no critic needed at decision time.
+
+\textbf{Learning regimes.} Beliefs come from the true model, an HMM fitted with regime labels, or an HMM fitted without labels (EM). We choose the number and definition of regimes by the return of the resulting policy, since the regimes that best explain the data need not be the ones that matter for control. Reference actions are trained with TD3 with SIW in the loop; stakes are learned jointly or read from the critic's curvature; $\lambda$ is set on held-out tasks.
+
+\section{Contributions and difference from ProtoSAC}
+\begin{enumerate}
+\item \textbf{Analysis.} The combination rule trades stability against expressiveness: averaging is smooth in the belief but stalls when unsure; MAP acts decisively but jumps at $b=\tfrac12$ and ignores stakes. We will prove the turn-off of averaging in symmetric problems and a lower bound: any rule linear in the belief errs by at least $\tfrac12\big|a^*(\tfrac12)-\tfrac12(a^*(0)+a^*(1))\big|$ at some belief, where $a^*(p)$ is the Bayes action at belief $(p,1-p)$.
+\item \textbf{Method.} SIW with regimes learned from data and chosen by policy return, keeping exact case-level attribution.
+\item \textbf{Evidence.} Benchmarks with numerical Bayes and known-regime references and a fidelity test (is each library still right for its own regime?); TD3 agents against neural, recurrent and ProtoSAC-style baselines; a regime-switching hedging simulator; historical option data on ten U.S. underlyings (2005--2024).
+\end{enumerate}
+
+\begin{center}\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}l >{\hsize=0.72\hsize}Y >{\hsize=1.28\hsize}Y@{}}
+\toprule
+ & ProtoSAC (ICML 2026) & This project\\
+\midrule
+Environment & Fully observed; action depends on the state & Hidden recurring regimes; the same state may need different actions\\
+Prototypes & Learned prototypes of visited states, each with a Gaussian action & Fixed real states with attached actions, one library per regime\\
+Main question & Can an interpretable actor match SAC? & How to combine regime libraries under uncertainty and learn the regimes\\
+Regimes & None & Filter; HMM with and without labels; regimes chosen by policy return\\
+Evaluation & Return vs.\ SAC and a prototype baseline (8~tasks) & Regret to a numerical Bayes optimum; real option data; ProtoSAC-style actor on $(s,b)$ as a baseline\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Plan to KDD 2027 (early February; date not yet announced)}
+\begin{center}\footnotesize
+\begin{tabularx}{\textwidth}{@{}l >{\hsize=1.1\hsize}Y >{\hsize=0.9\hsize}Y@{}}
+\toprule
+Until & Work & Continue only if\\
+\midrule
+Mid-November & Environments, Bayes and known-regime references, TD3 actors (averaging, MAP, SIW, neural, recurrent, ProtoSAC-style) & TD3 agents reproduce the pattern in Table~\ref{tab:prelim}\\
+Mid-December & Learned stakes; HMM regimes with and without labels; regime choice by policy return & SIW is within 10\% of Bayes and beats MAP where stakes differ; learned regimes keep most of the gain\\
+Mid-January & Regime-switching hedging simulator; historical option panel & A real-data result exists, even a modest one\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Late January: confirmation runs, writing and supervisor review. If a later check fails, a narrower paper on the failure analysis (plus SIW if it passes), without real data, fits UAI (late February) or RLC (early March).
+\end{document}

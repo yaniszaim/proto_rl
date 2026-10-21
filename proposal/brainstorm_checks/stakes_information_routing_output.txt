@@ -1,0 +1,24 @@
+
+=== E1-S  (Bayes: E1-S 3.85, E1-A 18.3, E1-M 3.30; MAP: 4.02, 18.9, 3.35)
+stakes weighting     cost  13.673 +- 0.119 | mean belief entropy 0.693
+SIR lam=0.02         cost  13.673 +- 0.119 | mean belief entropy 0.693
+SIR lam=0.05         cost  13.673 +- 0.119 | mean belief entropy 0.693
+SIR lam=0.1          cost   4.144 +- 0.026 | mean belief entropy 0.229
+SIR lam=0.2          cost   3.936 +- 0.023 | mean belief entropy 0.220
+SIR lam=0.5          cost   3.937 +- 0.023 | mean belief entropy 0.217
+
+=== E1-A  (Bayes: E1-S 3.85, E1-A 18.3, E1-M 3.30; MAP: 4.02, 18.9, 3.35)
+stakes weighting     cost  41.836 +- 0.431 | mean belief entropy 0.572
+SIR lam=0.02         cost  41.348 +- 0.431 | mean belief entropy 0.563
+SIR lam=0.05         cost  40.168 +- 0.419 | mean belief entropy 0.544
+SIR lam=0.1          cost  37.542 +- 0.403 | mean belief entropy 0.505
+SIR lam=0.2          cost  29.949 +- 0.316 | mean belief entropy 0.396
+SIR lam=0.5          cost  18.968 +- 0.141 | mean belief entropy 0.264
+
+=== E1-M  (Bayes: E1-S 3.85, E1-A 18.3, E1-M 3.30; MAP: 4.02, 18.9, 3.35)
+stakes weighting     cost   3.288 +- 0.015 | mean belief entropy 0.515
+SIR lam=0.02         cost   3.287 +- 0.015 | mean belief entropy 0.511
+SIR lam=0.05         cost   3.289 +- 0.015 | mean belief entropy 0.506
+SIR lam=0.1          cost   3.299 +- 0.015 | mean belief entropy 0.496
+SIR lam=0.2          cost   3.321 +- 0.015 | mean belief entropy 0.487
+SIR lam=0.5          cost   3.353 +- 0.015 | mean belief entropy 0.482

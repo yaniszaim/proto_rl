@@ -1,0 +1,33 @@
+# I1 benchmark cells (starting values before calibration).
+#
+# Dynamics: x' = A x + g[z] a + d[z] + sigma * eps;  cost = h[z] x'^2 + rho a^2;  a in [-1, 1].
+# Factorial (2 x 2 x 2):
+#   identification  A = action-dependent (regimes differ in gain g)   X = exogenous (differ in drift d)
+#   direction       S = same sign                                       O = opposite sign
+#   stakes          E = equal (k1 = k0)                                 U = unequal (k1 = 4 k0)
+# where a regime's stakes are its action curvature k_i = h_i g_i^2 + rho; `stakes_ratio` sets h1.
+# Calibration (scripts/run_i1_benchmark.py) chooses sigma for each factorial cell; the result
+# is frozen in configs/i1_cells_frozen.yaml before any method comparison.
+# Development cells (dev_*) keep the proposal's fixed parameters (used to choose SIW's lambda).
+
+defaults:
+  A: 0.92
+  rho: 0.05
+  T: [[0.98, 0.02], [0.02, 0.98]]
+  horizon: 200
+  gamma: 0.99
+  a_max: 1.0
+  sigma: 0.15
+
+cells:
+  AS-E: {g: [0.35, 0.20], d: [0.0, 0.0], stakes_ratio: 1.0, description: "action-dependent, same direction, equal stakes"}
+  AS-U: {g: [0.35, 0.20], d: [0.0, 0.0], stakes_ratio: 4.0, description: "action-dependent, same direction, unequal stakes"}
+  AO-E: {g: [0.35, -0.35], d: [0.0, 0.0], stakes_ratio: 1.0, description: "action-dependent, opposite direction, equal stakes"}
+  AO-U: {g: [0.35, -0.35], d: [0.0, 0.0], stakes_ratio: 4.0, description: "action-dependent, opposite direction, unequal stakes"}
+  XS-E: {g: [0.35, 0.35], d: [0.05, 0.15], stakes_ratio: 1.0, description: "exogenous, same direction, equal stakes"}
+  XS-U: {g: [0.35, 0.35], d: [0.05, 0.15], stakes_ratio: 4.0, description: "exogenous, same direction, unequal stakes"}
+  XO-E: {g: [0.35, 0.35], d: [0.10, -0.10], stakes_ratio: 1.0, description: "exogenous, opposite direction, equal stakes"}
+  XO-U: {g: [0.35, 0.35], d: [0.10, -0.10], stakes_ratio: 4.0, description: "exogenous, opposite direction, unequal stakes"}
+  dev_E1-S: {g: [0.35, -0.35], d: [0.0, 0.0], h: [1.0, 1.0], sigma: 0.15, description: "proposal Table 1, opposite gains equal size"}
+  dev_E1-A: {g: [0.35, -0.20], d: [0.0, 0.0], h: [1.0, 1.0], sigma: 0.30, description: "proposal Table 1, opposite gains unequal size"}
+  dev_E1-M: {g: [0.35, 0.15], d: [0.0, 0.0], h: [1.0, 1.0], sigma: 0.15, description: "proposal Table 1, same-sign gains"}

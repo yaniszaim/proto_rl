@@ -1,0 +1,15 @@
+{
+  "git_commit": "ade1da9a7891f08e7ae9fcfe84ca749315ba8407+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "I0-table1",
+  "n": 4000,
+  "grid": {
+    "nx": 201,
+    "n_belief": 51,
+    "na": 41,
+    "ne": 12
+  },
+  "quick": false
+}

@@ -1,0 +1,420 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.95in,headheight=14pt,headsep=14pt,footskip=24pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath,microtype}
+\usepackage{amsmath,enumitem,xcolor,titlesec,fancyhdr,lastpage,hyperref,booktabs,tabularx,array,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{18364A}
+\definecolor{muted}{HTML}{52616B}
+\definecolor{tI}{HTML}{1F6F8B}
+\definecolor{tII}{HTML}{2E7D32}
+\definecolor{tIII}{HTML}{8E44AD}
+\definecolor{tU}{HTML}{B9770E}
+\definecolor{boxbg}{HTML}{F3F6F8}
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,
+  pdftitle={Experiment Plan: Regime-Aware Prototype Policies},pdfauthor={Yanis Zaim}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}Experiment plan: regime-aware prototype policies}
+\fancyhead[R]{\small\color{muted}October 2026}
+\fancyfoot[L]{\small\color{muted}Yanis Zaim}
+\fancyfoot[R]{\small\color{muted}\thepage\,/\,\pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{firstpage}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{}{0em}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{leftmargin=1.4em,itemsep=2pt,topsep=2pt,parsep=0pt}
+\emergencystretch=1.5em
+\widowpenalty=10000
+\clubpenalty=10000
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\tagI}{\textcolor{tI}{\textbf{(i)\,infers}}}
+\newcommand{\tagII}{\textcolor{tII}{\textbf{(ii)\,real cases}}}
+\newcommand{\tagIII}{\textcolor{tIII}{\textbf{(iii)\,near-optimal}}}
+\newcommand{\tagU}{\textcolor{tU}{\textbf{understanding}}}
+\newcommand{\serves}[1]{\par\noindent\colorbox{boxbg}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{Serves:} #1}}\par}
+\newcommand{\lbl}[1]{\par\textbf{#1}\enspace}
+\newcommand{\STATUSAZERO}{Done (20 October). All 15 automatic tests pass. The package reproduces every entry of the overview's preliminary table within 1.6\%. For example, in the symmetric world: Bayes 3.88, MAP 3.99 and SIW 3.92, while averaging, stakes weighting and QMDP all equal doing nothing (13.61).}
+\newcommand{\STATUSAONE}{Done (20 October; about 17 minutes on 8 cores). All 11 worlds have verified answer keys: refining the Bayes grid changes costs by at most about 0.5\%, and the closed-form oracle matches the constrained grid solution within 0.1\%. The price of not knowing the regime depends on the world's structure, as the theory predicts: 39--48\% when the regime is revealed only by acting and the regimes want opposite actions; 12--14\% when it is revealed passively with opposite actions; 7--8\% passively with the same direction; and about 3\% when it is revealed by acting with the same direction. The four same-direction worlds fall below the 10\% target and are kept as control worlds where the regime matters little, as the plan prescribes. Frozen definitions: \texttt{configs/i1\_cells\_frozen.yaml}; results: \texttt{results/i1/}.}
+
+\begin{document}
+\thispagestyle{firstpage}
+\begin{center}
+{\LARGE\bfseries\color{ink}Experiment Plan: Regime-Aware Prototype Policies\par}
+\vspace{4pt}
+{\large\color{ink}Every experiment, why we run it, and how it moves the project toward its goal\par}
+\vspace{6pt}
+{\small Yanis Zaim \quad\textbullet\quad October 2026 \quad\textbullet\quad companion to the project overview\par}
+\end{center}
+
+\section{The Goal, and How We Will Know We Reached It}
+The project builds \emph{an interpretable agent that (i) infers the current regime from data, (ii) acts through an exact combination of real reference cases, and (iii) performs close to the Bayes-optimal agent}. Each of the three properties is made measurable, so every experiment can be judged by the property it advances.
+
+\begin{itemize}
+\item \tagI: \textbf{the agent infers the regime from data.} Its belief about the hidden regime comes from a model fitted to data, with or without regime labels, never from the simulator. \emph{Measured by} the quality of the regime detector and by how much performance survives when the detector replaces the exact tracker.
+\item \tagII: \textbf{the agent acts through an exact combination of real reference cases.} Every action equals $\sum_{i,k} c_i\,w_{ik}(s)\,u_{ik}$: a weighted sum of actions attached to real past states. \emph{Measured by} the reconstruction error (it must be zero up to rounding), by \emph{fidelity} (each library is still a good policy for its own regime) and by compactness (a few cases explain each decision).
+\item \tagIII: \textbf{the agent performs close to the Bayes-optimal agent.} The Bayes-optimal agent is the best possible agent that cannot see the regime. \emph{Measured by} the relative excess cost $\mathrm{REC}=(J-J_{\text{Bayes}})/J_{\text{Bayes}}$, where $J$ is the agent's expected discounted cost. ``Close'' means $\mathrm{REC}\le 10\%$.
+\end{itemize}
+
+Two supporting aims run through the plan. \tagU{} means knowing \emph{why} the agent works and when it would fail, so the result generalizes beyond our test worlds. \emph{Credibility} means every claim survives fair comparisons, fresh random seeds and honest reporting.
+
+\section{The Ideas Behind the Experiments, in Plain Words}
+\begin{itemize}
+\item \textbf{Regime $z_t$.} A hidden condition of the world that persists for a while and then switches (calm or volatile market; normal or reversed actuator). The agent never sees it.
+\item \textbf{Belief $b_t$.} The agent's probability for each regime given everything it has seen, updated by Bayes' rule after every step. The \emph{exact tracker} computes it from the true model; a \emph{fitted detector} computes it from a model learned from data.
+\item \textbf{Library.} For each regime, a small set of real past states, each with a learned action. A regime's recommendation is a similarity-weighted blend of its cases. With one regime this is exactly ProtoHedge.
+\item \textbf{Combination rule.} How the regime recommendations and the belief become one action.
+  \begin{itemize}
+  \item \emph{Averaging} weighs each regime by its probability.
+  \item \emph{MAP} follows the most likely regime.
+  \item \emph{Stakes weighting} weighs by probability times stakes.
+  \item \emph{SIW} (stakes-and-information weighting) also rewards actions that reveal the regime.
+  \end{itemize}
+\item \textbf{Two failures of averaging.}
+  \begin{itemize}
+  \item \emph{Stakes:} it ignores that a mistake can cost more in one regime.
+  \item \emph{Information:} when the regimes need opposite actions and the regime shows only through the response to an action, averaging produces timid actions that reveal nothing, so the agent stays unsure.
+  \end{itemize}
+\item \textbf{Oracle and Bayes-optimal agent.} The \emph{oracle} sees the regime: it is the best possible agent with perfect information. The \emph{Bayes-optimal agent} cannot see it: it is the best agent possible with the information our agent actually has. Our target is the Bayes-optimal agent; the gap between the two is the value of knowing the regime.
+\item \textbf{TD3, HMM, EM.}
+  \begin{itemize}
+  \item TD3 is the reinforcement-learning algorithm that learns the actions attached to each case.
+  \item An HMM (hidden Markov model) describes how regimes switch and what each regime looks like.
+  \item EM (expectation--maximization) fits an HMM without regime labels.
+  \end{itemize}
+\item \textbf{Scenario tape and seeds.} A tape fixes the random starting states, regime paths and noise, so every method faces exactly the same scenarios. Development seeds are used while building; untouched confirmation seeds are used only at the end.
+\end{itemize}
+
+\section{Road Map}
+The experiments form a chain. Each stage answers one question and unlocks the next.
+
+\begin{center}
+\begin{tikzpicture}[node distance=4.5mm, every node/.style={font=\small}, box/.style={draw=ink, rounded corners=2pt, fill=boxbg, align=center, text width=24mm, minimum height=13mm}]
+\node[box] (a) {\textbf{A. Foundation}\\answer key,\\diagnosis};
+\node[box, right=of a] (b) {\textbf{B. Learning}\\learned libraries\\near Bayes};
+\node[box, right=of b] (c) {\textbf{C. Regimes}\\from data,\\chosen for use};
+\node[box, right=of c] (d) {\textbf{D. Breadth}\\inventory,\\hedging, real data};
+\node[box, right=of d] (e) {\textbf{E. Proof}\\robustness,\\confirmation, paper};
+\foreach \u/\v in {a/b,b/c,c/d,d/e} \draw[-{Stealth[length=2mm]}, ink, thick] (\u) -- (\v);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}l Y l l@{}}
+\toprule
+Stage & Question it answers & Experiments & Target date\\
+\midrule
+A. Foundation & Can we measure ``close to optimal'', do we understand why averaging fails, and does our learner work? & A0--A5 & Gate A: 31 Oct\\
+B. Learning & With the exact belief, do learned libraries combined by SIW stay near Bayes, faithful and competitive? & B1--B3 & Gate B: 14 Nov\\
+C. Regimes & Does it survive regimes learned from data, and which regimes should we learn? & C1--C2 & Gate C: 26 Nov\\
+D. Breadth & Does it hold in another problem family, in simulated hedging, and on real option data? & D1--D4 & Gate D: 11 Dec\\
+E. Proof & Is it robust, confirmed on fresh seeds, and written up? & E1--E3 & Draft 22 Dec; ready about 11 Jan\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Traceability: which goal each experiment serves.} A dot means the experiment produces direct evidence for that property.
+\begin{center}\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+ & Experiment & \tagI & \tagII & \tagIII & \tagU & credib.\\
+\midrule
+A0 & Code base and fair-comparison rules & & $\bullet$ & $\bullet$ & & $\bullet$\\
+A1 & The answer key (benchmark worlds) & $\bullet$ & & $\bullet$ & $\bullet$ & $\bullet$\\
+A2 & Diagnosis with ideal libraries & & $\bullet$ & $\bullet$ & $\bullet$ & \\
+A3 & Proofs & & & $\bullet$ & $\bullet$ & \\
+A4 & Learning check (regime known) & & $\bullet$ & $\bullet$ & & $\bullet$\\
+A5 & Real-data regime check & $\bullet$ & & & $\bullet$ & \\
+B1 & SIW with learned libraries & & $\bullet$ & $\bullet$ & & \\
+B2 & Matched baselines & & $\bullet$ & $\bullet$ & & $\bullet$\\
+B3 & Faithful explanations & & $\bullet$ & & $\bullet$ & \\
+C1 & Regimes learned from data & $\bullet$ & & $\bullet$ & & \\
+C2 & Regimes chosen for decisions & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & \\
+D1 & Second family: inventory & & & $\bullet$ & $\bullet$ & $\bullet$\\
+D2 & Hedging under volatility regimes & $\bullet$ & $\bullet$ & $\bullet$ & & \\
+D3 & Real option data & $\bullet$ & $\bullet$ & $\bullet$ & & $\bullet$\\
+D4 & Liquidity regime (exploratory) & & & & $\bullet$ & \\
+E1 & Robustness and limits & & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$\\
+E2 & Confirmation on fresh seeds & & & $\bullet$ & & $\bullet$\\
+E3 & The paper & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Stage A: Foundation}
+\textbf{Soft goal.} A verified way to measure ``close to optimal'', a confirmed explanation of why averaging fails, and a learner we can trust.
+
+\subsection{A0 \quad Code base and fair-comparison rules (I0)}
+\serves{\tagII{} and \tagIII{} indirectly, credibility directly.}
+\lbl{What we test.} One package holds:
+\begin{itemize}
+\item the simulated worlds, the regime tracker and the answer-key solvers;
+\item the combination rules and the prototype library;
+\item an evaluation engine that runs every method on the same scenario tapes.
+\end{itemize}
+Automatic tests check the mathematics everything else relies on:
+\begin{itemize}
+\item the tracker equals brute-force Bayes over every possible regime path;
+\item every action equals the sum of its case contributions;
+\item SIW reduces to stakes weighting when the information bonus is zero, or when actions do not affect what is learned;
+\item a non-oracle agent can never see the true regime.
+\end{itemize}
+\lbl{Why it matters for the goal.} Every claim in the paper is a comparison between agents. ``Close to Bayes'' \tagIII{} is only meaningful if the Bayes computation and the agents' scores are correct and computed on identical scenarios. ``Exact combination of real cases'' \tagII{} is only a claim if the code proves that the decomposition adds up.
+\lbl{Success.} All tests pass, and one command reproduces the preliminary table of the project overview within a few percent.
+\lbl{Status.} \STATUSAZERO
+
+\subsection{A1 \quad The answer key: worlds where the best possible score is known (I1)}
+\serves{\tagIII{} (the yardstick), \tagI{} (how much the regime matters), \tagU{}, credibility.}
+\lbl{What we test, in plain words.} We build small simulated worlds that secretly switch between two regimes, and compute two numbers for each:
+\begin{itemize}
+\item \textbf{the oracle score:} the best any agent could do if it could see the regime;
+\item \textbf{the Bayes score:} the best any agent could do while having to guess the regime, as ours must.
+\end{itemize}
+The worlds are deliberately simple. A single number $x$ must be kept near zero by pushing it with an action:
+\[
+x_{t+1}=0.92\,x_t+g_{z_t}a_t+d_{z_t}+\sigma\varepsilon_t,\qquad \text{cost}=h_{z_t}x_{t+1}^2+0.05\,a_t^2 .
+\]
+The regime changes the push's effect $g$, a drift $d$, or the cost weight $h$. Three questions are crossed, giving $2\times2\times2=8$ worlds:
+\begin{itemize}
+\item \textbf{How is the regime revealed?} Only by acting, because the regimes differ in $g$ (like a shower where you learn which way is hot only by turning the knob); or passively, because they differ in the drift $d$ (like a weather report).
+\item \textbf{Do the regimes want the same or opposite actions?}
+\item \textbf{Are mistakes equally costly in both regimes, or 4 times costlier in one?}
+\end{itemize}
+Three development worlds from the overview, used only for tuning, and a one-step problem with an analytic answer complete the set.
+
+\lbl{Why it matters for the goal.} Property \tagIII{} says ``close to the Bayes-optimal agent''; without the Bayes score that sentence has no number attached. The oracle-to-Bayes gap is the price of not knowing the regime: it tells us how much there is to gain from inferring the regime well \tagI{}. Each of the 8 combinations switches on a different failure of averaging, like a medical test panel in which each test checks one thing, so A2 can test our explanation \tagU{}. These worlds are also our advantage over prior work, which compares only against other learning agents.
+
+\lbl{How.}
+\begin{itemize}
+\item \textbf{Oracle:} a closed-form Riccati solution, checked against a brute-force grid solution.
+\item \textbf{Bayes:} dynamic programming over (state, belief, time), whose policy is scored on a shared tape of 4\,000 episodes.
+\item \textbf{Calibration:} for each world, choose the noise level so that guessing matters but is not hopeless. Bayes should cost 10--60\% more than the oracle, and the regime should become clear 3--15 steps after a switch. The choice is frozen before any method is compared.
+\end{itemize}
+\lbl{Success.} Refining every grid changes the Bayes score by less than 0.5\%; the oracle matches the grid solution within Monte Carlo error; every world is calibrated or flagged as a boundary case.
+\lbl{If it fails.} Refine the grids or redesign the world. No later experiment starts without a trusted answer key.
+\lbl{Status.} \STATUSAONE
+
+\subsection{A2 \quad Diagnosis with ideal libraries (I2)}
+\serves{\tagIII{} and \tagII{} (the combination rule joins them), \tagU{} (the paper's central insight).}
+\lbl{What we test.} We give the agent perfect libraries (the oracle's best action for each regime) and the exact belief. We then compare combination rules in every world:
+\begin{itemize}
+\item averaging, stakes weighting, QMDP, MAP, random draw by probability (Thompson);
+\item SIW;
+\item a single library over (state, belief).
+\end{itemize}
+\lbl{Why it matters for the goal.} The combination rule is the part of the agent that turns beliefs \tagI{} and libraries \tagII{} into an action. If it is wrong, no amount of learning reaches \tagIII{}. With perfect ingredients, any difference between rules comes from the rule alone. This tests our explanation (stakes and information) and shows whether SIW can be near-optimal while keeping actions as exact combinations of cases.
+
+\lbl{Predictions, written before running.}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+World type & Expected outcome (percent above Bayes)\\
+\midrule
+Revealed passively, equal stakes & every rule within 5\%; MAP a little worse\\
+Revealed passively, unequal stakes & stakes weighting and SIW beat averaging; MAP worst\\
+Revealed by acting, opposite actions & Averaging stalls (more than 50\%). Stakes weighting and QMDP stall with equal stakes, and may partly escape with unequal stakes. MAP and SIW within 10\%; Thompson escapes less well (about 20\%)\\
+Revealed by acting, same direction & every rule within about 5\%\\
+All worlds & SIW within 10\% with one setting of its information weight\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\lbl{No peeking.} SIW's information weight is chosen on the three development worlds only, then frozen and tested on the eight benchmark worlds.
+\lbl{Success.} The predictions hold in at least 7 of 8 worlds, and SIW is within 10\% of Bayes everywhere.
+\lbl{If it fails.} Stop and revise the explanation or the rule before any learning: the central story would be incomplete.
+\lbl{Output.} A heatmap of percent-above-Bayes, rules by worlds: the paper's core figure. \lbl{Effort.} 2--3 days.
+
+\subsection{A3 \quad The proofs (I3)}
+\serves{\tagU{}, and the generality of \tagIII{}.}
+\lbl{What we prove.}
+\begin{enumerate}
+\item With unequal stakes, the best one-step blend weighs regimes by probability times stakes, and SIW without the bonus is exactly that.
+\item In the symmetric case, averaging outputs ``do nothing'', learns nothing, and stays at 50/50 forever. Any rule that treats the regimes symmetrically does the same; escaping requires breaking the tie.
+\item Any rule that is linear in the belief has a minimum error that can be computed from the answer key.
+\item When acting does not change what is learned, the information bonus is constant and SIW becomes stakes weighting.
+\end{enumerate}
+\lbl{Why it matters for the goal.} Experiments show \emph{that} averaging fails in our worlds; proofs show it \emph{must} fail whenever the stated conditions hold. That turns a benchmark observation into a general statement about when \tagIII{} needs SIW, and when SIW's information term is irrelevant (as in price-taking hedging).
+\lbl{Success.} Statements and proofs drafted, each checked against the numbers from A1--A2. \lbl{Effort.} 4--6 days, in parallel with A2 and A4.
+
+\subsection{A4 \quad Learning check: can TD3 fill the libraries when the regime is known? (I4)}
+\serves{\tagII{} (learned actions on real cases), \tagIII{} (they must be good), credibility.}
+\lbl{What we test.} We build the prototype actor as in ProtoHedge: real states chosen by clustering, each with a learned, bounded action, one library per regime. We train it with TD3 in the easy setting where the agent is \emph{told} the regime, and compare it with the oracle and with a plain neural-network actor.
+\lbl{Why it matters for the goal.} \tagII{} needs libraries whose actions are learned, not hand-made; \tagIII{} needs those actions to be good. If the learner cannot produce near-oracle libraries even with the regime known, later failures under uncertainty would be wrongly blamed on the combination rule. This is the engine check before the drive in snow.
+\lbl{Success.} With 8 cases per regime, the agent is within 5\% of the oracle in the four worlds where the regime is revealed by acting, and the learned actions at the case states resemble the oracle's.
+\lbl{If it fails.} Fix scaling, temperature, learning rate or case coverage before Stage B. \lbl{Effort.} 4--6 days (TD3 is new code).
+
+\subsection{A5 \quad Real-data regime check (I5)}
+\serves{\tagI{} in finance, \tagU{} (motivation).}
+\lbl{What we test.} We take the per-episode results of the empirical ProtoHedge study (ten U.S. underlyings, test years 2022--2024). We label each test episode calm or volatile with an HMM fitted only on the training years, and check whether ProtoHedge's advantage over Deep Hedging differs between regimes.
+\lbl{Why it matters for the goal.} It is a first real-data test that regimes matter for prototype hedging, the setting where \tagI{} must eventually work, and it shapes D3. A clear regime dependence motivates regime-aware hedging on real data; a null result tells us to rely more on simulated markets.
+\lbl{Success.} A figure and a clear conclusion either way. \lbl{Effort.} 2 days, in parallel.
+
+\subsection{Gate A (31 October)}
+Proceed when the answer key is verified (A1), the diagnosis holds (A2) and TD3 works with the regime known (A4).
+\begin{itemize}
+\item If the diagnosis fails, revise the explanation with the supervisors.
+\item If TD3 fails, fix training first.
+\end{itemize}
+
+\section{Stage B: Learning Under Hidden Regimes}
+\textbf{Soft goal.} With the exact belief, RL-learned libraries combined by SIW stay within 10\% of Bayes, remain faithful, and are competitive with neural agents.
+
+\subsection{B1 \quad SIW with learned libraries (M1)}
+\serves{\tagII{} and \tagIII{}: the main result.}
+\lbl{What we test.} TD3 learns the reference actions with SIW inside the actor. The regime is hidden, and the belief comes from the exact tracker. Stakes are read from the critic's curvature, and the information weight is frozen from A2. For comparison, the same libraries are trained with averaging and with MAP.
+\lbl{Why it matters for the goal.} This is the core claim: an agent that acts only through real cases \tagII{}, learns its own reference actions, and still performs near Bayes \tagIII{}. It moves from the ideal libraries of A2 to learned ones.
+\lbl{Success.}
+\begin{itemize}
+\item SIW is within 10\% of Bayes in every key world, with the upper end of the 95\% interval at most 15\%.
+\item Averaging-trained libraries still fail (more than 30\%) when actions reveal the regime and the regimes need opposite actions.
+\item MAP-trained libraries clearly lose where stakes differ.
+\end{itemize}
+\lbl{If it fails.} Diagnose in this order: use exact stakes, then relax the argmax, then rescale the weight. If it still fails, report the gap honestly and consider a MAP-plus-stakes hybrid. \lbl{Effort.} 6--8 days.
+
+\subsection{B2 \quad Matched baselines (M2)}
+\serves{\tagIII{} (relative standing), \tagII{} (the price of interpretability), credibility.}
+\lbl{What we test.} Four baselines, all with the same information, interactions, tuning budget and seeds:
+\begin{itemize}
+\item a neural network given (state, belief);
+\item a recurrent network given the raw history, with no tracker;
+\item a ProtoSAC-style single library over (state, belief) with the same number of cases;
+\item a neural gate over the libraries.
+\end{itemize}
+\lbl{Why it matters for the goal.} ``Near-optimal'' should also mean competitive with black boxes; the size of any gap is the price of \tagII{}. Reviewers will ask why not ProtoSAC given the belief; this experiment answers with numbers.
+\lbl{Success.} SIW within 5 points (of percent-above-Bayes) of the best neural baseline in every world; the ProtoSAC-style comparison reported either way. \lbl{Effort.} 5--7 days, in parallel with B1.
+
+\subsection{B3 \quad Faithful explanations (M3)}
+\serves{\tagII{}.}
+\lbl{What we test.}
+\begin{itemize}
+\item Exactness: the reconstruction error of every action.
+\item Fidelity: used alone when its regime is known, is each library still near the oracle?
+\item Compactness: how many cases carry each decision.
+\item Explanation traces around regime switches.
+\end{itemize}
+\lbl{Why it matters for the goal.} \tagII{} is more than arithmetic that adds up: the cases must mean what they claim. If training distorts the ``volatile'' library into something that is not a good volatile-market policy, the explanation is misleading. We expect SIW to keep libraries faithful, while averaging distorts them because it needs distorted libraries to gather information.
+\lbl{Success.}
+\begin{itemize}
+\item Reconstruction error below $10^{-6}$.
+\item SIW libraries within 10\% of the oracle when their regime is known, while averaging-trained libraries distort.
+\item At most about 3 effective cases per decision.
+\end{itemize}
+\lbl{Effort.} 2--3 days.
+
+\subsection{Gate B (14 November)}
+Proceed when B1's main result holds. If it does not, the paper becomes the analysis (A1--A3, B3) with SIW on ideal libraries, which is a narrower paper.
+
+\section{Stage C: Regimes From Data}
+\textbf{Soft goal.} The agent keeps most of its performance when the regime tracker is learned from data, and we can say which regimes are worth learning.
+
+\subsection{C1 \quad Regimes learned from data (M4)}
+\serves{\tagI{} directly, and how much of \tagIII{} survives it.}
+\lbl{What we test.} We replace the exact tracker with an HMM fitted from data, either with regime labels (supervised) or without them (EM, five random starts, chosen by held-out likelihood). We measure the detector's quality (calibration, detection delay, missed switches) and the agent's percent-above-Bayes.
+\lbl{Why it matters for the goal.} This \emph{is} property \tagI{}: inferring the regime from data rather than from the simulator. It tells us how much of \tagIII{} survives when \tagI{} is done for real.
+\lbl{Success.} In the worlds where averaging fails, the supervised detector keeps at least 90\% of the improvement over averaging, and the unsupervised one at least 80\%. EM recovers the model in at least 4 of 5 starts.
+\lbl{If it fails.} Report every failure, keep the supervised result as the main one, and study identifiability (worlds where the regime is revealed only by acting need informative data). \lbl{Effort.} 5--7 days.
+
+\subsection{C2 \quad What counts as a regime: choosing regimes for decisions (M5)}
+\serves{\tagI{} (which regimes to infer), \tagII{} (simpler explanations), \tagIII{}, \tagU{}.}
+\lbl{What we test.} Two kinds of world:
+\begin{itemize}
+\item one with ``nuisance'' regimes that differ only in noise level and need the same action;
+\item one whose relevant regimes are statistically hard to tell apart.
+\end{itemize}
+We choose the number of regimes in two ways: by how well the model fits the data, and by the return of the resulting policy.
+\lbl{Why it matters for the goal.} \tagI{} should infer the regimes that matter for decisions. Fewer, meaningful regimes also make the explanations \tagII{} simpler. This answers the supervisor's question ``what constitutes a regime?'' and is the project's data-mining contribution.
+\lbl{Success.} Choosing by return merges the nuisance regimes, with equal or better return and smaller libraries, and keeps relevant regimes that choosing by fit would merge. \lbl{Effort.} 4--6 days.
+
+\subsection{Gate C (26 November)}
+Proceed when learned regimes keep most of the benefit. If C2 is weak, the paper keeps C1 and treats regime selection briefly.
+
+\section{Stage D: Breadth, Finance and Real Data}
+\textbf{Soft goal.} The same agent works in a different problem family, in simulated regime-switching hedging, and on real option data.
+
+\subsection{D1 \quad A second problem family: inventory (M6)}
+\serves{\tagIII{} beyond one family, \tagU{}, credibility.}
+\lbl{What we test.} Inventory with low- and high-demand regimes; shortages cost more than holding stock. Demand is seen whatever we order, so the regime is revealed passively, and the Bayes score is computed by dynamic programming.
+\lbl{Why it matters for the goal.} It shows \tagIII{} is not an artifact of one simple world. It also tests our stakes estimates where costs are not quadratic.
+\lbl{Success.} SIW (here equal to stakes weighting) beats averaging and MAP and is within 10\% of Bayes. \lbl{Effort.} 3--5 days.
+
+\subsection{D2 \quad Hedging under volatility regimes, simulated (L1)}
+\serves{\tagI{}, \tagII{}, \tagIII{} in ProtoHedge's home domain.}
+\lbl{What we test.} A simulated market that switches between low and high volatility, built into the existing ProtoHedge/Deep Hedging code. Regime-aware ProtoHedge (one library per regime, stakes weighting) is compared with:
+\begin{itemize}
+\item single-library ProtoHedge;
+\item averaging and MAP;
+\item Deep Hedging without the belief, with the belief, and with the true regime.
+\end{itemize}
+The objective is the risk-sensitive CVaR used by ProtoHedge.
+\lbl{Why it matters for the goal.} All three properties meet the motivating application: the regime is inferred from returns \tagI{}, trades are explained by real market cases \tagII{}, and performance is compared with the best neural hedgers \tagIII{}. Because trades do not move prices here, only the stakes half of SIW applies, as A3 predicts.
+\lbl{Success.} Lower tail risk than single-library ProtoHedge and than averaging, and close to Deep Hedging given the belief. \lbl{Effort.} 5--7 days.
+
+\subsection{D3 \quad Real option data (L3)}
+\serves{\tagI{}, \tagII{}, \tagIII{} on real data; credibility.}
+\lbl{What we test.} Regime-aware ProtoHedge on ten U.S. underlyings (2005--2024: train to 2018, validate 2019--2021, test 2022--2024), with:
+\begin{itemize}
+\item regimes inferred by an HMM fitted on past data only;
+\item the number of regimes chosen as in C2;
+\item the same tuning budget for every method;
+\item paired block-bootstrap intervals.
+\end{itemize}
+\lbl{Why it matters for the goal.} This is the real-world test: regimes inferred from real data \tagI{}, decisions explained by real historical cases \tagII{}, and performance compared with Deep Hedging \tagIII{}. KDD values real data.
+\lbl{Success.} At least as good as single-library ProtoHedge and Deep Hedging, with tail improvements in some regimes and readable regime playbooks. Null results are reported honestly. \lbl{Effort.} 6--8 days.
+
+\subsection{D4 \quad Liquidity regime revealed by trading (L2, optional)}
+\serves{\tagU{} (scope).}
+\lbl{What we test.} A hidden transaction-cost regime that shows only when trading. Our theory predicts that averaging does not stall here, because both regimes trade in the same direction.
+\lbl{Why it matters for the goal.} It states honestly where SIW's information term matters in finance and where it does not. \lbl{Effort.} 3 days if time allows.
+
+\subsection{Gate D (11 December)}
+Proceed to the write-up when D2 is done and a real-data result exists, even a null one.
+
+\section{Stage E: Robustness, Confirmation and the Paper}
+\textbf{Soft goal.} The results hold beyond the tuned settings, are confirmed on fresh seeds, and are written up.
+
+\subsection{E1 \quad Robustness and limits (L4)}
+\serves{\tagIII{} (robustness), \tagII{} (honest scope), \tagU{}, credibility.}
+\lbl{What we test.}
+\begin{itemize}
+\item Sensitivity to the information weight, the stakes source, the number of cases per library and the similarity temperature.
+\item Frozen agents under shifted conditions: regime persistence, noise, misspecified switching probabilities, unseen parameters.
+\item The cost of computing SIW.
+\item One honest limitation: SIW cannot create an action that no library proposes. A task with a pure ``probe'' action shows this, and shows that one probe case fixes it.
+\end{itemize}
+\lbl{Why it matters for the goal.} \tagIII{} must not depend on one lucky setting, and \tagII{} comes with a stated scope. \lbl{Effort.} 3--4 days.
+
+\subsection{E2 \quad Confirmation on fresh seeds (L5)}
+\serves{credibility of \tagIII{}.}
+\lbl{What we test.} With every setting frozen in the decision log, we re-run the headline experiments with new seeds and new scenario tapes.
+\lbl{Why it matters for the goal.} It guards against tuning to noise: the published numbers are the confirmation numbers, not the development numbers. \lbl{Effort.} About a week of computing, in parallel with writing.
+
+\subsection{E3 \quad The paper (L6)}
+Figures, related work (ProtoHedge, ProtoSAC, prototype RL, hidden-mode MDPs, dual control, regime-switching hedging), limitations, and code release.
+\begin{itemize}
+\item Full draft: 22 December.
+\item Supervisor review and final confirmation numbers: early January.
+\item Ready to submit: about 11 January. The venue is chosen with the supervisors; KDD 2027 is the target, and an earlier deadline is possible if everything is ready.
+\end{itemize}
+
+\section{The Final Goal: What a Publishable Result Looks Like}
+\begin{enumerate}
+\item \textbf{A measuring stick and a diagnosis.} Benchmark worlds with computed Bayes scores. Averaging fails exactly where predicted (up to 2--3 times the best cost when actions reveal the regime and the regimes disagree), MAP fails when stakes differ, and short proofs explain why.
+\item \textbf{The agent.} RL-learned libraries combined by SIW stay within 10\% of Bayes in every world \tagIII{}, within a few points of neural and recurrent agents, with every action an exact and faithful combination of real cases \tagII{}.
+\item \textbf{Regimes from data.} Detectors fitted from data, with or without labels, keep most of the benefit \tagI{}, and regimes chosen for decisions are simpler and better than regimes chosen by fit.
+\item \textbf{The application.} Regime-aware ProtoHedge lowers tail risk in simulated regime-switching markets and is competitive on real option data, with readable regime playbooks.
+\item \textbf{Credibility.} Predictions stated before results, identical scenarios for every method, untouched confirmation seeds, every run reported.
+\end{enumerate}
+
+\section{Rules We Follow Throughout}
+\begin{itemize}
+\item \textbf{Predictions first.} Every experiment states its expected outcome and success threshold before it runs.
+\item \textbf{Same scenarios.} All methods in a comparison use the same scenario tapes and the same budgets.
+\item \textbf{Two sets of seeds.} Development seeds while building; confirmation seeds only at the end.
+\item \textbf{Report everything.} Failures and nulls included. Frozen choices go in the decision log before the runs that test them.
+\item \textbf{No waiting for deadlines.} When a gate passes early, the next stage starts immediately.
+\end{itemize}
+\end{document}

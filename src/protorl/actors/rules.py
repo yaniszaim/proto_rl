@@ -1,0 +1,141 @@
+"""Combination rules: how regime recommendations mu_i(s) and the belief b become one action.
+
+All rules except QMDP output a convex combination sum_i c_i mu_i(s) of the libraries'
+recommendations, so the action stays an exact combination of reference cases.
+
+    AVG       c_i = b_i                                  (the first proposal's rule)
+    STK       c_i ∝ b_i k_i                              (probability x stakes)
+    MAP       c = one-hot on the most likely regime (ties -> lowest index)
+    TS        c = one-hot on a regime sampled from b
+    QMDP      argmin_a sum_i b_i Q_i(s, a) for quadratic Q_i (reference rule, not a library blend)
+    SIW       c = argmax_c [ -sum_i b_i k_i ||a(c) - mu_i||^2 + lambda * I(z; x' | s, b, a(c)) ]
+
+SIW's information weight is either a constant `lam` (cost per nat) or the dimensionless form
+lambda(s, b) = kappa * sum_i b_i k_i * max_ij (mu_i - mu_j)^2, which scales the bonus by the
+stakes of choosing between libraries and vanishes when they agree.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+_GH_CACHE: dict[int, tuple[np.ndarray, np.ndarray]] = {}
+
+
+def _gauss_hermite(n: int):
+    if n not in _GH_CACHE:
+        e, w = np.polynomial.hermite_e.hermegauss(n)
+        _GH_CACHE[n] = (e, w / w.sum())
+    return _GH_CACHE[n]
+
+
+def combine_average(mu: np.ndarray, b: np.ndarray) -> np.ndarray:
+    return (b * mu).sum(axis=1)
+
+
+def combine_stakes(mu: np.ndarray, b: np.ndarray, k: np.ndarray) -> np.ndarray:
+    wts = b * np.broadcast_to(k, b.shape)
+    return (wts * mu).sum(axis=1) / wts.sum(axis=1)
+
+
+def combine_map(mu: np.ndarray, b: np.ndarray) -> np.ndarray:
+    return mu[np.arange(len(mu)), np.argmax(b, axis=1)]
+
+
+def combine_thompson(mu: np.ndarray, b: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    u = rng.random(len(b))[:, None]
+    idx = np.minimum((u > np.cumsum(b, axis=1)).sum(axis=1), b.shape[1] - 1)
+    return mu[np.arange(len(mu)), idx]
+
+
+def combine_qmdp(D: np.ndarray, B: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """argmin_a sum_i b_i (D_i a^2 + B_i a). D: (R,) or (N, R); B: (N, R)."""
+    D = np.broadcast_to(D, b.shape)
+    return -(b * B).sum(axis=1) / (2.0 * (b * D).sum(axis=1))
+
+
+def mutual_information(env, a: np.ndarray, b: np.ndarray, nodes: int = 16) -> np.ndarray:
+    """I(z; x' | b, a) in nats for a SwitchingLQ cell.
+
+    The innovation x' - A x is a Gaussian mixture with component means g_i a + d_i and common
+    standard deviation sigma, mixed by the belief b. `a` has shape (N, C) (C candidate actions);
+    `b` has shape (N, R). Returns (N, C). Computed by Gauss–Hermite quadrature.
+    """
+    e, w = _gauss_hermite(nodes)
+    g, d, s = env.g_arr, env.d_arr, env.sigma
+    means = g[None, None, :] * a[..., None] + d[None, None, :]              # (N, C, R)
+    logb = np.log(np.clip(b, 1e-300, None))[:, None, None, :]                # (N, 1, 1, R)
+    out = np.zeros(a.shape)
+    for i in range(env.R):
+        y = means[..., i][..., None] + s * e                                # (N, C, Q)
+        logp = -0.5 * ((y[..., None] - means[:, :, None, :]) / s) ** 2      # (N, C, Q, R)
+        m = (logp + logb).max(axis=-1, keepdims=True)
+        logmix = (m + np.log(np.exp(logp + logb - m).sum(axis=-1, keepdims=True)))[..., 0]
+        out += b[:, i][:, None] * ((logp[..., i] - logmix) * w).sum(axis=-1)
+    return np.maximum(out, 0.0)
+
+
+def combine_siw(mu: np.ndarray, b: np.ndarray, k: np.ndarray, env, lam: float = 0.0,
+                kappa: float | None = None, n_grid: int = 65, nodes: int = 16) -> np.ndarray:
+    """Stakes-and-information weighting for two regimes (grid search over c in [0, 1]).
+
+    The candidate set always contains the stakes-weighted action, so lam = 0 (or an
+    action-independent information term) returns STK exactly. Ties (symmetric problems) are
+    broken toward the more likely regime, then toward regime 0.
+    """
+    if mu.shape[1] != 2:
+        raise NotImplementedError("SIW grid search is implemented for two regimes")
+    N = len(mu)
+    k = np.broadcast_to(k, b.shape)
+    bk = b * k
+    c_stk = bk[:, 0] / bk.sum(axis=1)
+    grid = np.linspace(0.0, 1.0, n_grid)
+    c = np.concatenate([np.tile(grid, (N, 1)), c_stk[:, None]], axis=1)       # (N, C)
+    a = c * mu[:, :1] + (1.0 - c) * mu[:, 1:]
+    score = -(bk[:, :1] * (a - mu[:, :1]) ** 2 + bk[:, 1:] * (a - mu[:, 1:]) ** 2)
+    if kappa is not None:
+        lam_eff = kappa * bk.sum(axis=1) * (mu[:, 0] - mu[:, 1]) ** 2
+    else:
+        lam_eff = np.full(N, float(lam))
+    if np.any(lam_eff > 0):
+        score = score + lam_eff[:, None] * mutual_information(env, a, b, nodes=nodes)
+    side = np.where(b[:, 0] >= b[:, 1], 1.0, -1.0)[:, None]
+    scale = 1e-12 * (1.0 + np.abs(score).max(axis=1, keepdims=True))
+    score = score + scale * side * (c - 0.5)
+    return a[np.arange(N), np.argmax(score, axis=1)]
+
+
+class FrozenLibraryPolicy:
+    """A combination rule applied to *ideal* libraries: the regime-known optimal controllers.
+
+    With ideal libraries and exact beliefs, any difference between rules is due to the rule
+    alone (experiment I2). Stakes are the regime-known action curvatures D_i(t).
+    """
+
+    def __init__(self, sol, rule: str, lam: float = 0.0, kappa: float | None = None,
+                 seed: int = 0, n_grid: int = 65):
+        if rule not in RULES:
+            raise ValueError(f"unknown rule {rule!r}; choose from {sorted(RULES)}")
+        self.sol, self.rule, self.lam, self.kappa, self.n_grid = sol, rule, lam, kappa, n_grid
+        self.rng = np.random.default_rng(seed)
+
+    def __call__(self, t: int, x: np.ndarray, b: np.ndarray) -> np.ndarray:
+        sol, rule = self.sol, self.rule
+        if rule == "none":
+            return np.zeros(len(x))
+        if rule == "qmdp":
+            return combine_qmdp(sol.D[t], sol.q_linear(t, x), b)
+        mu = sol.bank_actions(t, x)
+        if rule == "avg":
+            return combine_average(mu, b)
+        if rule == "stakes":
+            return combine_stakes(mu, b, sol.D[t])
+        if rule == "map":
+            return combine_map(mu, b)
+        if rule == "thompson":
+            return combine_thompson(mu, b, self.rng)
+        if rule == "siw":
+            return combine_siw(mu, b, sol.D[t], sol.env, lam=self.lam, kappa=self.kappa, n_grid=self.n_grid)
+        raise AssertionError(rule)
+
+
+RULES = {"none", "avg", "stakes", "qmdp", "map", "thompson", "siw"}
