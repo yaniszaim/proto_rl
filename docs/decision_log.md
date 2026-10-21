@@ -69,3 +69,44 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - MLP ≤ 3%;
   - the learned policy close to the oracle's, measured as the mean absolute action difference over x ∈ [−1.5, 1.5], reported with no threshold.
 - **I3 note:** the λ ablation for SIW in AO-E (`scripts/check_i3_propositions.py`) is a post-hoc illustration of Proposition P6 on the I2 evaluation tape. It is not used to choose anything; λ* stays the value frozen on the development worlds.
+
+## 2026-10-21 — I2 (A2) outcome
+
+- **Information weight**, frozen on the development worlds before any benchmark run:
+  - dimensionless κ* = 1, worst development REC +2.2%;
+  - constant λ* = 1, worst development REC +2.3%;
+  - primary form: κ (smaller worst case), as the pre-registered rule prescribes. The full grid is in `results/i2/lambda_selection.csv`.
+- **Pre-registered grading** (`results/i2/predictions_check.csv`): 7 of 8 worlds pass all their clauses, and SIW is within 10% of Bayes in every world. The success criterion is met.
+- **The one failed clause:** AO-U, "MAP within 10%". MAP is +14.4% above Bayes (±0.8%).
+  - The prediction assumed MAP only suffers from turn-off; it also suffers from stakes blindness.
+  - In AO-U the regime it ignores can carry 4× the stakes, and Proposition P1(b) gives MAP's one-step penalty as (b_ignored · k_ignored)² Δμ² / Σ b k.
+  - SIW, which weights by stakes, is +2.8% (κ form) and +1.5% (λ form) there.
+  - The prediction is reported as failed. It is not revised.
+- **Exact predictions confirmed episode by episode** on the 4,000-episode tape:
+  - In AO-E, averaging and stakes weighting cost exactly what no control costs (max difference 1e-14); QMDP agrees to 1e-9.
+  - In the four passive worlds, SIW equals stakes weighting (max difference 5e-11).
+- **Single belief-space library (G-BEL, ideal cases).**
+  - With 60 cases it is within about 3% of Bayes in the six worlds where the regimes agree or are revealed passively.
+  - It is still +10.5% in AO-E and +52.9% in AO-U, where the regime is revealed only by acting; with 18 cases it is +109% and +74% there.
+  - The two-library design with SIW is within 2.8% everywhere.
+- **No change** was made to rules, predictions or grading after seeing results. The heatmap layout was adjusted after the run (cosmetic only), and the analysis was regenerated from the saved per-episode costs with `--analyze-only`.
+
+## 2026-10-21 — I5 (A5) real-data regime reanalysis, pre-registered before computing any regime-conditional result
+
+- **Data.**
+  - The empirical study's frozen outputs (`submission_rerun_scientific_v4`): paired test outcomes of the two validation-selected ProtoHedge models against Deep Hedging, for 10 underlyings, European and Asian calls, and 3 seeds.
+  - Test episodes start between 2022-02-01 and 2024-12-31.
+  - Daily total returns of each underlying come from the study's cleaned spot files. These are licensed: read locally, never committed.
+- **Regime model:**
+  - for each underlying, a 2-state Gaussian HMM on daily log total returns;
+  - fitted by EM (10 random starts, best likelihood) on dates up to 2018-12-31 only, the study's training period;
+  - "volatile" is the state with the larger variance.
+- **Label.** The forward-filtered (causal) probability of the volatile state on each test episode's start date, using returns up to and including that date. The episode is volatile if this probability exceeds 0.5.
+- **Outcome.**
+  - Per-episode liability offset (higher is better), candidate minus Deep Hedging.
+  - Metrics are computed per seed and then averaged, as in the study: the mean difference and the CVaR5 difference within each regime, and the volatile-minus-calm contrast.
+- **Inference.**
+  - A paired circular block bootstrap over the test episodes in time order: block length 20 and 2000 replicates, as in the study, with 95% percentile intervals.
+  - Reported per underlying, and pooled as the average over underlyings with the same block draws for all of them.
+- **Decision rule, from the plan.** A pooled contrast whose interval excludes zero counts as clear regime dependence, which motivates regime-aware hedging. Otherwise the result is null, and the finance section leans on simulated markets.
+- **Committed outputs.** Only aggregate statistics (`results/i5/`).
