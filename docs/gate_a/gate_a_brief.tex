@@ -1,0 +1,84 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in,headheight=14pt,headsep=12pt,footskip=22pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath,microtype}
+\usepackage{enumitem,xcolor,titlesec,fancyhdr,lastpage,hyperref,booktabs,graphicx,array}
+\definecolor{ink}{HTML}{18364A}
+\definecolor{muted}{HTML}{52616B}
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,pdftitle={Gate A: results of the foundation stage},pdfauthor={Yanis Zaim}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}Regime-aware prototype policies: Gate A}
+\fancyhead[R]{\small\color{muted}October 2026}
+\fancyfoot[L]{\small\color{muted}Yanis Zaim}
+\fancyfoot[R]{\small\color{muted}\thepage\,/\,\pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{firstpage}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{9pt}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlist{leftmargin=1.4em,itemsep=2pt,topsep=2pt,parsep=0pt}
+\emergencystretch=1.5em
+\input{numbers_i4}
+
+\begin{document}
+\thispagestyle{firstpage}
+{\Large\bfseries\color{ink}Gate A: what the foundation stage established\par}
+\vspace{2pt}
+{\small Yanis Zaim \quad\textbullet\quad 21 October 2026 \quad\textbullet\quad all choices pre-registered in the decision log before each run\par}
+
+\section{Setting}
+Hidden regime $z_t\in\{0,1\}$ (Markov, transition matrix $T$), state $x_t$, action $a_t\in[-1,1]$:
+\[
+x_{t+1}=Ax_t+g_{z_t}a_t+d_{z_t}+\sigma\varepsilon_t,\qquad c_t=h_{z_t}x_{t+1}^2+\rho a_t^2,\qquad b_t(i)=P(z_t=i\mid x_{0:t},a_{0:t-1}).
+\]
+Each regime has a library $\mu_i(x)=\sum_k w_{ik}(x)\,u_{ik}$ of real cases. A rule turns the belief into weights $c$ and acts with $a=\sum_i c_i\mu_i(x)$. The rule we propose, SIW, chooses
+\[
+c\in\arg\max_c\Big[-\sum_i b_ik_i\big(a(c)-\mu_i\big)^2+\lambda\,I\big(z_t;x_{t+1}\mid x_t,b_t,a(c)\big)\Big],\qquad k_i=\text{stakes (action curvature)},
+\]
+with $\lambda=\kappa\sum_ib_ik_i(\mu_0-\mu_1)^2$. Score: $\mathrm{REC}=(J-J_{\rm Bayes})/J_{\rm Bayes}$, against an exact Bayes-optimal agent computed by dynamic programming (I1; grid error $\le0.5\%$).
+
+\section{Diagnosis with ideal libraries (A2): pre-registered criterion met}
+Libraries $=$ the regime-known optimal controllers, exact belief, 4\,000 paired episodes per world. Eight worlds cross three factors: is the regime revealed by acting (A) or passively (X), do the regimes want opposite (O) or same-direction (S) actions, and are the stakes equal (E) or unequal (U). REC in percent:
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Rule & AO-E & AO-U & XO-E & XO-U & XS-E & XS-U & AS-E & AS-U\\
+\midrule
+Averaging, $c=b$ & 234 & 197 & 0.0 & 3.2 & $-0.1$ & 2.3 & 0.0 & 1.6\\
+Stakes, $c_i\propto b_ik_i$ & 234 & 101 & 0.0 & 0.1 & $-0.1$ & 0.0 & 0.0 & 0.1\\
+MAP & 1.5 & 14.4 & 3.4 & 7.7 & 2.3 & 5.7 & 1.7 & 4.9\\
+\textbf{SIW} ($\kappa=1$, set on development worlds) & \textbf{1.8} & \textbf{2.8} & \textbf{0.0} & \textbf{0.1} & $\mathbf{-0.1}$ & \textbf{0.0} & \textbf{0.0} & \textbf{0.1}\\
+One library over $(x,b)$, 60 ideal cases & 10.5 & 52.9 & 1.7 & 2.1 & 1.1 & 2.1 & 1.6 & 2.7\\
+\bottomrule
+\end{tabular}
+\end{center}
+7 of 8 worlds match every prediction. The miss is MAP in AO-U, which ignores stakes. In AO-E, averaging, stakes weighting and QMDP cost exactly what never acting costs, episode by episode.
+
+\section{Why (A3): six propositions, all checked numerically}
+\begin{itemize}
+\item \textbf{Stakes (P1).} The one-step Bayes blend is $a^\star=\sum_ib_ik_i\mu_i/\sum_ib_ik_i$, and averaging loses exactly $b_0^2b_1^2(k_0-k_1)^2(\mu_0-\mu_1)^2/\sum_ib_ik_i$.
+\item \textbf{Turn-off (Lemma, P2, P5).} Any continuous blend of opposite recommendations has a belief $p^\ast$ where $a=0$ and nothing is learned. In mirror worlds $p^\ast=\tfrac12$ is the stationary belief, so averaging never acts. Near $\tfrac12$ its information is $O\big((p-\tfrac12)^2\big)$ per step, and the 50/50 belief is an attractor ($\Lambda=-0.15$ per step in AO-E).
+\item \textbf{Threshold (P6).} At $b=(\tfrac12,\tfrac12)$, SIW escapes the trap if and only if $\lambda>\lambda_{\rm crit}=2k\sigma^2/g^2$ (dimensionless form: $\kappa>\sigma^2/(2g^2\bar a^2)$). The pre-registered development grid straddles it (E1-S: trapped at $\lambda=0.05$, escaped at $0.1$, $\lambda_{\rm crit}=0.075$). It also explains A2's only robustness failure: doubling the noise in AO-E raises $\kappa_{\rm crit}$ to $1.02>\kappa^\ast$.
+\item Also: a lower bound for belief-linear rules (P3), and SIW $=$ stakes weighting whenever actions do not affect learning (P4, the price-taking hedging case).
+\end{itemize}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{../../results/i3/siw_weight_sweep.png}
+\caption{\small SIW in AO-E as a function of its information weight (post-hoc sweep, not used to choose anything). The excess cost switches from ``never acting'' to near-Bayes exactly at the threshold predicted by P6.}
+\end{figure}
+
+\section{Learning check (A4): TD3 fills the libraries when the regime is known}
+\IFOURTEXT
+
+\section{Real data (A5)}
+On the ProtoHedge panel (10 underlyings, test years 2022--2024; regimes from a two-state HMM fitted on 2005--2018), ProtoHedge's tail-risk edge over Deep Hedging is clear in calm periods and not in volatile ones for European calls: the CVaR5 difference is $+0.027$ in calm periods and $+0.008$ in volatile ones, contrast $-0.018$ $[-0.029,-0.004]$. Asian calls show no regime dependence, and one underlying (XLE) drives part of the European effect. Moderate motivation for regime-specific libraries.
+
+\section{Gate A decision and next step}
+\IFOURDECISION{}
+Stage B then trains the libraries with the regime hidden, combining them by SIW inside TD3, and compares against averaging and MAP. Because of P6, the information weight will be set relative to its computable threshold, $\kappa=\nu\,\kappa_{\rm crit}$ with $\nu$ chosen on development worlds, instead of as a raw number.
+\end{document}

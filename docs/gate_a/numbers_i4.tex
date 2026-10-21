@@ -1,0 +1,14 @@
+% Generated from results/i4/summary.csv
+\newcommand{\IFOURTEXT}{Condition: the agent is told the regime. Each regime's library holds $K$ real states (k-means medoids) with learned bounded actions, trained by TD3 (200k steps, 5 seeds, temperature chosen on development worlds). \begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Actor (regime known), REC vs.\ oracle in \% & AO-E & AO-U & AS-E & AS-U\\
+\midrule
+Prototype libraries, $K=4$ cases per regime & 6.7 & 6.0 & 4.3 & 3.2\\
+\textbf{Prototype libraries, $K=8$} & 1.3 & 2.2 & 1.4 & 2.4\\
+Prototype libraries, $K=16$ & 1.3 & 1.8 & 1.5 & 2.4\\
+Neural-network actor (MLP $2\times128$) & 2.3 & 6.3 & 2.3 & 2.2\\
+\bottomrule
+\end{tabular}
+\end{center}The criterion ($K=8$ within 5\% in all four worlds) is met, with a worst seed of 3.8\%. The plain neural actor is less reliable (6.3\% in AO-U, unstable across seeds) and will be tuned before it serves as a baseline.}
+\newcommand{\IFOURDECISION}{Gate A passes ten days early: the answer key is verified, the diagnosis holds, and the learner works. A first development-world run of Stage B already gives SIW, with learned libraries and the regime hidden, within 2\% of Bayes when the stakes come from the model. Stakes read from the critic were unstable, so how stakes are obtained will be settled before Stage B is pre-registered.}

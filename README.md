@@ -10,6 +10,8 @@ The project extends ProtoHedge (ICAIF 2025) from a single library of reference c
 - **Project overview** (for supervisors): `proposal/regime_prototype_proposal_v3.pdf`
 - **Experiment plan** (every experiment justified against the goal): `proposal/experiment_plan.pdf`
 - **Decision log** (frozen choices): `docs/decision_log.md`
+- **Theory draft** (propositions P1–P6 with proofs): `docs/theory/propositions.pdf`
+- **Gate A brief** (two-page summary of the foundation stage): `docs/gate_a/gate_a_brief.pdf`
 
 ## Repository layout
 
@@ -20,7 +22,8 @@ src/protorl/
   references/  answer keys: regime-known oracle (Riccati + constrained DP), Bayes-optimal belief DP, one-step E0
   actors/      prototype libraries (exact attribution), combination rules (AVG, STK, QMDP, MAP, TS, SIW),
                the belief-space library (G-BEL) and the trainable PyTorch actors (torch_prototypes.py)
-  agents/      TD3 with a pluggable actor (PyTorch; imported only where needed)
+  agents/      TD3 with a pluggable actor (td3.py, regime known) and with the regime hidden and a rule
+               inside the learner (td3_belief.py); PyTorch, imported only where needed
   eval/        scenario tapes (shared randomness), rollouts, metrics
   utils/       manifests and I/O
 configs/       cell definitions (i1_cells.yaml) and the frozen version written by I1

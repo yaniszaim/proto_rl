@@ -144,3 +144,36 @@ Every choice that later results depend on is recorded here *before* the runs tha
 
   The thresholds predict exactly which settings are trapped.
 - **Lesson for stage B, recorded here before any stage-B run:** express the information weight relative to its P6 threshold (for example κ = ν·κ_crit with ν fixed in advance) rather than as a raw number. The threshold depends only on σ, g and ā, which a learned model also estimates. Any such change will be pre-registered and chosen on development worlds.
+
+## 2026-10-21 — Stage B (B1) development notes, before any pre-registered B1 run
+
+- **Infrastructure added** (no protocol yet):
+  - hidden-regime TD3 (`agents/td3_belief.py`), with the critic seeing the belief;
+  - rules applied inside the learner, with decision weights taken without gradient (`actors/torch_rules.py`);
+  - SIW's information term read from a per-world (p, a) table, within 1e-3 of exact quadrature;
+  - stakes read from the critic by a second difference at a certain belief.
+- **One 40k-step code-check run touched a benchmark world** (AO-E, SIW, critic stakes): +87% above Bayes. No design decision is taken from it. From here on, B1 design choices are made on the development worlds only.
+- `combine_siw` was refactored into `siw_weights` plus the action. It was verified to be bit-identical to the version used in I2 (11 worlds, 4 weights, 500 states).
+
+## 2026-10-21 — I4 (A4) outcome and Gate A
+
+- **Temperature**, chosen on the development worlds: τ* = 0.25. Mean REC against the oracle was +1.29%, against +1.45% for τ = 0.1 and +4.45% for τ = 0.5.
+- **Primary criterion met.** With K = 8 cases per regime, the learned libraries are within 5% of the regime-known oracle in all four worlds (mean of 5 seeds):
+
+  | World | Mean REC | Worst seed |
+  |---|---|---|
+  | AO-E | +1.27% | +1.5% |
+  | AO-U | +2.23% | +3.2% |
+  | AS-E | +1.39% | +3.0% |
+  | AS-U | +2.45% | +3.8% |
+
+  The learned policy is within 0.02–0.07 of the oracle's action on average.
+  - K = 4 is too few (+3.2% to +6.7%). K = 16 is no better than K = 8.
+  - Learning curves plateau by 100–160k steps.
+- **Secondary criterion not met.** The MLP actor (2×128, same recipe) is +2.2–2.3% in three worlds but +6.3% in AO-U, with large seed variance (worst seed +13%); its last iterate fluctuates.
+  - Action before stage B2: tune the MLP baseline on the development worlds, with the same budget as the prototype actor, so the neural comparison is fair rather than flattering.
+- **Gate A: pass.** The answer key is verified (A1), the diagnosis holds (A2: 7/8 worlds, SIW within 2.8% everywhere), and TD3 learns near-oracle libraries with the regime known (A4). The theory (A3) and the real-data check (A5) are done. Proceed to stage B.
+- **Stage B development, on the development world E1-S only** (exploratory, before pre-registration). TD3 with SIW inside the actor and the regime hidden (κ = 1, K = 8, τ = 0.25):
+  - with exact model stakes: +2.0% (±0.3%) above Bayes after 200k steps;
+  - with stakes read from the critic (second difference): unstable, +20% to +75% through 150k steps (stopped).
+  - Before the B1 pre-registration, decide how stakes are obtained: exact model curvature, or a curvature estimator that is validated first on the development worlds.

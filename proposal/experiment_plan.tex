@@ -45,6 +45,8 @@
 \newcommand{\SWEEPSATWO}{In the pre-registered robustness sweeps (persistence, noise, starting beliefs), SIW stays within 3.2\% of Bayes in every variant but one. Averaging stays far from Bayes in AO-E even from informative starting beliefs. The exception, AO-E with doubled noise, is predicted by the theory (A3): the frozen weight falls just below that variant's escape threshold, and settings above the threshold escape (post-hoc check). This suggests setting the weight relative to its threshold in Stage B.}
 \newcommand{\STATUSAFIVE}{Done (21 October; protocol written into the decision log before any regime-conditional number was computed). A two-state model of daily returns, fitted on 2005--2018 only, labels each test episode calm or volatile at its start. For European calls, ProtoHedge's tail-risk advantage over Deep Hedging is clear in calm periods (CVaR5 difference $+0.027$, 95\% interval $[0.013, 0.037]$) and not in volatile ones ($+0.008$, $[-0.006, 0.022]$); the difference between regimes is significant for both model selections, which the pre-registered rule counts as clear regime dependence. Asian calls show no clear dependence. A post-hoc check shows that one underlying (XLE in 2022) drives much of the European result; without it the contrast halves, with 7 of 10 underlyings pointing the same way. Reading: moderate real-data motivation for regime-specific libraries, with that caveat. Figure and tables: \texttt{results/i5/}.}
 \newcommand{\STATUSATHREE}{Drafted (21 October): six statements with proofs in \texttt{docs/theory/propositions.pdf}. They cover stakes (P1); exact turn-off in mirror worlds, with a lemma locating the belief at which any smooth blend stops revealing the regime (P2); a lower bound for rules that are linear in the belief (P3); SIW reducing to stakes weighting when acting does not change what is learned (P4); why a 50/50 belief traps averaging (P5); and the exact information weight at which SIW escapes the trap (P6). All 73 numerical checks pass (\texttt{results/i3/}). P6 is confirmed by numbers it was not derived from: the pre-registered development grid of A2 straddles the predicted threshold in E1-S (SIW is trapped at $\lambda=0.05$ and escapes at $\lambda=0.1$; threshold 0.075), and P6 explains A2's only robustness failure.}
+\newcommand{\STATUSAFOUR}{Done (21 October; 92 training runs, about two hours on 8 cores). The success criterion is met: with 8 cases per regime and the temperature chosen on the development worlds ($\tau=0.25$), the learned libraries are within 1.3--2.5\% of the oracle in the four worlds (worst seed 3.8\%), and the learned policy stays within 0.02--0.07 of the oracle's action. Four cases per regime are too few (3--7\%); sixteen are no better than eight. The plain neural-network actor misses its own 3\% target in AO-U (6.3\%, unstable across seeds), so it will be tuned on the development worlds before the matched comparison of B2. Tables: \texttt{results/i4/}.}
+\newcommand{\STATUSGATEA}{Passed on 21 October, ten days early. A1, A2 and A4 hold; A3 and A5 are also done. A first development-world trial of B1 already gives SIW with learned libraries and hidden regimes within 2\% of Bayes when the stakes come from the model; stakes read from the critic were unstable, so how stakes are obtained will be settled before B1 is pre-registered.}
 \begin{document}
 \thispagestyle{firstpage}
 \begin{center}
@@ -252,6 +254,7 @@ All worlds & SIW within 10\% with one setting of its information weight\\
 \lbl{Why it matters for the goal.} \tagII{} needs libraries whose actions are learned, not hand-made; \tagIII{} needs those actions to be good. If the learner cannot produce near-oracle libraries even with the regime known, later failures under uncertainty would be wrongly blamed on the combination rule. This is the engine check before the drive in snow.
 \lbl{Success.} With 8 cases per regime, the agent is within 5\% of the oracle in the four worlds where the regime is revealed by acting, and the learned actions at the case states resemble the oracle's.
 \lbl{If it fails.} Fix scaling, temperature, learning rate or case coverage before Stage B. \lbl{Effort.} 4--6 days (TD3 is new code).
+\lbl{Status.} \STATUSAFOUR
 
 \subsection{A5 \quad Real-data regime check (I5)}
 \serves{\tagI{} in finance, \tagU{} (motivation).}
@@ -266,6 +269,7 @@ Proceed when the answer key is verified (A1), the diagnosis holds (A2) and TD3 w
 \item If the diagnosis fails, revise the explanation with the supervisors.
 \item If TD3 fails, fix training first.
 \end{itemize}
+\lbl{Status.} \STATUSGATEA
 
 \section{Stage B: Learning Under Hidden Regimes}
 \textbf{Soft goal.} With the exact belief, RL-learned libraries combined by SIW stay within 10\% of Bayes, remain faithful, and are competitive with neural agents.
