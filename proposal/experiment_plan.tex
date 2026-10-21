@@ -41,6 +41,10 @@
 \newcommand{\STATUSAZERO}{Done (20 October). All 15 automatic tests pass. The package reproduces every entry of the overview's preliminary table within 1.6\%. For example, in the symmetric world: Bayes 3.88, MAP 3.99 and SIW 3.92, while averaging, stakes weighting and QMDP all equal doing nothing (13.61).}
 \newcommand{\STATUSAONE}{Done (20 October; about 17 minutes on 8 cores). All 11 worlds have verified answer keys: refining the Bayes grid changes costs by at most about 0.5\%, and the closed-form oracle matches the constrained grid solution within 0.1\%. The price of not knowing the regime depends on the world's structure, as the theory predicts: 39--48\% when the regime is revealed only by acting and the regimes want opposite actions; 12--14\% when it is revealed passively with opposite actions; 7--8\% passively with the same direction; and about 3\% when it is revealed by acting with the same direction. The four same-direction worlds fall below the 10\% target and are kept as control worlds where the regime matters little, as the plan prescribes. Frozen definitions: \texttt{configs/i1\_cells\_frozen.yaml}; results: \texttt{results/i1/}.}
 
+\newcommand{\STATUSATWO}{Done (21 October; about 45 minutes on 8 cores). The pre-registered criterion is met: 7 of 8 worlds pass all their predictions, and SIW is within 10\% of Bayes everywhere. In fact it is within 2.8\%, with its information weight frozen on the development worlds (dimensionless form, $\kappa=1$). The exact predictions hold episode by episode: in AO-E, averaging, stakes weighting and QMDP cost exactly what doing nothing costs (234\% above Bayes), and in the passive worlds SIW coincides with stakes weighting. The one miss is MAP in AO-U, at 14\% above Bayes against a predicted 10\% or less: MAP also ignores stakes (proposition P1), whereas SIW is at 2.8\% there. A single library over (state, belief), given ideal cases, needs 60 cases to come within 3\% in the easier worlds and stays at 10\% and 53\% above Bayes in the two worlds where only acting reveals the regime. \SWEEPSATWO{} Heatmap, tables and graded predictions: \texttt{results/i2/}.}
+\newcommand{\SWEEPSATWO}{In the pre-registered robustness sweeps (persistence, noise, starting beliefs), SIW stays within 3.2\% of Bayes in every variant but one. Averaging stays far from Bayes in AO-E even from informative starting beliefs. The exception, AO-E with doubled noise, is predicted by the theory (A3): the frozen weight falls just below that variant's escape threshold, and settings above the threshold escape (post-hoc check). This suggests setting the weight relative to its threshold in Stage B.}
+\newcommand{\STATUSAFIVE}{Done (21 October; protocol written into the decision log before any regime-conditional number was computed). A two-state model of daily returns, fitted on 2005--2018 only, labels each test episode calm or volatile at its start. For European calls, ProtoHedge's tail-risk advantage over Deep Hedging is clear in calm periods (CVaR5 difference $+0.027$, 95\% interval $[0.013, 0.037]$) and not in volatile ones ($+0.008$, $[-0.006, 0.022]$); the difference between regimes is significant for both model selections, which the pre-registered rule counts as clear regime dependence. Asian calls show no clear dependence. A post-hoc check shows that one underlying (XLE in 2022) drives much of the European result; without it the contrast halves, with 7 of 10 underlyings pointing the same way. Reading: moderate real-data motivation for regime-specific libraries, with that caveat. Figure and tables: \texttt{results/i5/}.}
+\newcommand{\STATUSATHREE}{Drafted (21 October): six statements with proofs in \texttt{docs/theory/propositions.pdf}. They cover stakes (P1); exact turn-off in mirror worlds, with a lemma locating the belief at which any smooth blend stops revealing the regime (P2); a lower bound for rules that are linear in the belief (P3); SIW reducing to stakes weighting when acting does not change what is learned (P4); why a 50/50 belief traps averaging (P5); and the exact information weight at which SIW escapes the trap (P6). All 73 numerical checks pass (\texttt{results/i3/}). P6 is confirmed by numbers it was not derived from: the pre-registered development grid of A2 straddles the predicted threshold in E1-S (SIW is trapped at $\lambda=0.05$ and escapes at $\lambda=0.1$; threshold 0.075), and P6 explains A2's only robustness failure.}
 \begin{document}
 \thispagestyle{firstpage}
 \begin{center}
@@ -227,6 +231,7 @@ All worlds & SIW within 10\% with one setting of its information weight\\
 \lbl{Success.} The predictions hold in at least 7 of 8 worlds, and SIW is within 10\% of Bayes everywhere.
 \lbl{If it fails.} Stop and revise the explanation or the rule before any learning: the central story would be incomplete.
 \lbl{Output.} A heatmap of percent-above-Bayes, rules by worlds: the paper's core figure. \lbl{Effort.} 2--3 days.
+\lbl{Status.} \STATUSATWO
 
 \subsection{A3 \quad The proofs (I3)}
 \serves{\tagU{}, and the generality of \tagIII{}.}
@@ -239,6 +244,7 @@ All worlds & SIW within 10\% with one setting of its information weight\\
 \end{enumerate}
 \lbl{Why it matters for the goal.} Experiments show \emph{that} averaging fails in our worlds; proofs show it \emph{must} fail whenever the stated conditions hold. That turns a benchmark observation into a general statement about when \tagIII{} needs SIW, and when SIW's information term is irrelevant (as in price-taking hedging).
 \lbl{Success.} Statements and proofs drafted, each checked against the numbers from A1--A2. \lbl{Effort.} 4--6 days, in parallel with A2 and A4.
+\lbl{Status.} \STATUSATHREE
 
 \subsection{A4 \quad Learning check: can TD3 fill the libraries when the regime is known? (I4)}
 \serves{\tagII{} (learned actions on real cases), \tagIII{} (they must be good), credibility.}
@@ -252,6 +258,7 @@ All worlds & SIW within 10\% with one setting of its information weight\\
 \lbl{What we test.} We take the per-episode results of the empirical ProtoHedge study (ten U.S. underlyings, test years 2022--2024). We label each test episode calm or volatile with an HMM fitted only on the training years, and check whether ProtoHedge's advantage over Deep Hedging differs between regimes.
 \lbl{Why it matters for the goal.} It is a first real-data test that regimes matter for prototype hedging, the setting where \tagI{} must eventually work, and it shapes D3. A clear regime dependence motivates regime-aware hedging on real data; a null result tells us to rely more on simulated markets.
 \lbl{Success.} A figure and a clear conclusion either way. \lbl{Effort.} 2 days, in parallel.
+\lbl{Status.} \STATUSAFIVE
 
 \subsection{Gate A (31 October)}
 Proceed when the answer key is verified (A1), the diagnosis holds (A2) and TD3 works with the regime known (A4).

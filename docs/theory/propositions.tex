@@ -1,0 +1,207 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,headheight=14pt,headsep=14pt,footskip=24pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm}
+\usepackage{newtxtext,newtxmath,microtype}
+\usepackage{mathtools,enumitem,xcolor,titlesec,fancyhdr,lastpage,caption,longtable,hyperref,booktabs,tabularx,array}
+\definecolor{ink}{HTML}{18364A}
+\definecolor{muted}{HTML}{52616B}
+\definecolor{boxbg}{HTML}{F3F6F8}
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink,
+  pdftitle={Why Averaging Fails: Propositions P1-P6},pdfauthor={Yanis Zaim}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}Theory draft (A3 / I3): why averaging fails}
+\fancyhead[R]{\small\color{muted}October 2026}
+\fancyfoot[L]{\small\color{muted}Yanis Zaim}
+\fancyfoot[R]{\small\color{muted}\thepage\,/\,\pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{firstpage}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{}{0em}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{leftmargin=1.5em,itemsep=2pt,topsep=2pt,parsep=0pt}
+\emergencystretch=1.5em
+\widowpenalty=10000
+\clubpenalty=10000
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\renewcommand{\theproposition}{P\arabic{proposition}}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\inwords}[1]{\par\noindent\colorbox{boxbg}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{In words.} #1}}\par}
+\newcommand{\numcheck}[1]{\par\textbf{Check against the numbers.}\enspace #1}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\abar}{\bar a}
+\newcommand{\Kbar}{\bar K}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\Var}{Var}
+
+% Numbers come from results/i3 via scripts/check_i3_propositions.py, which writes numbers.tex.
+\input{numbers}
+
+\begin{document}
+\thispagestyle{firstpage}
+\begin{center}
+{\LARGE\bfseries\color{ink}Why Averaging Fails, and What Fixes It\par}
+\vspace{4pt}
+{\large\color{ink}Propositions P1--P6 for the theory section (draft for discussion)\par}
+\vspace{6pt}
+{\small Yanis Zaim \quad\textbullet\quad October 2026 \quad\textbullet\quad experiment A3 / I3 of the experiment plan\par}
+\end{center}
+
+\textbf{Purpose.} Experiment A2 showed \emph{that} averaging the regime libraries fails in some worlds and not others. The statements below show that it \emph{must} fail whenever their assumptions hold, and identify what repairs it. There are two failure mechanisms. \emph{Stakes blindness} (P1): averaging ignores how costly a mistake is in each regime. \emph{Turn-off} (Lemma~1, P2, P5): blending opposite recommendations can produce an action that reveals nothing about the regime, and averaging can stay stuck there. P3 bounds how well \emph{any} rule that is linear in the belief can do. P4 says when the information half of SIW is irrelevant, and P6 gives the exact information weight at which SIW escapes the trap. Every statement is checked numerically against the frozen worlds of I1 and the diagnosis runs of I2 (Section~\ref{sec:checks}; script \texttt{scripts/check\_i3\_propositions.py}).
+
+\section{Setting and notation}
+\textbf{World.} A hidden regime $z_t\in\{0,\dots,R-1\}$ follows a Markov chain with transition matrix $T$. The state $x_t\in\R$ and the action $a_t\in[-\abar,\abar]$ evolve as
+\[
+x_{t+1}=A x_t+g_{z_t}a_t+d_{z_t}+\sigma\varepsilon_t,\qquad \varepsilon_t\sim\mathcal N(0,1)\ \text{i.i.d.},\qquad \text{cost } c_t=h_{z_t}x_{t+1}^2+\rho a_t^2 .
+\]
+The regime is observed only through the state transitions; costs are not observations.
+
+\textbf{Belief.} $b_t(i)=P(z_t=i\mid x_{0:t},a_{0:t-1})$. After acting and seeing $x_{t+1}$, the tracker computes $q(i)\propto b_t(i)\,\phi\big((x_{t+1}-Ax_t-g_ia_t-d_i)/\sigma\big)$ and then $b_{t+1}=qT$. With two regimes we write $p=b(0)$.
+
+\textbf{Ideal libraries.} If the regime were known, the optimal value would be quadratic in $x$ for each regime (coupled Riccati recursion, I1). Its action value is
+\[
+Q_i(t,x,a)=D_i(t)\,\big(a-\tilde\mu_i(t,x)\big)^2+C_i(t,x),\qquad D_i=S_ig_i^2+\rho,\qquad \tilde\mu_i=-\frac{g_i\,(S_ie_i+u_i/2)}{D_i},\quad e_i=Ax+d_i ,
+\]
+with $S_i=h_i+\gamma\sum_jT_{ij}P_j(t+1)$ and $u_i=\gamma\sum_jT_{ij}q_j(t+1)$. The ideal library of regime $i$ recommends $\mu_i=\clip(\tilde\mu_i)$. Its stakes are the action curvature $k_i=D_i(t)$: the extra cost per unit of squared action error in that regime. (I1 verified that clipping the Riccati action matches the constrained grid solution within 0.1\%.)
+
+\textbf{Combination rules.} Each rule picks decision weights $c$ on the simplex and acts with $a(c)=\sum_ic_i\mu_i$, an exact combination of the libraries:
+AVG $c=b$; STK $c_i=b_ik_i/\sum_jb_jk_j$; MAP one-hot on $\argmax_ib_i$ (ties to regime 0); TS one-hot on a regime sampled from $b$; and
+\[
+\text{SIW:}\quad c\in\argmax_{c}\;\Big[-\sum_ib_ik_i\big(a(c)-\mu_i\big)^2+\lambda\,I\big(z_t;x_{t+1}\mid x_t,b_t,a(c)\big)\Big],
+\]
+with either a constant $\lambda$ or the dimensionless $\lambda=\kappa\,\Kbar\,(\mu_0-\mu_1)^2$, where $\Kbar=\sum_ib_ik_i$. QMDP, $\argmin_a\sum_ib_iQ_i(t,x,a)$, is a reference rule rather than a blend of the clipped libraries.
+
+\textbf{Mirror world.} Used in P2, P5 and P6: $g_1=-g_0=:-g$, $d_0=d_1=0$, $h_0=h_1$, and $T$ symmetric with switch probability $\epsilon\in(0,\tfrac12)$, so the stationary belief is $(\tfrac12,\tfrac12)$. The benchmark world AO-E and the development world E1-S are mirror worlds.
+
+\section{Stakes blindness}
+\begin{proposition}[Stakes]\label{p:stakes}
+Let $k_i>0$, $\mu_i\in\R$, $b$ a belief, and $L(a)=\sum_ib_ik_i(a-\mu_i)^2$.
+\begin{enumerate}[label=(\alph*)]
+\item $L$ has the unique minimizer $a^\star=\sum_ic_i^\star\mu_i$ with $c_i^\star=b_ik_i/\Kbar$ (the stakes rule), and for every action $a$, $L(a)-L(a^\star)=\Kbar\,(a-a^\star)^2$.
+\item With two regimes and $\Delta\mu=\mu_0-\mu_1$, the excess one-step loss of averaging and of MAP (choosing regime $j$) are
+\[
+L(a_{\rm AVG})-L(a^\star)=\frac{b_0^2b_1^2\,(k_0-k_1)^2\,\Delta\mu^2}{\Kbar},\qquad
+L(a_{\rm MAP})-L(a^\star)=\frac{(b_{1-j}k_{1-j})^2\,\Delta\mu^2}{\Kbar}.
+\]
+\item \emph{One step.} The expected one-step cost given $(x,b)$ is $\sum_ib_i[k_i(a-\mu_i)^2]+\text{const}$ with $k_i=h_ig_i^2+\rho$ and $\mu_i$ the regime's myopic optimum, so the one-step Bayes action is the stakes rule (clipped). \emph{Many steps.} QMDP equals the stakes rule applied to the \emph{unclipped} libraries $\tilde\mu_i$ with stakes $D_i(t)$.
+\item SIW with $\lambda=0$ returns $a^\star$.
+\item \emph{Scope.} With vector actions and matrix stakes $K_i\succ0$, the minimizer $(\sum_ib_iK_i)^{-1}\sum_ib_iK_i\mu_i$ can lie outside the convex hull of the recommendations, so no blend of libraries attains it.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) $L$ is a convex quadratic with second derivative $2\Kbar$ and $L'(a)=2\sum_ib_ik_i(a-\mu_i)=2\Kbar(a-a^\star)$. A quadratic equals its minimum plus $\tfrac12L''(a-a^\star)^2$.
+(b) By (a), the excess loss of any $a$ is $\Kbar(a-a^\star)^2$. For averaging, $a_{\rm AVG}-a^\star=(b_0-c_0^\star)\Delta\mu$ and $b_0-c_0^\star=b_0(\Kbar-k_0)/\Kbar=b_0b_1(k_1-k_0)/\Kbar$. For MAP with $j=0$, $\mu_0-a^\star=c_1^\star\Delta\mu=b_1k_1\Delta\mu/\Kbar$; $j=1$ is symmetric.
+(c) Given $(x,b)$, $z_t\sim b$ and $\E[c_t\mid z_t=i]=h_i(Ax+g_ia+d_i)^2+h_i\sigma^2+\rho a^2=k_i(a-\mu_i)^2+\text{const}_i$; apply (a). A one-dimensional convex quadratic restricted to an interval is minimized by clipping its unconstrained minimizer. For QMDP, $\sum_ib_iQ_i=\sum_ib_iD_i(a-\tilde\mu_i)^2+\text{const}$; apply (a) with $k_i=D_i$.
+(d) SIW's objective with $\lambda=0$ is $-L(a(c))$. The maximizer $a^\star=a(c^\star)$ is reachable because $c^\star$ lies on the simplex (and the implementation always includes $c^\star$ among its candidates).
+(e) Take $\mu_0=(1,0)$, $\mu_1=(-1,0)$, $b=(\tfrac12,\tfrac12)$, $K_0=\begin{psmallmatrix}1&\beta\\\beta&1\end{psmallmatrix}$, $K_1=\begin{psmallmatrix}1&-\beta\\-\beta&1\end{psmallmatrix}$, $0<|\beta|<1$. Then $\tfrac12(K_0+K_1)=I$ and $\tfrac12(K_0\mu_0+K_1\mu_1)=(0,\beta)$, so the minimizer is $(0,\beta)$, off the segment joining $\mu_0$ and $\mu_1$.
+\end{proof}
+\inwords{When a mistake costs more in one regime, the right blend weighs each regime by probability \emph{times} stakes. Averaging's penalty has a closed form and disappears only when the stakes are equal, the belief is certain, or the libraries agree. MAP's penalty grows with the probability \emph{and} stakes of the regime it ignores. Part (e) is a third mechanism that only appears with vector actions: there, the best action may not be a blend of the libraries at all.}
+\numcheck{The regret identity, both formulas, the QMDP identity and SIW($\lambda=0$)~$=$~STK hold to machine precision (Table~\ref{tab:checks}). In the passive worlds with unequal stakes (XS-U, XO-U), I2 finds stakes weighting cheaper than averaging, with MAP the most expensive rule, as (b) predicts.}
+
+\section{Turn-off}
+\begin{lemma}[Turn-off belief]\label{l:turnoff}
+Two regimes with $d_0=d_1$ and $g_0\neq g_1$, so the regime is revealed only through the action. Fix $(t,x)$ with recommendations of opposite signs, $\mu_0\mu_1<0$. Let $c:[0,1]\to[0,1]$ be continuous with $c(0)=0$ and $c(1)=1$, and $a(p)=c(p)\mu_0+(1-c(p))\mu_1$. Then there is $p^\ast\in(0,1)$ with $a(p^\ast)=0$, and at $(x,p^\ast)$ the next state carries no information about the regime: the posterior equals the prior. For averaging $p^\ast=|\mu_1|/(|\mu_0|+|\mu_1|)$; for stakes weighting $p^\ast=k_1|\mu_1|/(k_0|\mu_0|+k_1|\mu_1|)$.
+\end{lemma}
+\begin{proof}
+$a$ is continuous with $a(1)=\mu_0$ and $a(0)=\mu_1$ of opposite signs; apply the intermediate value theorem. When $a=0$, both regimes give the density $\phi((x'-Ax-d)/\sigma)$, so the likelihood ratio is one. The two formulas solve $a(p)=0$.
+\end{proof}
+MAP and SIW with $\lambda>0$ escape the lemma because their weights jump. QMDP is covered by the same argument applied to its own continuous action path.
+
+\begin{proposition}[Exact turn-off in mirror worlds]\label{p:trap}
+In a mirror world with initial belief $(\tfrac12,\tfrac12)$:
+\begin{enumerate}[label=(\alph*)]
+\item \emph{Symmetry of the answer key.} $D_0(t)=D_1(t)$ and $\mu_1=-\mu_0$ for all $t$; the Bayes value satisfies $V_t(x,p)=V_t(x,1-p)$, and $a$ is Bayes-optimal at $(x,p)$ if and only if $-a$ is Bayes-optimal at $(x,1-p)$.
+\item \emph{The trap.} Call a deterministic rule \emph{mirror-equivariant} if $\pi(t,x,(b_1,b_0))=-\pi(t,x,(b_0,b_1))$. AVG, STK and QMDP are mirror-equivariant. Under any such rule, on every sample path, $a_t=0$ and $b_t=(\tfrac12,\tfrac12)$ for all $t$, so its cost equals the cost of never acting, episode by episode.
+\item \emph{Strict gap.} If never acting is costlier than the Bayes agent, $J_{\rm none}>J_{\rm Bayes}$, then no mirror-equivariant rule is Bayes-optimal: the Bayes agent must break the tie between the two mirror-image optimal actions at $p=\tfrac12$. MAP (ties to regime~0), SIW (ties to the more likely regime, then regime~0) and Thompson sampling (randomization) all break it.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) The relabeling $M:(x,z,a)\mapsto(x,1-z,-a)$ preserves the dynamics ($g_{1-z}\cdot(-a)=g_za$, equal $d$), the cost ($h_0=h_1$, $a^2$ unchanged), the regime chain ($T$ symmetric) and the action set. In the Riccati recursion, $P_0=P_1$ and $q_0=q_1=0$ at the terminal time, and both properties propagate backward (with $d=0$ the linear terms stay zero). Hence $S_0=S_1$, $D_0=g^2S+\rho=D_1$, $u=0$ and $\tilde\mu_1=-\tilde\mu_0$; clipping commutes with negation. For the Bayes problem: under belief $1-p$ and action $-a$, the predictive law of $x'$ is the same two-component mixture as under $(p,a)$, and the tracker's output is $1-p'$ wherever it was $p'$. So the one-step cost and the transition of $(x,p)$ under $a$ match those of $(x,1-p)$ under $-a$, and backward induction gives the claims.
+(b) At $b=(\tfrac12,\tfrac12)$, equivariance gives $\pi=-\pi$, so $\pi=0$. With $a=0$ both regimes give the same density of $x_{t+1}$, the posterior equals the prior, and $(\tfrac12,\tfrac12)T=(\tfrac12,\tfrac12)$. Induction on $t$. The state then evolves exactly as with no control on the same noise. AVG gives $\pi=(b_0-b_1)\mu_0$. STK equals AVG because $D_0=D_1$. For QMDP, (a) gives $B_1=-B_0$ for the linear coefficients of $Q_i$, so $\pi=-(b_0-b_1)B_0/(2D)$.
+(c) By (b), an equivariant rule costs $J_{\rm none}>J_{\rm Bayes}$. If $a^\star\neq0$ is Bayes-optimal at $(x,\tfrac12)$, then by (a) so is $-a^\star$, and a deterministic Bayes policy must choose one of them.
+\end{proof}
+\inwords{When the two regimes want opposite actions and are mirror images of each other, averaging, stakes weighting and QMDP are all ``fair'' to both regimes, so at a 50/50 belief they output zero. A zero action reveals nothing, so the belief stays at 50/50 forever and the agent never acts. Being fair to both regimes is exactly the problem: the Bayes agent picks a side and tests it.}
+\numcheck{In AO-E and E1-S, I2's averaging, stakes and QMDP costs equal the no-control costs on every one of the 4{,}000 evaluation episodes, and the belief never moves from $\tfrac12$ (Table~\ref{tab:checks}). AO-U is not a mirror world: by Lemma~\ref{l:turnoff}, its turn-off beliefs differ from the stationary belief (e.g.\ $p^\ast\approx$ \PSTARAOU{} for stakes weighting at $x=0.5$), so there is no exact trap, only a slow region. This is consistent with stakes weighting and QMDP partly escaping in AO-U.}
+
+\section{A lower bound for rules that are linear in the belief}
+\begin{proposition}[Linear rules]\label{p:linear}
+Two regimes. Fix $(t,x)$ and let $a^\star(p)$ be a Bayes-optimal action at belief $p$. Let $a(p)=p\,\alpha_0+(1-p)\,\alpha_1$ be any rule that is affine in the belief (averaging is the case $\alpha_i=\mu_i$). For any $0\le p_1<p_2<p_3\le1$, with $\theta=(p_3-p_2)/(p_3-p_1)$,
+\[
+\max_{j=1,2,3}\big|a(p_j)-a^\star(p_j)\big|\;\ge\;\tfrac12\,|\delta|,\qquad \delta=a^\star(p_2)-\big[\theta\,a^\star(p_1)+(1-\theta)\,a^\star(p_3)\big],
+\]
+and some affine rule attains equality. With $(p_1,p_2,p_3)=(0,\tfrac12,1)$, $\delta=a^\star(\tfrac12)-\tfrac12\big(a^\star(0)+a^\star(1)\big)$; in a mirror world $\delta=a^\star(\tfrac12)$, the Bayes agent's probing action.
+\end{proposition}
+\begin{proof}
+Let $e(p)=a(p)-a^\star(p)$. Because $a$ is affine, $a(p_2)=\theta a(p_1)+(1-\theta)a(p_3)$, so $e(p_2)-\theta e(p_1)-(1-\theta)e(p_3)=-\delta$. Hence $|\delta|\le|e(p_2)|+\theta|e(p_1)|+(1-\theta)|e(p_3)|\le2\max_j|e(p_j)|$. Equality holds for the affine rule through $a^\star(p_1)+\delta/2$ and $a^\star(p_3)+\delta/2$: it has $e(p_1)=e(p_3)=\delta/2$ and $e(p_2)=-\delta/2$. In a mirror world, (a) of P2 gives $a^\star(1)=-a^\star(0)$.
+\end{proof}
+\inwords{If the best action bends as the belief moves from one regime to the other, a straight-line rule must miss it somewhere, by at least half the bend. The bend can be read off the I1 answer key. It is large exactly where the regimes want opposite actions and the regime is revealed only by acting.}
+\numcheck{Computed from the refined Bayes grid at $t=0$ (Section~\ref{sec:checks}): \PTHREESUMMARY}
+
+\section{When acting does not change what is learned}
+\begin{proposition}[Exogenous information]\label{p:exo}
+If the action has the same effect in every regime ($g_i\equiv g$), then $I(z_t;x_{t+1}\mid x_t=x,b_t=b,a_t=a)$ does not depend on $a$. Consequently SIW returns the stakes rule for every $\lambda\ge0$ (constant or dimensionless). Moreover, the belief process does not depend on the policy, so even the Bayes agent has no reason to probe.
+\end{proposition}
+\begin{proof}
+For fixed $(x,a)$ the map $x'\mapsto y=x'-Ax-ga$ is a translation, and mutual information is unchanged by an invertible map of one argument, so $I(z;x')=I(z;y)$. The joint law of $(z,y)=(z,d_z+\sigma\varepsilon)$ does not involve $a$. In SIW the bonus is then constant over candidates (both forms of $\lambda$ are constant in $c$), and the argmax is the stakes rule by P1(d). The tracker's likelihoods depend on the data only through $y_t=d_{z_t}+\sigma\varepsilon_t$, which no policy affects.
+\end{proof}
+\inwords{If the regime shows itself whatever the agent does (as in price-taking hedging, where trades do not move prices), there is nothing to gain by acting to learn, and SIW reduces to stakes weighting. Only the stakes half of SIW can matter in such applications.}
+\numcheck{In the four passive worlds the quadrature information is constant in the action up to rounding, SIW's action equals stakes weighting for every $\lambda$ and $\kappa$ in the pre-registered grids, and the per-episode costs of SIW and STK in I2 coincide (Table~\ref{tab:checks}).}
+
+\section{Information near a 50/50 belief, and why the trap holds}
+\begin{proposition}[Information near $\tfrac12$]\label{p:rate}
+Two regimes with $d_0=d_1$.
+\begin{enumerate}[label=(\alph*)]
+\item For every belief and action, $I(z;x'\mid x,b,a)\le p(1-p)\,(g_0-g_1)^2a^2/(2\sigma^2)$.
+\item In a mirror world, averaging gains at most $\frac{g^2\mu_0^2}{2\sigma^2}(2p-1)^2$ nats per step, which vanishes quadratically at $p=\tfrac12$. MAP acts with $|a|=|\mu_0|$ and gains at least $2\min(p,1-p)\,C$, where $C>0$ is its information at $p=\tfrac12$.
+\item \emph{Stability of the trap (linearized).} In a mirror world, let $\ell_t=\log\frac{p_t}{1-p_t}$. Under averaging, linearizing the belief recursion around $\ell=0$ (where the state evolves without control) gives
+\[
+\hat\ell_{t+1}=(1-2\epsilon)\,(1+\kappa_t\xi_t)\,\hat\ell_t,\qquad \kappa_t=\frac{g\,\mu_0(x_t)}{\sigma},\quad \xi_t\sim\mathcal N(0,1)\ \text{independent of the past},
+\]
+so $\frac1t\log|\hat\ell_t|\to\Lambda=\log(1-2\epsilon)+\E_\pi\big[f(\kappa)\big]$ almost surely, where $f(\kappa)=\E\log|1+\kappa\xi|$ and $\pi$ is the law of $\kappa_t$ under the uncontrolled stationary state. If $\Lambda<0$, beliefs near $\tfrac12$ are pulled back to $\tfrac12$ (to first order).
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Mutual information is the smallest average divergence to a common reference: $I(z;y)=\min_q\sum_ib_i\,\mathrm{KL}(p_i\|q)$. Take $q=\mathcal N(\bar m,\sigma^2)$ with $\bar m=\sum_ib_im_i$ and $m_i=g_ia+d$. Then $\mathrm{KL}(p_i\|q)=(m_i-\bar m)^2/(2\sigma^2)$, and $\sum_ib_i(m_i-\bar m)^2=p(1-p)(g_0-g_1)^2a^2$.
+(b) For averaging, $a=(2p-1)\mu_0$ and $(g_0-g_1)^2=4g^2$; use $p(1-p)\le\frac14$. For MAP, mutual information is concave in the input distribution, equals zero at $p\in\{0,1\}$ and $C$ at $p=\tfrac12$, so it lies above the tent $2\min(p,1-p)C$; $C>0$ whenever $\mu_0\neq0$.
+(c) The tracker gives $\ell_{t+1}=m(\ell_t+\Delta_t)$ with $\Delta_t=2ga_ty_t/\sigma^2$, $y_t=x_{t+1}-Ax_t=\pm ga_t+\sigma\xi_t$, $a_t=\tanh(\ell_t/2)\,\mu_0(x_t)$, and the switching step $m(u)=\log\frac{\epsilon+(1-2\epsilon)s(u)}{\epsilon+(1-2\epsilon)s(-u)}$ with $s$ the logistic function. Since $m$ is odd with $m'(0)=1-2\epsilon$, $\tanh(\ell/2)=\ell/2+O(\ell^3)$, and the drift term $\pm2g^2a_t^2/\sigma^2$ is $O(\ell^2)$, the first-order part is as stated. Then $\log|\hat\ell_t|=\log|\hat\ell_0|+t\log(1-2\epsilon)+\sum_{s<t}\log|1+\kappa_s\xi_s|$, and the ergodic theorem for the stationary state chain gives the limit. (This is a statement about the linearized system. Passing to the nonlinear recursion is standard for random dynamical systems but not written out here.)
+\end{proof}
+\inwords{Near 50/50, averaging's action shrinks to zero, so it learns almost nothing: the amount it learns falls off with the \emph{square} of its distance from 50/50. Regime switches, meanwhile, pull the belief back toward 50/50 at a steady rate. When the pull wins ($\Lambda<0$), 50/50 is a trap the belief falls back into. After every regime switch the belief has to cross 50/50 to catch up with the new regime, and averaging stalls there. MAP keeps acting at full strength, so its belief crosses 50/50 quickly.}
+\numcheck{$f(\kappa)<0$ for $|\kappa|\lesssim1.55$ and $f(\kappa)\approx\log|\kappa|-0.635$ for large $|\kappa|$. \PFIVESUMMARY}
+
+\section{When does SIW escape the trap?}
+\begin{proposition}[SIW's escape threshold]\label{p:threshold}
+In a mirror world at $b=(\tfrac12,\tfrac12)$, with common stakes $k=D_0(t)=D_1(t)$ and recommendations $\pm\mu$ with $\mu\neq0$, SIW with a constant weight outputs $a=0$ if $\lambda<\lambda_{\rm crit}$ and a nonzero action if $\lambda>\lambda_{\rm crit}$, where
+\[
+\lambda_{\rm crit}=\frac{2k\sigma^2}{g^2}.
+\]
+With the dimensionless weight $\lambda=\kappa\Kbar(\mu_0-\mu_1)^2=4\kappa k\mu^2$, SIW escapes if and only if $|\mu|>\sigma/(g\sqrt{2\kappa})$ (strict inequalities; the boundary case is a tie). Because the libraries are clipped, $|\mu|\le\abar$, so the dimensionless form escapes at some state only if $\kappa>\kappa_{\rm crit}=\sigma^2/(2g^2\abar^2)$.
+\end{proposition}
+\begin{proof}
+At $b=(\tfrac12,\tfrac12)$, $a(c)=(2c-1)\mu$ ranges over $[-|\mu|,|\mu|]$ and SIW's objective is $-\tfrac12k[(a-\mu)^2+(a+\mu)^2]+\lambda I(a)=-k\mu^2-ka^2+\lambda I(a)$, with $I(0)=0$. By P5(a) at $p=\tfrac12$, $I(a)\le g^2a^2/(2\sigma^2)$. So the objective's gain over $a=0$ is at most $a^2(\lambda g^2/(2\sigma^2)-k)$, which is negative for every $a\ne0$ when $\lambda<\lambda_{\rm crit}$. Conversely, for a two-point input at $\pm ga$ in Gaussian noise, $I(a)=g^2a^2/(2\sigma^2)+O(a^4)$, so for $\lambda>\lambda_{\rm crit}$ small nonzero actions beat $a=0$. Substituting $\lambda=4\kappa k\mu^2$ gives the second statement, and $|\mu|\le\abar$ gives the third.
+\end{proof}
+\inwords{SIW's information bonus breaks the tie only if it is large enough: one nat of information must be worth more than $2k\sigma^2/g^2$, the curvature times the noise-to-signal ratio. Below the threshold SIW is as stuck as averaging; above it, SIW starts probing, with an amplitude that grows from zero as $\lambda$ increases. This explains why $\lambda$ cannot be arbitrarily small, and it gives a principled scale for choosing it. The dimensionless form scales the bonus with how much the libraries disagree, so it probes only where a wrong guess is expensive.}
+\numcheck{\PSIXSUMMARY}
+
+\section{Checks against the numbers}\label{sec:checks}
+\CHECKSTABLE
+
+\section{What is not proved yet}
+\begin{itemize}
+\item \textbf{SIW's near-optimality.} The propositions explain why simple rules fail and when SIW escapes the trap. They do not bound SIW's gap to the Bayes agent; that is measured (A2, B1), not proved.
+\item \textbf{More than two regimes.} P1, P4 and the formula in P5(a) (with $p(1-p)(g_0-g_1)^2$ replaced by $\Var_b(g)$) extend directly. Lemma~1, P2, P3 and P6 are stated for two regimes.
+\item \textbf{Learned libraries and estimated beliefs.} All statements assume ideal libraries and the exact tracker. Their role in the paper is to explain the diagnosis; the learning experiments (B1, C1) test whether the conclusions survive approximation.
+\item \textbf{P5(c) beyond linearization.} A full nonlinear proof, and a quantitative escape probability when $\Lambda$ is close to zero (E1-S), are optional.
+\end{itemize}
+\end{document}

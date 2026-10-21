@@ -1,0 +1,74 @@
+prop,check,value,expect,pass
+P1,"regret identity L(a)-L(a*) = Kbar (a-a*)^2, max error (2000 random instances)",8.526512829121202e-14,~0,True
+P1,"averaging regret formula, max error",1.7763568394002505e-15,~0,True
+P1,"MAP regret formula, max error",3.552713678800501e-15,~0,True
+P1,"QMDP vs stakes weighting of unclipped libraries, max |diff| (11 worlds)",3.552713678800501e-15,~0,True
+P1,"SIW(lambda=0) vs stakes weighting, max |diff| (11 worlds)",2.220446049250313e-16,~0,True
+P1,"matrix stakes: distance of the Bayes action (0, beta) from the hull of {mu_i}",0.5,= beta = 0.5 > 0,True
+P2,AO-E: max |D_0 - D_1| over t,5.551115123125783e-17,~0 (rounding),True
+P2,"AO-E: max |mu_0 + mu_1| over t, x",3.3306690738754696e-16,~0 (rounding),True
+P2,"AO-E: max per-episode |cost(avg) - cost(no control)| (I2 tape, 4000 episodes)",7.105427357601002e-15,~0,True
+P2,"AO-E: max per-episode |cost(stakes) - cost(no control)| (I2 tape, 4000 episodes)",1.0658141036401503e-14,~0,True
+P2,"AO-E: max per-episode |cost(qmdp) - cost(no control)| (I2 tape, 4000 episodes)",1.2551133465876774e-09,~0,True
+P2,"AO-E: averaging, max |a_t| and max |b_t - 1/2| over 500 paths",6.8833827526759706e-15,~0,True
+P2,dev_E1-S: max |D_0 - D_1| over t,5.551115123125783e-17,~0 (rounding),True
+P2,"dev_E1-S: max |mu_0 + mu_1| over t, x",3.3306690738754696e-16,~0 (rounding),True
+P2,"dev_E1-S: max per-episode |cost(avg) - cost(no control)| (I2 tape, 4000 episodes)",1.3145040611561853e-13,~0,True
+P2,"dev_E1-S: max per-episode |cost(stakes) - cost(no control)| (I2 tape, 4000 episodes)",7.638334409421077e-14,~0,True
+P2,"dev_E1-S: max per-episode |cost(qmdp) - cost(no control)| (I2 tape, 4000 episodes)",2.382165575909312e-10,~0,True
+P2,"dev_E1-S: averaging, max |a_t| and max |b_t - 1/2| over 500 paths",3.0031532816110484e-14,~0,True
+P2,AO-U at x=0.25: turn-off belief p* for averaging,0.5522191703076007,"in (0,1)",True
+P2,AO-U at x=0.25: turn-off belief p* for stakes weighting,0.8148144585857279,"in (0,1)",True
+P2,AO-U at x=0.25: stakes-weighted action at its p*,0.0,0,True
+P2,AO-U at x=0.5: turn-off belief p* for averaging,0.5018532433900936,"in (0,1)",True
+P2,AO-U at x=0.5: turn-off belief p* for stakes weighting,0.7823432097277488,"in (0,1)",True
+P2,AO-U at x=0.5: stakes-weighted action at its p*,1.7430594203012783e-16,0,True
+P2,AO-U at x=1.0: turn-off belief p* for averaging,0.5,"in (0,1)",True
+P2,AO-U at x=1.0: turn-off belief p* for stakes weighting,0.7810782639166222,"in (0,1)",True
+P2,AO-U at x=1.0: stakes-weighted action at its p*,1.7394350885797243e-16,0,True
+P3,"AO-E: max_x |delta(x)|/2, lower bound on a belief-linear rule's worst action error",0.5,"large in AO, small elsewhere",True
+P3,"AO-U: max_x |delta(x)|/2, lower bound on a belief-linear rule's worst action error",0.5,"large in AO, small elsewhere",True
+P3,"AS-E: max_x |delta(x)|/2, lower bound on a belief-linear rule's worst action error",0.06666666666666665,"large in AO, small elsewhere",True
+P3,"AS-U: max_x |delta(x)|/2, lower bound on a belief-linear rule's worst action error",0.1083333333333333,"large in AO, small elsewhere",True
+P3,"XO-E: max_x |delta(x)|/2, lower bound on a belief-linear rule's worst action error",0.06666666666666665,"large in AO, small elsewhere",True
+P3,"XO-U: max_x |delta(x)|/2, lower bound on a belief-linear rule's worst action error",0.14166666666666666,"large in AO, small elsewhere",True
+P3,"XS-E: max_x |delta(x)|/2, lower bound on a belief-linear rule's worst action error",0.0333333333333333,"large in AO, small elsewhere",True
+P3,"XS-U: max_x |delta(x)|/2, lower bound on a belief-linear rule's worst action error",0.075,"large in AO, small elsewhere",True
+P4,XS-E: max over states of the spread of I(z; x' | a) across actions,2.7755575615628914e-16,~0,True
+P4,"XS-E: max |SIW - stakes| action, all lambda and kappa in the grids",2.220446049250313e-16,~0,True
+P4,XS-E: max per-episode |cost(SIW) - cost(stakes)| (I2 tape),1.3742340598810188e-12,~0,True
+P4,XS-U: max over states of the spread of I(z; x' | a) across actions,2.7755575615628914e-16,~0,True
+P4,"XS-U: max |SIW - stakes| action, all lambda and kappa in the grids",2.220446049250313e-16,~0,True
+P4,XS-U: max per-episode |cost(SIW) - cost(stakes)| (I2 tape),5.324141127971416e-11,~0,True
+P4,XO-E: max over states of the spread of I(z; x' | a) across actions,1.942890293094024e-16,~0,True
+P4,"XO-E: max |SIW - stakes| action, all lambda and kappa in the grids",1.1102230246251565e-16,~0,True
+P4,XO-E: max per-episode |cost(SIW) - cost(stakes)| (I2 tape),1.7763568394002505e-15,~0,True
+P4,XO-U: max over states of the spread of I(z; x' | a) across actions,2.7755575615628914e-16,~0,True
+P4,"XO-U: max |SIW - stakes| action, all lambda and kappa in the grids",2.220446049250313e-16,~0,True
+P4,XO-U: max per-episode |cost(SIW) - cost(stakes)| (I2 tape),3.552713678800501e-15,~0,True
+P5,max I / [p(1-p)(g0-g1)^2 a^2 / (2 sigma^2)] over action-revealed worlds,0.9999721070884404,<= 1,True
+P5,"AO-E: Lyapunov exponent of the averaging trap (linearized, per step)",-0.14685841645699843,< 0: trap attracts,True
+P5,"AO-E: avg, fraction of steps with |b - 1/2| < 0.1 (start b0 = 0.95)",0.6990200000000003,"avg high, map low",True
+P5,"AO-E: map, fraction of steps with |b - 1/2| < 0.1 (start b0 = 0.95)",0.010260000000000005,"avg high, map low",True
+P5,"dev_E1-S: Lyapunov exponent of the averaging trap (linearized, per step)",-0.03756920448580851,< 0: trap attracts,True
+P5,"dev_E1-S: avg, fraction of steps with |b - 1/2| < 0.1 (start b0 = 0.95)",0.4308999999999999,"avg high, map low",True
+P5,"dev_E1-S: map, fraction of steps with |b - 1/2| < 0.1 (start b0 = 0.95)",0.008480000000000007,"avg high, map low",True
+P6,AO-E: lambda_crit = 2 k sigma^2 / g^2,0.20830077062855815,,True
+P6,AO-E: max |SIW action| at b = 1/2 with lambda = 0.95 lambda_crit,0.0,0,True
+P6,AO-E: min |SIW action| at b = 1/2 with lambda = 1.05 lambda_crit,0.15949999999999998,> 0,True
+P6,AO-E: kappa_crit = sigma^2 / (2 g^2 a_max^2),0.2551020408163266,,True
+P6,"AO-E: max |SIW action| at b = 1/2, saturated libraries, kappa = 0.95 kappa_crit",0.0,0,True
+P6,"AO-E: min |SIW action| at b = 1/2, saturated libraries, kappa = 1.05 kappa_crit",0.15949999999999998,> 0,True
+P6,dev_E1-S: lambda_crit = 2 k sigma^2 / g^2,0.07498827742628093,,True
+P6,dev_E1-S: max |SIW action| at b = 1/2 with lambda = 0.95 lambda_crit,0.0,0,True
+P6,dev_E1-S: min |SIW action| at b = 1/2 with lambda = 1.05 lambda_crit,0.09586289459389985,> 0,True
+P6,dev_E1-S: kappa_crit = sigma^2 / (2 g^2 a_max^2),0.09183673469387756,,True
+P6,"dev_E1-S: max |SIW action| at b = 1/2, saturated libraries, kappa = 0.95 kappa_crit",0.0,0,True
+P6,"dev_E1-S: min |SIW action| at b = 1/2, saturated libraries, kappa = 1.05 kappa_crit",0.09600000000000009,> 0,True
+P6,"dev_E1-S, pre-registered I2 grid: REC of SIW at lambda = 0.05 (< lambda_crit) minus REC at lambda = 0",-4.470170099102333e-05,~0 (both trapped; tolerance 0.1% of the Bayes cost),True
+P6,"dev_E1-S, pre-registered I2 grid: REC of SIW at lambda = 0.1 (> lambda_crit)",0.0575118386185747,small (escaped),True
+P6,"dev_E1-S, pre-registered I2 grid: REC of SIW at lambda = 0 (trapped, = averaging)",2.526545061316747,large,True
+P6,AO-E post-hoc sweep: min REC of SIW over lambda below its threshold,2.342479743296511,= no-control REC (trapped),True
+P6,AO-E post-hoc sweep: max REC of SIW over lambda >= 1.2 x threshold,0.061092466227909,small,True
+P6,AO-E post-hoc sweep: min REC of SIW over kappa below its threshold,2.34247974334792,= no-control REC (trapped),True
+P6,AO-E post-hoc sweep: max REC of SIW over kappa >= 1.2 x threshold,0.0505954279764972,small,True
