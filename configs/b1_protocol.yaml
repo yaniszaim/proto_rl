@@ -1,0 +1,49 @@
+# B1 (stage B, M1) protocol, written 2026-10-22 BEFORE any B1 run. Do not edit after the run.
+# Source: experiment_plan.pdf section B1, plus the decision-log lessons from A2/A3/A4.
+#
+# Question: with the regime hidden and the exact tracker's belief, do TD3-learned libraries
+# combined by SIW stay near the Bayes-optimal agent, while averaging and MAP do not?
+
+# ---- Step 0: SIW's information weight, chosen on development worlds only ----------------------
+# kappa = nu * kappa_crit(world), kappa_crit = 2 sigma^2 / ((g0 - g1)^2 a_max^2)  (P6; for mirror
+# worlds this is sigma^2 / (2 g^2 a_max^2)). Passive worlds (g0 = g1) have no threshold: SIW equals
+# stakes weighting there (P4), and kappa = nu is used (immaterial).
+nu_selection:
+  nu_grid: [1.5, 2, 3, 4, 6, 8, 12]
+  worlds: [dev_E1-S, dev_E1-A, dev_E1-M]
+  sigma_multipliers: [0.5, 1.0, 2.0]        # covers the noise failure mode seen in the A2 sweeps
+  libraries: ideal                          # regime-known optimal controllers, as in A2
+  criterion: smallest worst-case REC over the 9 world variants; ties within 0.1 points -> smaller nu
+  bayes_reference: refined grid for multiplier 1 (from I2), base grid otherwise
+
+# ---- Step 1: learning runs ---------------------------------------------------------------------
+recipe:                                     # frozen from A4 (decision log, 2026-10-21)
+  td3: TD3Config defaults                   # 200k steps, 10k warm-up, batch 256, lr 3e-4, ...
+  cases_per_regime: 8
+  temperature: 0.25
+  cases: k-means medoids of warm-up states, pooled by the tracker's most likely regime
+  stakes: exact model curvature D_i         # critic-read stakes were unstable on E1-S (logged)
+key_worlds: [AO-E, AO-U, XO-E, XO-U]        # where the regime matters (I1)
+control_worlds: [AS-E, AS-U, XS-E, XS-U]
+robustness: {worlds: [AO-E-noise2], rules: [siw]}   # AO-E with sigma x 2: the A2 sweep failure
+rules: [siw, avg, map]                      # in key and control worlds
+seeds: {key: [0, 1, 2, 3, 4], control: [0, 1, 2], robustness: [0, 1, 2, 3, 4]}
+ablation: {rule: siw, stakes: critic, worlds: key, seeds: [0, 1]}
+evaluation:
+  tape: seed 10001, N = 4000 (shared with I1/I2; paired against the I2 Bayes runs)
+  rec: per seed, (J - J_Bayes) / J_Bayes; reported as the mean over seeds with a t-interval (95%)
+  fidelity: each learned library used alone with the regime known, REC vs the regime-known oracle
+
+# ---- Pre-registered predictions (graded automatically) ------------------------------------------
+predictions:
+  - id: siw_near_bayes          # plan B1, first criterion
+    text: "SIW within 10% of Bayes in every key world, upper end of the 95% interval <= 15%"
+  - id: avg_fails_opposite      # plan B1, second criterion
+    text: "averaging-trained libraries above 30% in AO-E and AO-U"
+  - id: map_loses_unequal       # plan B1, third criterion
+    text: "MAP's mean REC exceeds SIW's by at least 3 points in at least 3 of the 4 unequal-stakes worlds (AO-U, XO-U, XS-U, AS-U)"
+  - id: siw_robust_noise        # follows from P6 with kappa = nu * kappa_crit
+    text: "SIW within 10% of Bayes in AO-E with doubled noise"
+  - id: siw_controls            # no harm where the regime matters little
+    text: "SIW within 5% of Bayes in every control world"
+success: "the first three predictions hold (the B1 success criterion of the plan)"

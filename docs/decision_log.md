@@ -177,3 +177,22 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - with exact model stakes: +2.0% (±0.3%) above Bayes after 200k steps;
   - with stakes read from the critic (second difference): unstable, +20% to +75% through 150k steps (stopped).
   - Before the B1 pre-registration, decide how stakes are obtained: exact model curvature, or a curvature estimator that is validated first on the development worlds.
+
+## 2026-10-22 — B1 (M1) pre-registration, before any B1 run
+
+- **Protocol:** `configs/b1_protocol.yaml`, committed before the run. Summary:
+  - **Information weight.** κ = ν·κ_crit(world) with κ_crit = 2σ²/((g₀−g₁)²ā²); this is P6's threshold, written for any pair of gains. ν is chosen from {1.5, 2, 3, 4, 6, 8, 12} with ideal libraries on the development worlds only, crossed with noise ×{0.5, 1, 2}: the smallest worst-case REC wins, and ties within 0.1 points go to the smaller ν. This implements the stage-B lesson logged on 2026-10-21.
+  - **Stakes:** the exact model curvature D_i. Stakes read from the critic were unstable on E1-S, so they are kept only as an ablation (SIW, key worlds, seeds 0–1). Using the model is consistent with stage B, where the belief also comes from the exact model; in stage C both will come from the fitted model.
+  - **Recipe:** frozen from A4 (TD3 defaults, 8 cases per regime, τ = 0.25).
+- **Runs:**
+  - rules SIW, averaging and MAP trained with the regime hidden;
+  - key worlds AO-E, AO-U, XO-E and XO-U with seeds 0–4;
+  - control worlds AS-E, AS-U, XS-E and XS-U with seeds 0–2;
+  - SIW alone on AO-E with doubled noise, seeds 0–4.
+- **Scoring:** the shared tape (seed 10001, N = 4000), paired against the I2 Bayes runs. Seed means come with 95% t-intervals, plus the fidelity of each library used alone with the regime known.
+- **Success, from the plan.** All three must hold:
+  1. SIW is within 10% of Bayes in every key world, with the upper interval end ≤ 15%;
+  2. averaging-trained libraries are above 30% in AO-E and AO-U;
+  3. MAP's mean REC exceeds SIW's by at least 3 points in at least 3 of the 4 unequal-stakes worlds.
+- **Also predicted:** SIW within 10% in AO-E with doubled noise, and within 5% in every control world.
+- **Pipeline check:** a smoke run (12k steps per run) checked the pipeline. Its numbers are not results and inform no choice.
