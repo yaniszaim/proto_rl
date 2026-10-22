@@ -309,3 +309,4 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - It costs 0.1–0.5 points in the action-revealed worlds.
   - It leaves XS-U, low noise with 4× stakes, 0.7 points over the bar.
 - **As pre-registered, B1b was not started.** Running it anyway, iterating the recipe again, or re-scoping the stage-B claims is a protocol decision. It is left to the researcher, and is not taken after seeing this result.
+- **Decision (researcher, 2026-10-22), before any B1b run:** run B1b despite A4b's narrow miss, with the caveat written into `configs/b1b_protocol.yaml`. With R1 and the regime known, XS-U's libraries are 5.7% from the oracle, so the `siw_controls` prediction may fail there for learning reasons. All other predictions and the success criterion are unchanged. Comparisons between rules remain informative, because all rules share the same learner.

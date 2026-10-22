@@ -7,6 +7,10 @@
 # Differences from B1: the learning recipe (case refresh) and no critic-stakes ablation. Step 0 is NOT rerun:
 # nu* = 12 was chosen with ideal libraries, which the learning recipe does not affect (results/b1/nu_choice.json).
 frozen_nu: 12.0
+# Caveat, added 2026-10-22 BEFORE the run, after A4b failed narrowly (researcher's decision to proceed): with
+# recipe R1 and the regime known, XS-U's learned libraries are 5.7% from the oracle (bar: 5%), so the control
+# prediction may fail there for learning reasons. Comparisons between rules share the same learner.
+caveat: "A4b failed only in XS-U (5.7% vs 5%); the siw_controls prediction there may fail for learning reasons"
 title: "B1b: SIW with learned libraries, regime hidden, corrected recipe (case refresh)"
 # ---- Step 0 (B1 only, kept for reference): SIW's information weight, chosen on development worlds ----
 # kappa = nu * kappa_crit(world), kappa_crit = 2 sigma^2 / ((g0 - g1)^2 a_max^2)  (P6; for mirror
