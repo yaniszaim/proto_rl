@@ -240,3 +240,6 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - seeds 0 and 1.
   
   A recipe is adopted only if it fixes the passive development worlds without hurting the action-revealed ones. It is then frozen and checked in an extended A4 run on all eight worlds before B1b is pre-registered.
+- *Interim, 2026-10-22, during the diagnostic.*
+  - With the regime known and the old recipe, the passive development worlds learn well: +1.8% to +3.9% against the oracle. Yet their warm-up cases cover the operating region about as poorly as in XS (1–2 of 8 cases, against 0–1). So case coverage alone does not explain the B1 failure.
+  - **Next diagnostic:** the A4 learning check, which A4 should have covered, on the four passive benchmark worlds (XS-E, XS-U, XO-E, XO-U), with the frozen A4 recipe and seeds 0–2. It selects and tunes nothing. It only locates the failure: either learning fails even with the regime known (a recipe problem), or only when the regime is hidden (a stage-B training problem). Any fix will still be developed on development worlds.
