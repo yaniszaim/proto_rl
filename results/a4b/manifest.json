@@ -1,0 +1,19 @@
+{
+  "git_commit": "0b10fe2b89391b869ee39e7a28b2f743343acf73",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "A4b",
+  "refresh_steps": [
+    40000,
+    80000,
+    120000
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "passed": false,
+  "wall_seconds": 1347.3668329715729
+}

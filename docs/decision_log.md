@@ -288,3 +288,24 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - no critic-stakes ablation;
   - the same worlds, rules, seeds, scoring, predictions and success criterion as B1.
 - **Reporting:** B1 stays recorded as NOT MET. B1b is reported as a separate, corrected experiment, together with the reason for the correction.
+
+## 2026-10-22 — A4b outcome: fails narrowly; B1b not started, as pre-registered
+
+- **A4b** (recipe R1, regime known, 3 seeds; `results/a4b/`). Mean REC against the oracle:
+
+  | World | A4b with R1 | Old recipe (A4 or the passive check) | Within 5%? |
+  |---|---|---|---|
+  | AO-E | +1.7% | +1.3% | yes |
+  | AO-U | +2.4% | +2.2% | yes |
+  | AS-E | +1.9% | +1.4% | yes |
+  | AS-U | +2.9% | +2.5% | yes |
+  | XO-E | +3.8% | +6.2% | yes |
+  | XO-U | +4.9% | +13.1% | yes |
+  | XS-E | +3.6% | +11.7% | yes |
+  | XS-U | **+5.7%** (worst seed +8.5%) | +37.2% | **no** |
+
+- **Verdict: FAIL** by the pre-registered rule (≤ 5% in every world).
+  - R1 removes most of the passive-world gap.
+  - It costs 0.1–0.5 points in the action-revealed worlds.
+  - It leaves XS-U, low noise with 4× stakes, 0.7 points over the bar.
+- **As pre-registered, B1b was not started.** Running it anyway, iterating the recipe again, or re-scoping the stage-B claims is a protocol decision. It is left to the researcher, and is not taken after seeing this result.
