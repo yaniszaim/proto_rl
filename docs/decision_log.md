@@ -263,3 +263,28 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - among eligible recipes, choose the smallest worst-case mean REC over the three new worlds, with ties within 0.5 points going to the simpler recipe (order R0, R2, R1, R3);
   - if R0 already passes (≤ 5% in all three new worlds), the new worlds do not reproduce the failure, and nothing is adopted.
 - **Then:** an extended A4 check on all eight worlds with the chosen recipe (5% bar), and only then the B1b pre-registration.
+
+## 2026-10-22 — Recipe R1 adopted; extended A4 check and B1b pre-registered, before running either
+
+- **Recipe diagnostic** (`results/dev_recipe_passive/`, regime known). Mean REC against the oracle on the new low-noise passive development worlds (X-S2, X-S2U, X-O2):
+
+  | Recipe | X-S2 | X-S2U | X-O2 |
+  |---|---|---|---|
+  | R0: K = 8, no refresh (old recipe) | +12.6% | +41.4% | +4.5% |
+  | R1: K = 8, refresh at 40k/80k/120k | +2.1% | +2.1% | +3.1% |
+  | R2: K = 16, no refresh | +1.7% | +7.9% | +1.6% |
+  | R3: K = 16, refresh | +1.6% | +2.6% | +2.0% |
+
+  - These worlds reproduce the benchmark failure (XS-E +11.7%, XS-U +37.2% with R0).
+  - All recipes are eligible, with ≤ 3% on dev_E1-S and dev_E1-A.
+  - Worst cases: R0 41.4%, R1 3.08%, R2 7.95%, R3 2.65%. R1 is within 0.5 points of R3, so the rule picks the simpler recipe: **R1 is adopted**.
+- **Extended A4 check (A4b), pre-registered:**
+  - recipe R1, regime known, K = 8, τ = 0.25, seeds 0–2, all eight benchmark worlds;
+  - pass if the mean REC against the oracle is ≤ 5% in every world (the A4 bar, now applied to every world);
+  - B1b starts only if A4b passes.
+- **B1b, pre-registered** (`configs/b1b_protocol.yaml`):
+  - the B1 protocol rerun with recipe R1;
+  - ν* = 12 is reused, because it was chosen with ideal libraries, which the recipe does not affect;
+  - no critic-stakes ablation;
+  - the same worlds, rules, seeds, scoring, predictions and success criterion as B1.
+- **Reporting:** B1 stays recorded as NOT MET. B1b is reported as a separate, corrected experiment, together with the reason for the correction.

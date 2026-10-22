@@ -175,19 +175,22 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--smoke", action="store_true", help="tiny version of every step, to check the pipeline")
-    ap.add_argument("--out", default=str(ROOT / "results" / "b1"))
+    ap.add_argument("--out", default=None, help="default: results/<protocol name without '_protocol'>")
+    ap.add_argument("--protocol", default=str(ROOT / "configs" / "b1_protocol.yaml"))
     args = ap.parse_args()
-    out = Path(args.out)
+    proto_path = Path(args.protocol)
+    out = Path(args.out) if args.out else ROOT / "results" / proto_path.stem.replace("_protocol", "")
     (out / "episodes" / "nu").mkdir(parents=True, exist_ok=True)
-    proto = yaml.safe_load((ROOT / "configs" / "b1_protocol.yaml").read_text())
+    proto = yaml.safe_load(proto_path.read_text())
     cells = load_cells(ROOT / "configs" / "i1_cells_frozen.yaml")
     from protorl.agents import TD3Config
-    cfg = TD3Config()
+    cfg = replace(TD3Config(), refresh_steps=tuple(proto["recipe"].get("refresh_steps", ())))
     sel = proto["nu_selection"]
     nus, dev_worlds, mults = sel["nu_grid"], sel["worlds"], sel["sigma_multipliers"]
     seeds = proto["seeds"]
     if args.smoke:
-        cfg = replace(cfg, total_steps=12_000, warmup=4_000, eval_every=4_000)
+        cfg = replace(cfg, total_steps=12_000, warmup=4_000, eval_every=4_000,
+                      refresh_steps=(8_000,) if cfg.refresh_steps else ())
         nus, dev_worlds, mults = nus[:2], dev_worlds[:1], [1.0, 2.0]
         seeds = {"key": [0], "control": [0], "robustness": [0]}
     t0 = time.time()
@@ -196,8 +199,8 @@ def main() -> None:
         print(f"[{time.time() - t0:7.1f}s] {msg}", flush=True)
 
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        # ---------------- step 0: nu on development worlds ----------------
-        variants = {f"{w}@{m}": cells[w].replace(sigma=cells[w].sigma * m) for w in dev_worlds for m in mults}
+        # ---------------- step 0: nu on development worlds (skipped when the protocol freezes it) ----------------
+        variants = {} if "frozen_nu" in proto else {f"{w}@{m}": cells[w].replace(sigma=cells[w].sigma * m) for w in dev_worlds for m in mults}
         bayes_paths = {name: str(I2_EP / "main" / f"{name.split('@')[0]}__bayes.npy")
                        for name in variants if name.endswith("@1.0")}
         futs = {name: pool.submit(task_dev_bayes, name, env.to_dict(), str(out / "episodes" / "nu"))
@@ -210,13 +213,19 @@ def main() -> None:
             b = np.load(bayes_paths[name])
             rows.append({"variant": name, "nu": nu, "kappa": nu * kappa_crit(variants[name]),
                          "rec": (c - b).mean() / b.mean()})
-        nsel = pd.DataFrame(rows)
-        worst = nsel.groupby("nu").rec.max()
-        best = worst.min()
-        nu_star = float(min(n for n, w in worst.items() if w <= best + 0.001))
-        nsel.pivot_table(index="nu", columns="variant", values="rec").assign(worst=worst).to_csv(out / "nu_selection.csv")
-        save_json({"nu": nu_star, "worst_dev_rec": float(worst[nu_star])}, out / "nu_choice.json")
-        log(f"step 0 done: nu* = {nu_star} (worst development REC {worst[nu_star]:+.2%})")
+        if "frozen_nu" in proto:
+            nu_star = float(proto["frozen_nu"])
+            worst = pd.Series({nu_star: float("nan")})
+            save_json({"nu": nu_star, "frozen": True}, out / "nu_choice.json")
+            log(f"step 0 skipped: nu* = {nu_star} frozen by the protocol")
+        else:
+            nsel = pd.DataFrame(rows)
+            worst = nsel.groupby("nu").rec.max()
+            best = worst.min()
+            nu_star = float(min(n for n, w in worst.items() if w <= best + 0.001))
+            nsel.pivot_table(index="nu", columns="variant", values="rec").assign(worst=worst).to_csv(out / "nu_selection.csv")
+            save_json({"nu": nu_star, "worst_dev_rec": float(worst[nu_star])}, out / "nu_choice.json")
+            log(f"step 0 done: nu* = {nu_star} (worst development REC {worst[nu_star]:+.2%})")
 
         # ---------------- step 1: learning runs ----------------
         jobs = []
@@ -229,8 +238,9 @@ def main() -> None:
         for w in proto["robustness"]["worlds"]:
             jobs += [(w, "siw", s, "exact", "main") for s in seeds["robustness"]]
         abl = proto["ablation"]
-        jobs += [(w, "siw", s, "critic", "ablation") for w in proto["key_worlds"] for s in abl["seeds"]
-                 if not args.smoke or s == 0]
+        if isinstance(abl, dict):
+            jobs += [(w, "siw", s, "critic", "ablation") for w in proto["key_worlds"] for s in abl["seeds"]
+                     if not args.smoke or s == 0]
         jobs.sort(key=lambda j: (j[4] != "main", j[1] != "siw", j[0] not in proto["key_worlds"]))   # main SIW first
         futs = []
         for w, rule, s, st, tag in jobs:
@@ -251,17 +261,21 @@ def main() -> None:
     summ.to_csv(out / "summary.csv", index=False)
     checks = grade(summ, proto) if not args.smoke else pd.DataFrame()
     checks.to_csv(out / "predictions_check.csv", index=False)
-    save_json(run_manifest(experiment="B1", smoke=args.smoke, td3=asdict(cfg), nu=nu_star, eval_seed=EVAL_SEED,
+    save_json(run_manifest(experiment=proto_path.stem, smoke=args.smoke, td3=asdict(cfg), nu=nu_star, eval_seed=EVAL_SEED,
                            wall_seconds=time.time() - t0), out / "manifest.json")
     write_summary(out, summ, checks, nu_star, worst, proto)
     log(f"done -> {out}")
 
 
 def write_summary(out: Path, summ: pd.DataFrame, checks: pd.DataFrame, nu_star: float, worst: pd.Series, proto) -> None:
-    lines = ["# B1 (M1): SIW with learned libraries, regime hidden", "",
-             f"Information weight kappa = nu x kappa_crit, nu chosen on development worlds: nu* = {nu_star} "
-             f"(worst development REC {worst[nu_star]:+.2%}; by nu: "
-             + ", ".join(f"{n:g}: {w:+.1%}" for n, w in worst.items()) + ").", ""]
+    title = proto.get("title", "B1 (M1): SIW with learned libraries, regime hidden")
+    if "frozen_nu" in proto:
+        nu_line = f"Information weight kappa = nu x kappa_crit with nu* = {nu_star}, frozen from B1 (chosen on development worlds)."
+    else:
+        nu_line = (f"Information weight kappa = nu x kappa_crit, nu chosen on development worlds: nu* = {nu_star} "
+                   f"(worst development REC {worst[nu_star]:+.2%}; by nu: "
+                   + ", ".join(f"{n:g}: {w:+.1%}" for n, w in worst.items()) + ").")
+    lines = [f"# {title}", "", nu_line, ""]
     if len(checks):
         ok = bool(checks.set_index("id").loc[["siw_near_bayes", "avg_fails_opposite", "map_loses_unequal"], "pass"].all())
         lines += [f"**Success criterion (plan B1):** {proto['success']} -> **{'MET' if ok else 'NOT MET'}**.", "",
