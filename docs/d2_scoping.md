@@ -1,7 +1,8 @@
 # D2 scoping: hedging under volatility regimes in the existing Deep Hedging / ProtoHedge code
 
-Status: design note, 2026-10-22. Nothing here is pre-registered yet; D2's protocol will be fixed in
-the decision log before its first run.
+Status (2026-10-22): implemented, not yet run. Code: `src/protorl/finance/` (bridge, world, regime agent),
+`scripts/run_d2_vol_regimes.py`, tests in `tests/test_finance_d2.py`. D2's protocol will be fixed in the decision
+log before its first full run, after timing one full-size training run.
 
 ## What already exists (`~/deephedging`, the code behind the empirical ProtoHedge paper)
 
