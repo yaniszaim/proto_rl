@@ -1,0 +1,28 @@
+# D2 (redesigned) protocol: cross-hedging under correlation-sign regimes. Written 2026-10-22 BEFORE any learning
+# run on this market (only smoke runs so far). Do not edit after the run.
+world:                      # protorl.finance.correlation_world.RegimeCorrConfig defaults
+  liability: short at-the-money call on E (untradable), hedged daily for 20 days with a proxy H; 2 bp cost on H
+  regimes: {calm: {rho: 0.8, vol_h: 0.10}, stressed: {rho: -0.6, vol_h: 0.20}}, vol_e 0.20, daily stay 0.98
+  tracker: exact forward filter on the daily (E, H) return pairs, 20-day burn-in
+  paths: {train: 10000, val: 4000, test: 20000}
+  world_seeds: {train: 101, val: 102, test: 103}
+agents: [regime_stakes, regime_avg, regime_map, regime_oracle, proto_single, proto_belief, dh_none, dh_belief, dh_regime]
+cases: 16 per regime library (32 for single libraries); k-means medoids of states visited by the analytic
+       stakes-weighted cross-hedge, pooled per regime by the tracker's most likely regime
+stakes: k proportional to sigma_H^2 (SIW = stakes weighting here, Proposition P4)
+training: {objective: "cvar, risk aversion 1", optimiser: "Adam, lr 1e-3, full batch", epochs: 800,
+           model_selection: "validation loss with the empirical study's penalties", seeds: [0, 1, 2]}
+analytic_reference:         # results/d2_correlation_calibration, same test paths
+  oracle_cross_hedge: {cvar50: -0.03980, cvar05: -0.08936}
+  stakes_cross_hedge: {cvar50: -0.04126, cvar05: -0.09707}
+  regime_blind_best: {cvar50: -0.04385, cvar05: -0.12013}
+gate:                       # learning check, as A4: the comparison is interpretable only if this passes
+  - "regime_oracle CVaR50 within 5% of the analytic oracle cross-hedge (>= -0.04179)"
+  - "dh_regime CVaR50 within 5% of the analytic oracle cross-hedge (>= -0.04179)"
+predictions:                # the plan's D2 success criterion, all three required, graded only if the gate passes
+  - "regime_stakes has less tail risk than proto_single: CVaR5 difference > 0 with the bootstrap interval above 0"
+  - "regime_stakes has less tail risk than regime_avg: CVaR5 difference > 0 with the bootstrap interval above 0"
+  - "regime_stakes CVaR5 within 10% (relative) of dh_belief's"
+note: >-
+  The analytic calibration predicts stakes > averaging by only about 1.7 points of CVaR5 here, and B1b found such
+  margins can vanish once libraries are learned, so prediction 2 may fail. Kept as the plan states it.

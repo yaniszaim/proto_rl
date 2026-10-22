@@ -410,3 +410,13 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - In every case the analytic ordering is stakes > averaging > MAP, as P1 predicts with unequal stakes, though the margins are small (1–2 points).
 - **Chosen market:** (0.8, −0.6), where regime knowledge is clearly worth something at strong but plausible correlations. (0.6, −0.4) is kept as a realistic sensitivity check. No learning has been run on this market.
 - **Next, before any comparison:** a hedging learning check with the regime known. The learners must reach the analytic oracle cross-hedge within a stated margin (as in A4), and the training recipe is fixed there. Then the D2 comparison is pre-registered.
+
+## 2026-10-22 — D2 (correlation regimes) pre-registration: learning-check gate plus comparison, before any learning run
+
+- **Protocol:** `configs/d2_corr_protocol.yaml`.
+  - The market is the calibrated (0.8, −0.6) one. The nine agents are as in D2.
+  - Recipe: 16 cases per regime library (32 for single libraries); the study's CVaR objective and model selection; 800 epochs, the study's budget; seeds 0–2.
+- **Gate (learning check), graded first:** regime_oracle and dh_regime must reach CVaR50 within 5% of the analytic oracle cross-hedge (−0.0398) on the shared test paths. If either fails, the comparison is reported as uninterpretable and the recipe is revised.
+- **Comparison, graded only if the gate passes** (the plan's three D2 criteria): stakes beats single-library ProtoHedge and averaging in CVaR5, with paired bootstrap intervals above 0, and is within 10% of Deep Hedging given the belief.
+- **Note written now:** the analytic stakes-over-averaging margin is only about 1.7 points of CVaR5, so prediction 2 may fail.
+- **Design choice, stated plainly:** the gate and the comparison run together to save about 1.8 hours. The gate is graded before the comparison is looked at.
