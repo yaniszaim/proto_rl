@@ -1,0 +1,41 @@
+{
+  "git_commit": "b674d01cde70a9fc11a0caf8f4022c94849ad6f6",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "D2",
+  "smoke": false,
+  "world": {
+    "n_samples": 10000,
+    "steps": 20,
+    "dt": 0.003968253968253968,
+    "vols": [
+      0.15,
+      0.35
+    ],
+    "stay": 0.98,
+    "drift": 0.0,
+    "strike": 1.0,
+    "cost_s": 0.0002,
+    "action_bound": 5.0,
+    "burn_in": 20,
+    "seed": 1234
+  },
+  "sizes": {
+    "train": 10000,
+    "val": 4000,
+    "test": 20000
+  },
+  "epochs": 400,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "world_seeds": {
+    "train": 101,
+    "val": 102,
+    "test": 103
+  },
+  "wall_seconds": 7520.498189687729
+}

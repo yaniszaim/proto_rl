@@ -349,3 +349,29 @@ Every choice that later results depend on is recorded here *before* the runs tha
   Both comparisons use a paired bootstrap over test paths.
 - **Note written now:** after B1b, prediction 2 may fail, because this world is passive (trades do not move prices). It is kept as the plan states it.
 - **Before this entry:** only smoke runs and a 20-epoch timing run. They inform nothing except the epoch budget.
+
+## 2026-10-22 — D2 outcome: not met; the market lacks decision value for regime knowledge, and the learners undershoot analytic hedging
+
+- **Pre-registered success criterion: NOT MET** (`results/d2/`, 3 seeds, 400 epochs, 20,000 test paths). Test CVaR5 of the liability offset, higher is better:
+  - stakes −0.0731 against single-library ProtoHedge −0.0666: the difference is −0.0065 [−0.0070, −0.0060], so regime-aware ProtoHedge has more tail risk;
+  - stakes against averaging −0.0727: −0.0004 [−0.0008, −0.0001];
+  - against Deep Hedging with the belief (−0.0627): stakes is 16.6% worse, beyond the 10% allowance.
+- **Regime information helps no learned agent.** Deep Hedging without it is the best of the nine (−0.0577), ahead of Deep Hedging with the true regime (−0.0601). ProtoHedge with the true regime (−0.0764) is worse than without (−0.0666).
+- **Diagnosis, post hoc, no training involved:** delta hedging on the same test paths. CVaR5:
+
+  | Delta hedge using | CVaR5 |
+  |---|---|
+  | true-regime volatility | −0.0529 |
+  | belief-weighted volatility | −0.0539 |
+  | fixed 35% | −0.0528 |
+  | fixed 25% | −0.0577 |
+  | fixed 15% | −0.0677 |
+  | no hedge | −0.1816 |
+
+  1. **This market gives regime knowledge almost no decision value.** A conservative fixed volatility is as good as knowing the regime for the tail objective. D2 was not calibrated for this, unlike the I1 worlds.
+  2. **Every learned agent is worse than simple delta hedging.** The best learned agent equals fixed-25% delta hedging, and the ProtoHedge variants are 26–45% worse than the best analytic hedge. The learning recipe (400 epochs, 8–16 cases) is not adequate here.
+- **The verdict stands as NOT MET.** Before any rerun, D2 needs two pre-registered steps:
+  - a hedging learning check, where learners must reach analytic delta-hedging quality with the regime known (like A4);
+  - a market calibration, where knowing the regime must be worth a stated margin over the best regime-blind analytic hedge (like I1).
+  
+  The choice of market is left to the researcher.

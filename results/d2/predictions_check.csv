@@ -1,0 +1,9 @@
+id,pass,detail
+stakes_beats_proto_single,False,"CVaR5 difference -0.0065 [-0.0070, -0.0060] (higher = less tail risk)"
+stakes_beats_regime_avg,False,"CVaR5 difference -0.0004 [-0.0008, -0.0001] (higher = less tail risk)"
+close_to_dh_belief,False,stakes -0.0731 vs Deep Hedging with belief -0.0627 (allowed: within 10%)
+exploratory_stakes_vs_regime_map,,"-0.0030 [-0.0033, -0.0026]"
+exploratory_stakes_vs_proto_belief,,"+0.0034 [+0.0029, +0.0040]"
+exploratory_stakes_vs_regime_oracle,,"+0.0033 [+0.0025, +0.0040]"
+exploratory_stakes_vs_dh_regime,,"-0.0131 [-0.0147, -0.0115]"
+exploratory_stakes_vs_dh_none,,"-0.0155 [-0.0172, -0.0139]"
