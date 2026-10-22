@@ -375,3 +375,19 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - a market calibration, where knowing the regime must be worth a stated margin over the best regime-blind analytic hedge (like I1).
   
   The choice of market is left to the researcher.
+
+## 2026-10-22 — D2 redesign, liquidity regimes: calibration shows little decision value at realistic costs
+
+- **Researcher's choice after D2:** liquidity (trading-cost) regimes. Code: `finance/liquidity_world.py`. The cost regime is signalled passively by a noisy quoted spread, and the tracker is the exact filter on the quotes.
+- **Calibration, before any learning** (`scripts/d2_liquidity_calibration.py`, `results/d2_liquidity_calibration/`): delta hedging with a no-trade band, tuned on training paths and scored on test paths (1 bp cheap regime, 20 days, 20% volatility).
+
+  | Expensive-regime cost | Per-regime bands over the best single band, CVaR50 | CVaR5 |
+  |---|---|---|
+  | 20 bp | +0.5% | −0.1% |
+  | 50 bp | +2.0% | −0.8% |
+  | 100 bp | +4.4% | −8.5% |
+
+  - Bands chosen from the belief equal the oracle bands, so the spread identifies the regime well.
+  - Exploration only: the value becomes material only at extreme settings, where the expensive regime calls for stopping hedging altogether. Examples: 300 bp, 60 days and 10% volatility gives +25.8% (CVaR5 +37.8%); 300 bp over 20 days gives +18.6%, but −26% in CVaR5.
+- **Reading.** When regimes change only the intensity of a single continuous choice (the band width, with a flat optimum), a compromise policy loses little. Regime knowledge pays when regimes call for qualitatively different actions, which is the paper's own mechanism (the opposite-action worlds).
+- **No learning comparison was run on this market.** The next market choice is the researcher's.
