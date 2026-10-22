@@ -310,3 +310,27 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - It leaves XS-U, low noise with 4× stakes, 0.7 points over the bar.
 - **As pre-registered, B1b was not started.** Running it anyway, iterating the recipe again, or re-scoping the stage-B claims is a protocol decision. It is left to the researcher, and is not taken after seeing this result.
 - **Decision (researcher, 2026-10-22), before any B1b run:** run B1b despite A4b's narrow miss, with the caveat written into `configs/b1b_protocol.yaml`. With R1 and the regime known, XS-U's libraries are 5.7% from the oracle, so the `siw_controls` prediction may fail there for learning reasons. All other predictions and the success criterion are unchanged. Comparisons between rules remain informative, because all rules share the same learner.
+
+## 2026-10-22 — B1b outcome
+
+- **Pre-registered success criterion: NOT MET.** Prediction 3 fails again.
+
+  | Prediction | Result | Values |
+  |---|---|---|
+  | 1. SIW near Bayes in key worlds | **holds** | AO-E +1.9%, AO-U +2.7%, XO-E +2.8%, XO-U +5.7%; upper interval ends ≤ 8.4% |
+  | 2. Averaging fails where acting reveals the regime | **holds** | AO-E +106%, AO-U +101% |
+  | 3. MAP loses where stakes differ | **fails** (1 of 4 worlds) | MAP − SIW: AO-U +11.3 points, but XO-U +0.3, XS-U −1.7 and AS-U +0.6 |
+  | Doubled noise in AO-E | **holds** | SIW +1.7% |
+  | Control worlds | **fails, as the caveat anticipated** | AS-E +2.3%, AS-U +1.8%, XS-E +3.1%, XS-U +9.1% |
+
+- **The recipe fix worked.**
+  - The passive worlds are now +2.6% to +9.1% for every rule, against +20% to +80% in B1.
+  - Library fidelity improved accordingly (XS-E about 5–6%, XS-U 14–16%).
+- **What the two runs (B1, B1b) jointly establish.**
+  1. With learned libraries and the regime hidden, SIW is within 6% of Bayes in every key world and within 10% in every world, the worst being XS-U at 9.1%.
+  2. Averaging, the original proposal's rule, fails where only acting reveals the regime (100–158%).
+  3. The threshold-relative information weight holds across noise levels.
+  4. The stakes penalty of MAP, clear with ideal libraries (A2: 4.9–7.7 points in XO-U, XS-U and AS-U), does not survive learning outside AO-U. With learned libraries MAP is within about 2 points of SIW there, within seed noise.
+- **Reading.** The practical value of stakes weighting is concentrated where the regime is revealed only by acting and the stakes differ (AO-U: MAP +14.0% against SIW +2.7%). In passive or same-direction worlds the belief is usually confident, uncertain periods are short, and learning noise swamps the small one-step stakes penalty.
+- **Post-hoc observation, not pre-registered:** SIW is the only rule within 10% of Bayes in every world. Worst cases are SIW +9.1% (XS-U), MAP +14.0% (AO-U), averaging +106% (AO-E). It may be stated in the paper only as a post-hoc observation, unless confirmed on the confirmation seeds (stage E).
+- **Not changed:** B1's and B1b's verdicts both stand as NOT MET. The paper will report the stakes-penalty prediction as failing with learned libraries outside AO-U.
