@@ -391,3 +391,22 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Exploration only: the value becomes material only at extreme settings, where the expensive regime calls for stopping hedging altogether. Examples: 300 bp, 60 days and 10% volatility gives +25.8% (CVaR5 +37.8%); 300 bp over 20 days gives +18.6%, but −26% in CVaR5.
 - **Reading.** When regimes change only the intensity of a single continuous choice (the band width, with a flat optimum), a compromise policy loses little. Regime knowledge pays when regimes call for qualitatively different actions, which is the paper's own mechanism (the opposite-action worlds).
 - **No learning comparison was run on this market.** The next market choice is the researcher's.
+
+## 2026-10-22 — D2 redesign, correlation-sign regimes: calibration, and the market chosen before any learning
+
+- **Researcher's choice:** cross-hedging under correlation-sign regimes (`finance/correlation_world.py`).
+  - The hedger is short an at-the-money call on E, which cannot be traded, and hedges with a proxy H.
+  - Calm regime: positive E–H correlation, H volatility 10%. Stressed regime: negative correlation, H volatility 20%.
+  - The minimum-variance hedge flips sign with the regime, so the regimes call for opposite actions.
+  - Revelation is passive (from co-movements), so SIW is stakes weighting with k ∝ σ_H².
+- **Calibration** (analytic hedges, no learning, 20,000 test paths). Gain over the best regime-blind hedge, which is no hedge, as CVaR50 / CVaR5:
+
+  | Correlations (calm, stressed) | Oracle | Stakes | Averaging | MAP |
+  |---|---|---|---|---|
+  | (0.6, −0.4) | +2.6 / +12.8% | +1.1 / +8.9% | +0.0 / +7.9% | −0.9 / +7.8% |
+  | (0.8, −0.6) | +9.2 / +25.6% | +5.9 / +19.2% | +4.8 / +17.8% | +3.8 / +17.5% |
+  | (0.9, −0.8) | +17.9 / +40.6% | +13.0 / +31.9% | +12.1 / +30.6% | +11.4 / +30.3% |
+
+  - In every case the analytic ordering is stakes > averaging > MAP, as P1 predicts with unequal stakes, though the margins are small (1–2 points).
+- **Chosen market:** (0.8, −0.6), where regime knowledge is clearly worth something at strong but plausible correlations. (0.6, −0.4) is kept as a realistic sensitivity check. No learning has been run on this market.
+- **Next, before any comparison:** a hedging learning check with the regime known. The learners must reach the analytic oracle cross-hedge within a stated margin (as in A4), and the training recipe is fixed there. Then the D2 comparison is pre-registered.

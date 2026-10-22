@@ -1,0 +1,27 @@
+{
+  "git_commit": "19e0bbc741ebc5a2df802f064a79a50f60dff048",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "d2_correlation_calibration",
+  "config": {
+    "n_samples": 10000,
+    "steps": 20,
+    "dt": 0.003968253968253968,
+    "vol_e": 0.2,
+    "vol_h": [
+      0.1,
+      0.2
+    ],
+    "rho": [
+      0.8,
+      -0.6
+    ],
+    "stay": 0.98,
+    "strike": 1.0,
+    "cost_h": 0.0002,
+    "action_bound": 5.0,
+    "burn_in": 20,
+    "seed": 1234
+  }
+}
