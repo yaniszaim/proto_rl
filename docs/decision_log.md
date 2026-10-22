@@ -243,3 +243,23 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - *Interim, 2026-10-22, during the diagnostic.*
   - With the regime known and the old recipe, the passive development worlds learn well: +1.8% to +3.9% against the oracle. Yet their warm-up cases cover the operating region about as poorly as in XS (1–2 of 8 cases, against 0–1). So case coverage alone does not explain the B1 failure.
   - **Next diagnostic:** the A4 learning check, which A4 should have covered, on the four passive benchmark worlds (XS-E, XS-U, XO-E, XO-U), with the frozen A4 recipe and seeds 0–2. It selects and tunes nothing. It only locates the failure: either learning fails even with the regime known (a recipe problem), or only when the regime is hidden (a stage-B training problem). Any fix will still be developed on development worlds.
+
+## 2026-10-22 — The A4 recipe fails in the passive worlds even with the regime known
+
+- **Diagnostic result** (`results/dev_a4_passive/`): the A4 learning check with the frozen recipe, regime known, seeds 0–2. Mean REC against the oracle: XS-E +11.7% (worst seed +17.7%), XS-U +37.2% (+57.0%), XO-E +6.2% (+8.1%), XO-U +13.1% (+14.4%).
+  - So the B1 control-world failure is a learning-recipe problem, not a stage-B training problem.
+  - **A4's pass is therefore limited to the four action-revealed worlds it tested.** This is recorded as a scope limit of A4; it does not revise A4's own verdict.
+- **The case-refresh diagnostic is inconclusive.** On the first passive development worlds, which learn well with every recipe, refreshing changes REC by −0.9 to +1.4 points, with no consistent direction. Those worlds do not reproduce the failure.
+- **New development worlds that should reproduce it** (`configs/dev_cells_passive.yaml`, logged before use): dev_X-S2 and dev_X-S2U (d = (0.06, 0.14), σ = 0.10) and dev_X-O2 (d = (0.09, −0.09), σ = 0.10).
+- **Recipe diagnostic** (`scripts/dev_recipe_passive.py`, regime known, seeds 0–1). Recipes:
+  - R0: K = 8, no refresh;
+  - R1: K = 8, refresh at 40k/80k/120k;
+  - R2: K = 16, no refresh;
+  - R3: K = 16 with refresh.
+  
+  They run on the three new worlds, plus dev_E1-S and dev_E1-A for R2 and R3 (R0 and R1 there are known from the previous diagnostic).
+- **Selection rule, fixed now:**
+  - a recipe is eligible only if its mean REC is ≤ 3% in both dev_E1-S and dev_E1-A (no harm where learning already works);
+  - among eligible recipes, choose the smallest worst-case mean REC over the three new worlds, with ties within 0.5 points going to the simpler recipe (order R0, R2, R1, R3);
+  - if R0 already passes (≤ 5% in all three new worlds), the new worlds do not reproduce the failure, and nothing is adopted.
+- **Then:** an extended A4 check on all eight worlds with the chosen recipe (5% bar), and only then the B1b pre-registration.

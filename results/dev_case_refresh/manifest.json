@@ -1,0 +1,19 @@
+{
+  "git_commit": "edfa5ba8678af20403963f67d76379b41afb7139",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "dev_case_refresh",
+  "recipes": {
+    "none": [],
+    "once": [
+      50000
+    ],
+    "periodic": [
+      40000,
+      80000,
+      120000
+    ]
+  },
+  "wall_seconds": 1974.8451688289642
+}

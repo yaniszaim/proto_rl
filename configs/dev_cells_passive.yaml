@@ -15,3 +15,9 @@ cells:
   dev_X-S:  {g: [0.30, 0.30], d: [0.0, 0.12], stakes_ratio: 1.0, description: "passive, same direction, equal stakes"}
   dev_X-SU: {g: [0.30, 0.30], d: [0.0, 0.12], stakes_ratio: 4.0, description: "passive, same direction, 4x stakes"}
   dev_X-O:  {g: [0.30, 0.30], d: [0.08, -0.08], stakes_ratio: 1.0, description: "passive, opposite drifts, equal stakes"}
+  # Added 2026-10-22 after the passive learning check (A4 recipe fails in XS/XO even with the regime known),
+  # BEFORE any run on them: low noise and drifts that keep the controlled state in a narrow band away from
+  # the warm-up states, as in XS/XO, with different numbers from every benchmark world.
+  dev_X-S2:  {g: [0.30, 0.30], d: [0.06, 0.14], sigma: 0.10, stakes_ratio: 1.0, description: "passive, same direction, low noise"}
+  dev_X-S2U: {g: [0.30, 0.30], d: [0.06, 0.14], sigma: 0.10, stakes_ratio: 4.0, description: "passive, same direction, low noise, 4x stakes"}
+  dev_X-O2:  {g: [0.30, 0.30], d: [0.09, -0.09], sigma: 0.10, stakes_ratio: 1.0, description: "passive, opposite drifts, low noise"}
