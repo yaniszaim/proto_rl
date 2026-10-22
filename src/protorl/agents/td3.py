@@ -40,6 +40,8 @@ class TD3Config:
     n_envs: int = 4                 # parallel episodes for data collection; one update per transition
     reward_scale: float = 1.0
     eval_every: int = 20_000
+    refresh_steps: tuple = ()       # steps at which prototype cases are re-drawn from recently visited states
+    refresh_window: int = 20_000    # how many recent transitions the new cases are drawn from
 
 
 class TwinCritic(nn.Module):
@@ -86,6 +88,20 @@ def _onehot(z: np.ndarray, R: int) -> np.ndarray:
     return out
 
 
+def refresh_prototype_actor(actor, make_actor, states: np.ndarray, labels: np.ndarray):
+    """Re-draw the cases from recently visited states, keeping the policy: each new case starts with
+    the action the old library recommends at its state. Non-prototype actors are returned unchanged."""
+    if not hasattr(actor, "theta"):
+        return actor
+    new = make_actor(states, labels)
+    with torch.no_grad():
+        mu_old = actor.recommendations(new.states.reshape(-1, new.states.shape[-1]))      # (R*K, R)
+        R, K = new.states.shape[:2]
+        target = torch.stack([mu_old[i * K:(i + 1) * K, i] for i in range(R)])            # (R, K)
+        new.theta.copy_(torch.atanh((target / new.a_max).clamp(-0.995, 0.995)))
+    return new
+
+
 def train_td3(env, make_actor, cfg: TD3Config, seed: int, eval_fn=None, log=print):
     """Train in condition Z. Returns (actor, history). `make_actor(states, regimes)` builds the actor
     from the warm-up data; `eval_fn(actor) -> float` (optional) is called every `cfg.eval_every` steps."""
@@ -105,7 +121,7 @@ def train_td3(env, make_actor, cfg: TD3Config, seed: int, eval_fn=None, log=prin
     s_scale = 1.0
     hist = []
     n_updates, t0 = 0, time.time()
-    steps = 0
+    steps, n_refreshed = 0, 0
     while steps < cfg.total_steps:
         c = _onehot(z, R)
         if actor is None:
@@ -127,6 +143,15 @@ def train_td3(env, make_actor, cfg: TD3Config, seed: int, eval_fn=None, log=prin
             t[done] = 0
         steps += n_env
 
+        if actor is not None and n_refreshed < len(cfg.refresh_steps) and steps >= cfg.refresh_steps[n_refreshed]:
+            lo = max(0, buf.n - cfg.refresh_window)
+            actor = refresh_prototype_actor(actor, make_actor, buf.s[lo:buf.n, 0].astype(float),
+                                            buf.c[lo:buf.n].argmax(1))
+            actor_t = copy.deepcopy(actor)
+            for p in actor_t.parameters():
+                p.requires_grad_(False)
+            opt_a = torch.optim.Adam(actor.parameters(), lr=cfg.lr_actor)
+            n_refreshed += 1
         if actor is None and steps >= cfg.warmup:
             ws, wz = np.concatenate(warm_s), np.concatenate(warm_z)
             s_scale = float(ws.std())

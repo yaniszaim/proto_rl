@@ -1,0 +1,17 @@
+# Development worlds of the passive kind (regimes differ in drift d, not in the action's effect g).
+# Added 2026-10-22, after B1 showed a learning failure in the passive benchmark worlds, and BEFORE any
+# run on these worlds. They are used only to develop the learning recipe (case coverage); their
+# parameters differ from every benchmark world (gain 0.30 instead of 0.35, different drifts and noise).
+defaults:
+  A: 0.92
+  rho: 0.05
+  T: [[0.98, 0.02], [0.02, 0.98]]
+  horizon: 200
+  gamma: 0.99
+  a_max: 1.0
+  sigma: 0.12
+
+cells:
+  dev_X-S:  {g: [0.30, 0.30], d: [0.0, 0.12], stakes_ratio: 1.0, description: "passive, same direction, equal stakes"}
+  dev_X-SU: {g: [0.30, 0.30], d: [0.0, 0.12], stakes_ratio: 4.0, description: "passive, same direction, 4x stakes"}
+  dev_X-O:  {g: [0.30, 0.30], d: [0.08, -0.08], stakes_ratio: 1.0, description: "passive, opposite drifts, equal stakes"}

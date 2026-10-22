@@ -23,7 +23,7 @@ from torch.nn import functional as F
 
 from ..actors.torch_rules import MITable, critic_stakes, decision_weights
 from ..filters.exact import ExactFilter
-from .td3 import Replay, TD3Config, TwinCritic
+from .td3 import Replay, TD3Config, TwinCritic, refresh_prototype_actor
 
 
 class BeliefAgent:
@@ -82,6 +82,7 @@ def train_td3_belief(env, make_actor, cfg: TD3Config, seed: int, rule: str, *, s
     warm_s, warm_b = [], []
     agent = actor_t = critic_t = opt_a = opt_c = None
     hist, n_updates, steps, t0 = [], 0, 0, time.time()
+    n_refreshed = 0
     while steps < cfg.total_steps:
         if agent is None:
             a = rng.uniform(-a_max, a_max, n_env)
@@ -104,6 +105,15 @@ def train_td3_belief(env, make_actor, cfg: TD3Config, seed: int, rule: str, *, s
             t[done] = 0
         steps += n_env
 
+        if agent is not None and n_refreshed < len(cfg.refresh_steps) and steps >= cfg.refresh_steps[n_refreshed]:
+            lo = max(0, buf.n - cfg.refresh_window)          # cases pooled by the tracker's most likely regime
+            agent.actor = refresh_prototype_actor(agent.actor, make_actor, buf.s[lo:buf.n, 0].astype(float),
+                                                  buf.c[lo:buf.n].argmax(1))
+            actor_t = copy.deepcopy(agent.actor)
+            for p in actor_t.parameters():
+                p.requires_grad_(False)
+            opt_a = torch.optim.Adam(agent.actor.parameters(), lr=cfg.lr_actor)
+            n_refreshed += 1
         if agent is None and steps >= cfg.warmup:
             ws, wb = np.concatenate(warm_s), np.concatenate(warm_b)
             actor = make_actor(ws, wb.argmax(1))           # cases pooled by the tracker's most likely regime

@@ -223,3 +223,20 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Fix case coverage on new development worlds of the passive kind; none exist yet, so they will be logged before use.
   - The candidate fix follows ProtoHedge's practice: draw cases from states visited by a sensible policy, here by refreshing the cases from the agent's own recent states partway through training.
   - Then extend the A4 learning check to all eight worlds, and only then pre-register B1b.
+
+## 2026-10-22 — Fixing case coverage: development worlds and diagnostic, before any run on them
+
+- **New development worlds, passive kind** (`configs/dev_cells_passive.yaml`), added because no passive development world existed:
+  - dev_X-S: g = 0.30 in both regimes, d = (0, 0.12), σ = 0.12;
+  - dev_X-SU: the same with 4× stakes;
+  - dev_X-O: d = (0.08, −0.08).
+  
+  Their parameters differ from every benchmark world. They are used only to develop the learning recipe.
+- **Candidate fix: case refresh** (`TD3Config.refresh_steps`; the default is off, so A4 and B1 stay reproducible). At the chosen steps, the cases are re-drawn as medoids of the last 20k visited states, and each new case starts at the old library's recommendation there, so the policy is kept.
+- **Diagnostic** (`scripts/dev_case_refresh.py`):
+  - regime known, as in A4;
+  - recipes: no refresh, refresh at 50k, refresh at 40k/80k/120k;
+  - the three passive development worlds, plus dev_E1-S and dev_E1-A to check that the fix does no harm;
+  - seeds 0 and 1.
+  
+  A recipe is adopted only if it fixes the passive development worlds without hurting the action-revealed ones. It is then frozen and checked in an extended A4 run on all eight worlds before B1b is pre-registered.
