@@ -1,0 +1,28 @@
+{
+  "git_commit": "1103fe42d6eb6ae2e513f7af9316685d879c4263",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "B1",
+  "smoke": false,
+  "td3": {
+    "total_steps": 200000,
+    "warmup": 10000,
+    "batch": 256,
+    "lr_actor": 0.0003,
+    "lr_critic": 0.0003,
+    "gamma": 0.99,
+    "polyak": 0.005,
+    "policy_noise": 0.2,
+    "noise_clip": 0.5,
+    "expl_noise": 0.1,
+    "policy_delay": 2,
+    "hidden": 128,
+    "n_envs": 4,
+    "reward_scale": 1.0,
+    "eval_every": 20000
+  },
+  "nu": 12.0,
+  "eval_seed": 10001,
+  "wall_seconds": 11565.340654850006
+}

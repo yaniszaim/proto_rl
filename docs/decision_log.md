@@ -196,3 +196,30 @@ Every choice that later results depend on is recorded here *before* the runs tha
   3. MAP's mean REC exceeds SIW's by at least 3 points in at least 3 of the 4 unequal-stakes worlds.
 - **Also predicted:** SIW within 10% in AO-E with doubled noise, and within 5% in every control world.
 - **Pipeline check:** a smoke run (12k steps per run) checked the pipeline. Its numbers are not results and inform no choice.
+
+## 2026-10-22 — B1 (M1) outcome
+
+- **Information weight.** Chosen on the development worlds: ν* = 12, the top of the pre-registered grid; worst development REC +2.3%. The low-noise mirror variant (E1-S, σ ×0.5) drives the choice: it reaches +2.0% at ν = 12 against +4.6% at ν = 8, and every other variant is flat for ν ≥ 3. P6 explains this: with κ = ν·κ_crit, SIW escapes at b = ½ exactly when |μ| > ā/√ν, whatever the noise, and in low noise the state, and hence μ, stays small.
+- **Pre-registered success criterion: NOT MET.** Prediction 3 fails.
+
+  | Prediction | Result | Values |
+  |---|---|---|
+  | 1. SIW near Bayes in key worlds | **holds** | AO-E +2.0%, AO-U +4.0%, XO-E +4.2%, XO-U +7.3%; all upper interval ends ≤ 9.3% |
+  | 2. Averaging fails where acting reveals the regime | **holds** | AO-E +158%, AO-U +128% |
+  | 3. MAP loses where stakes differ | **fails** (2 of 4 worlds, 3 needed) | MAP − SIW: AO-U +12.2 and XO-U +4.3 points, but XS-U −5.1 and AS-U +0.6 |
+  | Doubled noise in AO-E | **holds** | SIW +6.8%, against +146% for the frozen κ = 1 in A2 |
+  | Control worlds | **fails** | AS-E +1.1% and AS-U +1.4%, but XS-E +20.0% and XS-U +79.5% |
+
+- **Diagnosis of the control failure.** This is a learner failure, not a rule failure, and it is post hoc.
+  - In XS-E and XS-U every rule is far from Bayes (averaging +20% and +50%, MAP +34% and +74%).
+  - Each library used alone with the regime known is +91% to +277% above the oracle.
+  - Cause: the cases are medoids of warm-up states, where actions are random and the state drifts, spread over [−0.54, 2.28]. The oracle keeps the state within [−0.17, 0.17], so only 1 of 8 cases covers the operating region, and the low-noise XS worlds punish small errors heavily.
+  - A4 validated the recipe only in the action-revealed worlds, so this gap went unseen. It also blurs the MAP-versus-SIW comparison in XS-U.
+- **Other observations.**
+  - SIW and MAP detect switches in 3.4 steps in the AO worlds, against 8–17 for averaging.
+  - Stakes read from the critic (ablation) remain unstable: +13% to +77%.
+- **The verdict is recorded as NOT MET and will not be revised.** Any rerun with a corrected recipe is a new pre-registered experiment (B1b), reported as such.
+- **Next.**
+  - Fix case coverage on new development worlds of the passive kind; none exist yet, so they will be logged before use.
+  - The candidate fix follows ProtoHedge's practice: draw cases from states visited by a sensible policy, here by refreshing the cases from the agent's own recent states partway through training.
+  - Then extend the A4 learning check to all eight worlds, and only then pre-register B1b.
