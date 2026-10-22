@@ -1,0 +1,32 @@
+# D2 (L1) protocol: hedging under volatility regimes, simulated. Written 2026-10-22 BEFORE any full D2 run
+# (only smoke and timing runs so far, which inform no choice except the epoch budget). Do not edit after the run.
+world:                      # protorl.finance.RegimeVolConfig defaults
+  vols: [0.15, 0.35]        # calm, volatile (annualised)
+  daily_stay: 0.98
+  steps: 20                 # daily hedge decisions; dt = 1/252
+  burn_in: 20               # days of returns seen before each episode
+  liability: short at-the-money European call, hedged with the spot; trading cost 2 bp
+  tracker: exact forward filter on daily log returns (true parameters)
+  paths: {train: 10000, val: 4000, test: 20000}
+  world_seeds: {train: 101, val: 102, test: 103}
+agents: [regime_stakes, regime_avg, regime_map, regime_oracle, proto_single, proto_belief, dh_none, dh_belief, dh_regime]
+cases: 8 per regime library (16 for single libraries); k-means medoids of states visited by Black-Scholes delta
+       hedging at the belief-weighted volatility, pooled per regime by the tracker's most likely regime
+stakes: k_i proportional to sigma_i^2 (SIW reduces to stakes weighting here, Proposition P4)
+training:
+  objective: cvar, risk aversion 1.0 (the empirical study's objective)
+  optimiser: Adam, lr 1e-3, full batch
+  epochs: 400               # chosen from timing alone (6.5 s/epoch for regime agents)
+  model_selection: validation loss with the empirical study's penalties (0.005 trade size, 0.01 position, 0.1 bound occupancy)
+  seeds: [0, 1, 2]
+evaluation: test liability offset (higher is better); CVaR5 = mean of the worst 5% of test paths; metric per seed then
+            averaged; 95% bootstrap interval resampling test paths (same indices for every seed and agent), 2000 draws
+predictions:                # the plan's D2 success criterion, all three required
+  - "regime_stakes has less tail risk than proto_single: CVaR5 difference > 0 with the interval above 0"
+  - "regime_stakes has less tail risk than regime_avg: CVaR5 difference > 0 with the interval above 0"
+  - "regime_stakes CVaR5 within 10% (relative) of dh_belief's"
+note: >-
+  Written after B1b, where MAP's and averaging's stakes penalty vanished with learned libraries in passive worlds.
+  Prediction 2 may therefore fail here too (trades do not move prices, so this world is passive). It is kept as
+  the plan states it.
+exploratory: stakes vs MAP, vs proto_belief (ProtoSAC-style), vs the true-regime references; calm vs volatile starts

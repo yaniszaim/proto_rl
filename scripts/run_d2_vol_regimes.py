@@ -104,7 +104,9 @@ def task(agent_name: str, seed: int, cfg_dict: dict, sizes: dict, epochs: int, o
     trainer = trainer_m.TrainerTorch(gym, lr=1e-3)
     t0 = time.time()
     trainer.train(train_data=data["train"], val_data=data["val"], train_weights=worlds["train"].sample_weights,
-                  val_weights=worlds["val"].sample_weights, n_epochs=epochs, epoch_refresh=max(1, epochs // 10))
+                  val_weights=worlds["val"].sample_weights, n_epochs=epochs, epoch_refresh=max(1, epochs // 10),
+                  selection_metric="val_loss", selection_alpha_action_abs=0.005,     # the empirical study's selection
+                  selection_alpha_delta_abs=0.01, selection_alpha_bound_occupancy=0.1)
     with torch.no_grad():
         res = gym(data["test"])
     lo = res["liability_offset"].detach().cpu().numpy().astype(float)
@@ -115,6 +117,36 @@ def task(agent_name: str, seed: int, cfg_dict: dict, sizes: dict, epochs: int, o
     return {"agent": agent_name, "seed": seed, "mean": lo.mean(), "cvar05": cvar(lo), "loss": float(res["loss"]),
             "cvar05_calm_start": cvar(lo[z0 == 0]), "cvar05_volatile_start": cvar(lo[z0 == 1]),
             "train_secs": time.time() - t0, "n_params": sum(p.numel() for p in agent.parameters())}
+
+
+def paired_cvar_diff(out: Path, a: str, b: str, seeds, n_boot: int = 2000, seed: int = 0):
+    """CVaR5(a) - CVaR5(b) on the shared test paths: metric per seed, then averaged over seeds; 95% bootstrap
+    interval resampling test paths with the same indices for every seed and both agents."""
+    A = np.stack([np.load(out / "episodes" / f"{a}_s{s}.npy") for s in seeds])
+    B = np.stack([np.load(out / "episodes" / f"{b}_s{s}.npy") for s in seeds])
+    est = float(np.mean([cvar(A[i]) - cvar(B[i]) for i in range(len(seeds))]))
+    rng = np.random.default_rng(seed)
+    n = A.shape[1]
+    boots = np.empty(n_boot)
+    for k in range(n_boot):
+        idx = rng.integers(0, n, n)
+        boots[k] = np.mean([cvar(A[i, idx]) - cvar(B[i, idx]) for i in range(len(seeds))])
+    return est, float(np.quantile(boots, 0.025)), float(np.quantile(boots, 0.975))
+
+
+def grade(out: Path, summ: pd.DataFrame, seeds) -> pd.DataFrame:
+    rows = []
+    for other in ("proto_single", "regime_avg"):
+        e, lo, hi = paired_cvar_diff(out, "regime_stakes", other, seeds)
+        rows.append({"id": f"stakes_beats_{other}", "pass": lo > 0,
+                     "detail": f"CVaR5 difference {e:+.4f} [{lo:+.4f}, {hi:+.4f}] (higher = less tail risk)"})
+    c_s, c_d = summ.loc["regime_stakes", "cvar05"], summ.loc["dh_belief", "cvar05"]
+    rows.append({"id": "close_to_dh_belief", "pass": c_s >= c_d - 0.10 * abs(c_d),
+                 "detail": f"stakes {c_s:+.4f} vs Deep Hedging with belief {c_d:+.4f} (allowed: within 10%)"})
+    for other in ("regime_map", "proto_belief", "regime_oracle", "dh_regime", "dh_none"):     # exploratory
+        e, lo, hi = paired_cvar_diff(out, "regime_stakes", other, seeds)
+        rows.append({"id": f"exploratory_stakes_vs_{other}", "pass": None, "detail": f"{e:+.4f} [{lo:+.4f}, {hi:+.4f}]"})
+    return pd.DataFrame(rows)
 
 
 def main() -> None:
@@ -155,6 +187,16 @@ def main() -> None:
     for a, r in summ.iterrows():
         lines.append(f"| {a} | {r['mean']:+.4f} | {r['cvar05']:+.4f} | {r['cvar05_calm_start']:+.4f} | "
                      f"{r['cvar05_volatile_start']:+.4f} | {int(r['n_params'])} |")
+    if not args.smoke:
+        checks = grade(out, summ, seeds)
+        checks.to_csv(out / "predictions_check.csv", index=False)
+        main3 = checks[checks.id.isin(["stakes_beats_proto_single", "stakes_beats_regime_avg", "close_to_dh_belief"])]
+        ok = bool(main3["pass"].all())
+        lines = lines[:3] + [f"**Pre-registered success (plan D2):** less tail risk than single-library ProtoHedge and than "
+                             f"averaging, and close to Deep Hedging given the belief -> **{'MET' if ok else 'NOT MET'}**.", ""] \
+            + ["| Check | Pass | Detail |", "|---|---|---|"] \
+            + [f"| {c['id']} | {'' if c['pass'] is None else ('✓' if c['pass'] else '✗')} | {c['detail']} |"
+               for _, c in checks.iterrows()] + [""] + lines[3:]
     (out / "SUMMARY.md").write_text("\n".join(lines) + "\n")
     print(f"done in {time.time() - t0:.0f}s -> {out}")
 

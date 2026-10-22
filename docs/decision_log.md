@@ -334,3 +334,18 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Reading.** The practical value of stakes weighting is concentrated where the regime is revealed only by acting and the stakes differ (AO-U: MAP +14.0% against SIW +2.7%). In passive or same-direction worlds the belief is usually confident, uncertain periods are short, and learning noise swamps the small one-step stakes penalty.
 - **Post-hoc observation, not pre-registered:** SIW is the only rule within 10% of Bayes in every world. Worst cases are SIW +9.1% (XS-U), MAP +14.0% (AO-U), averaging +106% (AO-E). It may be stated in the paper only as a post-hoc observation, unless confirmed on the confirmation seeds (stage E).
 - **Not changed:** B1's and B1b's verdicts both stand as NOT MET. The paper will report the stakes-penalty prediction as failing with learned libraries outside AO-U.
+
+## 2026-10-22 — D2 (L1) pre-registration, before any full D2 run
+
+- **Protocol:** `configs/d2_protocol.yaml`.
+  - The world switches volatility between 15% and 35% (daily persistence 0.98, 20 daily steps, 20-day burn-in for the tracker). The liability is a short at-the-money call with 2 bp costs.
+  - **Agents** (nine): regime-aware ProtoHedge with stakes weighting (SIW reduces to it here), averaging, MAP and a true-regime reference; single-library ProtoHedge with and without the belief; Deep Hedging without the belief, with it, and with the true regime.
+  - **Training:** the empirical study's CVaR objective and model selection, Adam with lr 1e-3, full batch, 400 epochs, seeds 0–2. The epoch budget comes from timing alone.
+- **Success, from the plan.** All three must hold:
+  1. less tail risk than single-library ProtoHedge;
+  2. less tail risk than averaging;
+  3. CVaR5 within 10% of Deep Hedging given the belief.
+  
+  Both comparisons use a paired bootstrap over test paths.
+- **Note written now:** after B1b, prediction 2 may fail, because this world is passive (trades do not move prices). It is kept as the plan states it.
+- **Before this entry:** only smoke runs and a 20-epoch timing run. They inform nothing except the epoch budget.
