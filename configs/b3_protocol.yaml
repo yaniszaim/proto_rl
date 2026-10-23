@@ -1,0 +1,18 @@
+# B3 (M3) protocol: faithful explanations. Written 2026-10-23 BEFORE any B3 run. Do not edit after the run.
+recipe: {refresh_steps: [40000, 80000, 120000], nu: 12.0, stakes: exact model curvature}   # B1b's recipe
+worlds: [AO-E, AO-U, XO-E, XO-U]
+rules: [siw, avg]
+seeds: [0, 1]
+measures:
+  exactness: max |action - sum of case contributions| over all decisions on the shared tape
+  fidelity: each library alone with the regime known, REC against the regime-known oracle
+  compactness: effective cases per decision, N_eff = 1 / sum (c_i w_ik)^2
+  trace: one AO-E episode with a single switch (figure)
+predictions:                          # the plan's B3 success criterion, all required
+  - "reconstruction error below 1e-6 (float32 arithmetic)"
+  - "SIW-trained libraries within 10% of the oracle when their regime is known, in every key world"
+  - "averaging-trained libraries distort: their fidelity is at least 5 points worse than SIW's in AO-E and AO-U"
+  - "at most 3 effective cases per decision on average, in every key world"
+note: >-
+  B1b already reported library fidelity for these settings (SIW 2.1-8.9% in the key worlds; averaging 20-31% in
+  AO-E/AO-U), so the fidelity predictions are expected to hold; exactness and compactness are new measurements.

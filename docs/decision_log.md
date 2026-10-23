@@ -473,3 +473,17 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - EM recovers the model (g within 0.05, σ within 0.02) in ≥ 4 of 5 starts in every key world.
 - **Exploratory sensitivity:** 20 fitting episodes in AO-E and AO-U, seeds 0–1.
 - **Reporting detail:** fitted regimes are put in the true order (a relabelling that gives the agent no information), so that switch-detection metrics compare beliefs with the right regime. A smoke run showed swapped labels otherwise corrupt those metrics.
+
+## 2026-10-23 — B3 (M3) pre-registration, before any B3 run
+
+- **Protocol:** `configs/b3_protocol.yaml`. SIW-trained and averaging-trained libraries (B1b recipe), key worlds, seeds 0–1, models saved. Four measures on the shared tape:
+  - exactness: the maximum gap between each action and the sum of its case contributions;
+  - fidelity: each library used alone with the regime known;
+  - compactness: N_eff = 1/Σ(c_i w_ik)²;
+  - a trace figure around a switch in AO-E.
+- **Success, from the plan.** All required:
+  - reconstruction error below 1e-6;
+  - SIW libraries within 10% of the oracle in every key world;
+  - averaging-trained libraries at least 5 points less faithful than SIW's in AO-E and AO-U;
+  - at most 3 effective cases per decision on average.
+- **Expectation stated in advance:** B1b already measured library fidelity (SIW 2.1–8.9%, averaging 20–31% in AO-E and AO-U), so the two fidelity checks are expected to hold. Exactness and compactness are new.
