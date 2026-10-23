@@ -1,0 +1,32 @@
+# B2 (M2) protocol: matched baselines against SIW, regime hidden. Written 2026-10-23 BEFORE any B2 run
+# (only smoke runs so far). Do not edit after the run.
+recipe:                               # identical to B1b for every agent
+  td3: TD3Config defaults             # 200k steps, 10k warm-up, twin 2x128 critics, lr 3e-4, batch 256
+  refresh_steps: [40000, 80000, 120000]   # case refresh (recipe R1) for every prototype-based actor
+baselines: [mlp_belief, history, single_library, gate]
+#   mlp_belief      network given (state, belief)
+#   history         network given the last 15 states and actions, no tracker. DEVIATION from the plan, which
+#                   names a recurrent network: a fixed history window is used because recurrent TD3 needs
+#                   sequence replay; the window spans 3-5 detection delays of the tracker.
+#   single_library  ProtoSAC-style: one library of 16 cases over (state, belief) (as many cases as SIW's two
+#                   libraries of 8), trained with the same TD3 learner (not SAC), temperature 0.25, case refresh
+#   gate            SIW's two libraries (8 cases each, same refresh) combined by a learned gate softmax(g(x, b))
+neural_baselines: [mlp_belief, history, gate]   # "best neural baseline" in the success criterion
+reference: SIW, averaging and MAP from B1b (same recipe, tape and seeds; results/b1b/runs.csv)
+tuning:                               # the two networks only; the prototype actors use SIW's tuned recipe
+  grid: [[0.0001, 128], [0.0003, 128], [0.001, 128], [0.0003, 64], [0.0003, 256], [0.001, 256], [0.0001, 64]]
+  default: [0.0003, 128]              # (actor learning rate, hidden width)
+  worlds: [dev_E1-S, dev_E1-A, dev_X-S2]
+  seeds: [5, 6]
+  criterion: smallest worst-case development REC (seed mean per world, max over worlds); ties within 0.5 points -> default
+  budget_note: 7 configurations, the number the prototype recipe received (3 temperatures in A4, 4 recipes for the passive fix)
+key_worlds: [AO-E, AO-U, XO-E, XO-U]
+control_worlds: [AS-E, AS-U, XS-E, XS-U]
+seeds: {key: [0, 1, 2, 3, 4], control: [0, 1, 2]}
+evaluation: shared tape (seed 10001, N = 4000), paired against the I2 Bayes runs; seed means with 95% t-intervals
+predictions:
+  - id: siw_within_5_of_best_neural   # the plan's B2 success criterion
+    text: "in every world, SIW's mean REC is at most 5 points above the best of mlp_belief, history and gate"
+  - id: siw_beats_single_library_AO-U # from A2: a single belief-space library stayed far from Bayes in AO-U
+    text: "the single library is at least 5 points worse than SIW in AO-U"
+reported_either_way: single library minus SIW in every world (plan B2)

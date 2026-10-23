@@ -99,6 +99,10 @@ def refresh_prototype_actor(actor, make_actor, states: np.ndarray, labels: np.nd
         R, K = new.states.shape[:2]
         target = torch.stack([mu_old[i * K:(i + 1) * K, i] for i in range(R)])            # (R, K)
         new.theta.copy_(torch.atanh((target / new.a_max).clamp(-0.995, 0.995)))
+        if hasattr(actor, "gate"):                         # gated libraries: keep the learned gate and its scaling
+            new.gate.load_state_dict(actor.gate.state_dict())
+            new.mean.copy_(actor.mean)
+            new.std.copy_(actor.std)
     return new
 
 

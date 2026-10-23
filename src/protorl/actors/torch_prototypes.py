@@ -56,6 +56,10 @@ class TorchPrototypeActor(nn.Module):
     def forward(self, s: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
         return (c * self.recommendations(s)).sum(-1)
 
+    def refresh_inputs(self, s: np.ndarray, obs: np.ndarray):
+        """States and regime labels the cases are re-drawn from (labels: the tracker's most likely regime)."""
+        return s, obs.argmax(1)
+
     def to_library(self) -> PrototypeLibrary:
         return PrototypeLibrary(self.states.cpu().numpy().astype(float),
                                 self.actions.detach().cpu().numpy().astype(float), tau=self.tau,
@@ -78,3 +82,78 @@ class MLPActor(nn.Module):
     def forward(self, s: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
         z = torch.cat([(s - self.mean) / self.std, c], dim=-1)
         return self.a_max * torch.tanh(self.net(z)).squeeze(-1)
+
+
+class SingleLibraryActor(nn.Module):
+    """ProtoSAC-style baseline: one library of cases located in (state, belief) space.
+
+    Case k sits at a real visited pair (x_k, p_k), with p the belief in regime 0, and carries a learned bounded
+    action; the action is the similarity-weighted sum of case actions. Unlike per-regime libraries combined by a
+    rule, the belief is just another coordinate of the cases. Exact attribution to cases is kept.
+    """
+
+    def __init__(self, states_xp: np.ndarray, tau: float = 0.25, a_max: float = 1.0,
+                 mean: np.ndarray | None = None, std: np.ndarray | None = None, init_actions: np.ndarray | None = None):
+        super().__init__()
+        states_xp = np.asarray(states_xp, dtype=float).reshape(1, -1, 2)
+        self.lib = TorchPrototypeActor(states_xp, tau=tau, a_max=a_max, mean=mean, std=std,
+                                       init_actions=None if init_actions is None else np.asarray(init_actions).reshape(1, -1))
+        self.a_max = float(a_max)
+
+    @property
+    def states(self):
+        return self.lib.states
+
+    @property
+    def theta(self):
+        return self.lib.theta
+
+    def recommendations(self, s_xp: torch.Tensor) -> torch.Tensor:
+        return self.lib.recommendations(s_xp)
+
+    def forward(self, s: torch.Tensor, obs: torch.Tensor) -> torch.Tensor:
+        xp = torch.cat([s, obs[:, :1]], dim=-1)
+        return self.lib(xp, torch.ones(len(s), 1, dtype=s.dtype))
+
+    def refresh_inputs(self, s: np.ndarray, obs: np.ndarray):
+        return np.c_[s, obs[:, 0]], np.zeros(len(s), dtype=int)
+
+
+class GatedPrototypeActor(nn.Module):
+    """Neural-gate baseline: the per-regime libraries of SIW, but the decision weights come from a learned gate,
+    c = softmax(g([x, b])), trained end to end with the libraries. Exact attribution to cases is kept; the
+    weights are not interpretable as SIW's are."""
+
+    def __init__(self, libraries: TorchPrototypeActor, R: int, hidden: int = 64,
+                 mean: np.ndarray | None = None, std: np.ndarray | None = None):
+        super().__init__()
+        self.libs = libraries
+        dim = libraries.states.shape[-1]
+        self.register_buffer("mean", torch.as_tensor(np.zeros(dim) if mean is None else mean, dtype=torch.float32))
+        self.register_buffer("std", torch.as_tensor(np.ones(dim) if std is None else std, dtype=torch.float32))
+        self.gate = nn.Sequential(nn.Linear(dim + R, hidden), nn.ReLU(), nn.Linear(hidden, R))
+        self.a_max = libraries.a_max
+
+    @property
+    def states(self):
+        return self.libs.states
+
+    @property
+    def theta(self):
+        return self.libs.theta
+
+    def weights(self, s: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
+        return torch.softmax(self.gate(torch.cat([(s - self.mean) / self.std, b], -1)), -1)
+
+    def recommendations(self, s: torch.Tensor) -> torch.Tensor:
+        return self.libs.recommendations(s)
+
+    def forward(self, s: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
+        return (self.weights(s, b) * self.libs.recommendations(s)).sum(-1)
+
+    def refresh_inputs(self, s: np.ndarray, obs: np.ndarray):
+        return s, obs.argmax(1)
+
+
+def _refresh_inputs_default(s: np.ndarray, obs: np.ndarray):
+    return s, obs.argmax(1)

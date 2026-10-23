@@ -445,3 +445,19 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - In a calibrated market where regime knowledge pays, the belief is what reduces tail risk: about 7% against your single-library ProtoHedge.
   - With learned libraries the combination rule matters little in this passive world, consistent with B1b.
   - The per-regime library structure itself shows no performance advantage over a single library given the belief. Here its case for the paper is interpretability (separate regime playbooks), not performance.
+
+## 2026-10-23 — B2 (M2) pre-registration, before any B2 run
+
+- **Protocol:** `configs/b2_protocol.yaml`. Four baselines against SIW, regime hidden, all with the B1b recipe, tape and seeds:
+  - a network given (state, belief);
+  - a network on the last 15 states and actions, with no tracker;
+  - a ProtoSAC-style single library of 16 cases over (state, belief), with case refresh;
+  - SIW's two libraries combined by a learned gate.
+  
+  SIW, averaging and MAP come from B1b.
+- **Deviation from the plan:** the history network replaces the recurrent network the plan names. Recurrent TD3 needs sequence replay; a fixed 16-step window spans 3–5 tracker detection delays. The ProtoSAC-style library is trained with the same TD3 learner, not SAC, so it isolates the actor architecture.
+- **Tuning:** the two networks get 7 configurations of (actor learning rate, width) on development worlds (dev_E1-S, dev_E1-A, dev_X-S2; seeds 5–6). The choice is the smallest worst-case REC; ties within 0.5 points go to the default. Seven is the number of configurations the prototype recipe received.
+- **Success, from the plan:** in every world, SIW is at most 5 points above the best of the network-given-belief, history and gate baselines.
+- **Theory-based prediction:** the single library is at least 5 points worse than SIW in AO-U. This follows from A2, where a single belief-space library with 60 ideal cases stayed at +53% in AO-U.
+- **Reported in every world either way:** the single library's REC minus SIW's.
+- **Rule-agent code path:** verified unchanged by the trainer generalisation (identical cost to the last digit before and after).
