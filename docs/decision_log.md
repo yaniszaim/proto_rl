@@ -487,3 +487,21 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - averaging-trained libraries at least 5 points less faithful than SIW's in AO-E and AO-U;
   - at most 3 effective cases per decision on average.
 - **Expectation stated in advance:** B1b already measured library fidelity (SIW 2.1–8.9%, averaging 20–31% in AO-E and AO-U), so the two fidelity checks are expected to hold. Exactness and compactness are new.
+
+## 2026-10-23 — B2 (M2) outcome: criterion met; the ProtoSAC-style library fails where acting reveals the regime
+
+- **Tuning, development worlds only:**
+  - network given the belief: lr 1e-4, width 64 (worst development REC +3.8%);
+  - history network: lr 1e-3, width 128 (worst development REC +80.7%).
+- **Pre-registered success criterion: MET.** SIW minus the best of the belief network, the history network and the gate, per world: AO-E −0.1, AO-U −0.3, XO-E −0.3, XO-U +0.2, AS-E +0.8, AS-U −0.6, XS-E −1.6, XS-U +1.9 points.
+- **Theory-based prediction: MET.** The ProtoSAC-style single library is 25.1 points worse than SIW in AO-U (+27.9% against +2.7%; predicted ≥ 5). It is also 12.8 points worse in AO-E.
+- **Reported either way, single library minus SIW in the other worlds:** −3.8 to +1.3 points, so comparable in the passive and same-direction worlds, consistent with D2.
+- **Other baselines:**
+  - the tuned network given the belief is +1.9% to +7.2% in every world, as good as SIW;
+  - the learned gate over SIW's libraries is +2.0–3.0% in AO worlds but +8.3% to +14.2% in passive worlds;
+  - the history network without a tracker is +12.8% to +60.9%.
+- **Reading.**
+  - SIW costs nothing in performance against the best black-box agent given the same belief.
+  - Where the regime is revealed only by acting, the per-regime-libraries-plus-SIW design succeeds and a single belief-space library (ProtoSAC-style) fails, as the turn-off theory predicts.
+  - Elsewhere the two architectures are comparable.
+  - The regime tracker is essential: raw history alone falls far short.
