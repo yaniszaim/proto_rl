@@ -92,24 +92,27 @@ class BeliefAgent:
 
 def train_td3_belief(env, make_actor, cfg: TD3Config, seed: int, rule: str, *, stakes: str = "critic",
                      exact_stakes: np.ndarray | None = None, lam: float = 0.0, kappa: float | None = None,
-                     eval_fn=None, log=print, history: int = 0):
+                     eval_fn=None, log=print, history: int = 0, model_env=None):
     """Train with the regime hidden. `rule` in {siw, stakes, avg, map} combines per-regime libraries; "direct"
     lets the actor act on (state, observation) itself. Returns (agent, info).
 
     `make_actor(states, labels)` builds rule actors (labels: the tracker's most likely regime); direct actors are
     built as `make_actor(states, observations)`. `history=W` replaces the belief by the last W-1 states and
-    actions in the observation (direct actors only)."""
+    actions in the observation (direct actors only). `model_env` is the world as the agent believes it (stage C:
+    fitted from data); the tracker and SIW's information term use it, while the dynamics stay those of `env`.
+    The default is the true world (the exact tracker)."""
     if history and rule != "direct":
         raise ValueError("history observations are for direct actors only")
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     R, H, n_env, a_max = env.R, env.horizon, cfg.n_envs, env.a_max
     T = env.T_arr
-    filt = ExactFilter(env)
+    model_env = env if model_env is None else model_env
+    filt = ExactFilter(model_env)
     W1 = history - 1 if history else 0
     obs_dim = 2 * W1 if history else R
     buf = Replay(cfg.total_steps + n_env, obs_dim)
-    mi = MITable(env) if rule == "siw" else None
+    mi = MITable(model_env) if rule == "siw" else None
 
     def reset(k):
         return rng.uniform(env.x0_low, env.x0_high, k), rng.choice(R, size=k, p=env.initial_belief()), filt.initial(k)
@@ -167,7 +170,7 @@ def train_td3_belief(env, make_actor, cfg: TD3Config, seed: int, rule: str, *, s
             ws, wb = np.concatenate(warm_s), np.concatenate(warm_b)
             actor = make_actor(ws, wb) if rule == "direct" else make_actor(ws, wb.argmax(1))
             critic = TwinCritic(1 + obs_dim + 1, cfg.hidden)
-            agent = BeliefAgent(actor, critic, float(ws.std()), rule, env, stakes, exact_stakes, lam, kappa, mi,
+            agent = BeliefAgent(actor, critic, float(ws.std()), rule, model_env, stakes, exact_stakes, lam, kappa, mi,
                                 history=history)
             actor_t, critic_t = copy.deepcopy(actor), copy.deepcopy(critic)
             for p in list(actor_t.parameters()) + list(critic_t.parameters()):

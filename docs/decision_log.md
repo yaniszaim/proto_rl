@@ -461,3 +461,15 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Theory-based prediction:** the single library is at least 5 points worse than SIW in AO-U. This follows from A2, where a single belief-space library with 60 ideal cases stayed at +53% in AO-U.
 - **Reported in every world either way:** the single library's REC minus SIW's.
 - **Rule-agent code path:** verified unchanged by the trainer generalisation (identical cost to the last digit before and after).
+
+## 2026-10-23 — C1 (M4) pre-registration, before any C1 run
+
+- **Protocol:** `configs/c1_protocol.yaml`.
+  - The regime model (A, g_z, d_z, σ, T) is fitted from 100 exploratory episodes (uniform random actions), either supervised (least squares with labels) or unsupervised (EM, 5 starts, chosen by held-out likelihood on 50 episodes) (`filters/switching_regression.py`).
+  - SIW is trained with B1b's recipe, using the fitted world for the tracker, the information weight (ν = 12 times the fitted world's κ_crit) and the stakes. The true dynamics are unchanged.
+  - Key worlds, seeds 0–4. Scored against the true-model Bayes agent.
+- **Success, from the plan.** All required:
+  - in AO-E and AO-U, the supervised tracker keeps ≥ 90% of SIW's improvement over averaging (B1b, exact tracker), and the unsupervised one ≥ 80%;
+  - EM recovers the model (g within 0.05, σ within 0.02) in ≥ 4 of 5 starts in every key world.
+- **Exploratory sensitivity:** 20 fitting episodes in AO-E and AO-U, seeds 0–1.
+- **Reporting detail:** fitted regimes are put in the true order (a relabelling that gives the agent no information), so that switch-detection metrics compare beliefs with the right regime. A smoke run showed swapped labels otherwise corrupt those metrics.

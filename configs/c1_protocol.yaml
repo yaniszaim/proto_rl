@@ -1,0 +1,26 @@
+# C1 (M4) protocol: the regime model learned from data. Written 2026-10-23 BEFORE any C1 run. Do not edit after the run.
+recipe:                               # B1b's SIW recipe, unchanged
+  refresh_steps: [40000, 80000, 120000]
+  nu: 12.0                            # kappa = nu x kappa_crit, computed from the FITTED world
+  stakes: Riccati action curvature of the fitted world
+data:
+  fit_episodes: 100                   # exploratory trajectories (uniform random actions), 200 steps each
+  fit_seed: 7
+  val_episodes: 50                    # held-out trajectories for choosing among EM starts
+  val_seed: 8
+  em_starts: 5
+  em_seed: 0
+trackers: [supervised, unsupervised]  # least squares with regime labels; EM without labels
+worlds: [AO-E, AO-U, XO-E, XO-U]      # key worlds
+graded_worlds: [AO-E, AO-U]           # "the worlds where averaging fails" (plan C1)
+seeds: [0, 1, 2, 3, 4]
+evaluation: shared tape (seed 10001, N = 4000), true dynamics, the agent's belief from the fitted world;
+            REC against the true-model Bayes agent (I2); SIW and averaging with the exact tracker from B1b
+predictions:                          # the plan's C1 success criterion, all required
+  - "supervised tracker keeps >= 90% of SIW's improvement over averaging in AO-E and AO-U"
+  - "unsupervised tracker keeps >= 80% of SIW's improvement over averaging in AO-E and AO-U"
+  - "EM recovers the model in >= 4 of 5 starts in every key world (|g_z - g_z,true| <= 0.05 and |sigma - sigma_true| <= 0.02)"
+sensitivity:                          # exploratory, not graded
+  fit_episodes: 20
+  worlds: [AO-E, AO-U]
+  seeds: [0, 1]
