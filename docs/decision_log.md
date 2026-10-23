@@ -420,3 +420,28 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Comparison, graded only if the gate passes** (the plan's three D2 criteria): stakes beats single-library ProtoHedge and averaging in CVaR5, with paired bootstrap intervals above 0, and is within 10% of Deep Hedging given the belief.
 - **Note written now:** the analytic stakes-over-averaging margin is only about 1.7 points of CVaR5, so prediction 2 may fail.
 - **Design choice, stated plainly:** the gate and the comparison run together to save about 1.8 hours. The gate is graded before the comparison is looked at.
+
+## 2026-10-22 — D2 (correlation regimes) outcome: gate passed, criterion met; the combination rule barely matters, and a ProtoSAC-style single library is slightly better
+
+- **Gate passed.** With the regime known, CVaR50 against the analytic oracle cross-hedge (−0.0398): regime_oracle −0.0409, 2.8% off; dh_regime −0.0399, 0.3% off.
+- **Pre-registered success criterion: MET.** Test CVaR5:
+
+  | Agent | CVaR5 |
+  |---|---|
+  | regime-aware ProtoHedge, stakes weighting | −0.1111 |
+  | single-library ProtoHedge | −0.1195 |
+  | regime-aware, averaging | −0.1112 |
+  | Deep Hedging with the belief | −0.1119 |
+
+  1. Stakes beats single-library ProtoHedge: +0.0084 [+0.0077, +0.0091], about 7% less tail risk.
+  2. Stakes beats averaging: +0.0001 [+0.0001, +0.0002]. This is significant only because the comparison is paired over 20,000 paths; practically it is nil.
+  3. Stakes is within 10% of Deep Hedging with the belief, and in fact slightly better.
+- **Exploratory, not graded:**
+  - MAP ties stakes (−0.0000).
+  - **The single library with the belief as an extra coordinate (ProtoSAC-style) is better than regime-aware stakes:** −0.1088, difference −0.0023 [−0.0027, −0.0020].
+  - Knowing the true regime would help more: ProtoHedge −0.1035, Deep Hedging −0.0956.
+  - Learned belief-based agents remain behind the analytic belief-based cross-hedge (−0.111 against −0.097).
+- **Reading.**
+  - In a calibrated market where regime knowledge pays, the belief is what reduces tail risk: about 7% against your single-library ProtoHedge.
+  - With learned libraries the combination rule matters little in this passive world, consistent with B1b.
+  - The per-regime library structure itself shows no performance advantage over a single library given the belief. Here its case for the paper is interpretability (separate regime playbooks), not performance.

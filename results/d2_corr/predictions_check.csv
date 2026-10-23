@@ -1,0 +1,11 @@
+id,pass,detail
+gate_regime_oracle,True,CVaR50 -0.0409 vs analytic oracle -0.0398 (allowed: within 5%)
+gate_dh_regime,True,CVaR50 -0.0399 vs analytic oracle -0.0398 (allowed: within 5%)
+stakes_beats_proto_single,True,"CVaR5 difference +0.0084 [+0.0077, +0.0091] (higher = less tail risk)"
+stakes_beats_regime_avg,True,"CVaR5 difference +0.0001 [+0.0001, +0.0002] (higher = less tail risk)"
+close_to_dh_belief,True,stakes -0.1111 vs Deep Hedging with belief -0.1119 (allowed: within 10%)
+exploratory_stakes_vs_regime_map,,"-0.0000 [-0.0001, +0.0001]"
+exploratory_stakes_vs_proto_belief,,"-0.0023 [-0.0027, -0.0020]"
+exploratory_stakes_vs_regime_oracle,,"-0.0076 [-0.0085, -0.0066]"
+exploratory_stakes_vs_dh_regime,,"-0.0156 [-0.0167, -0.0144]"
+exploratory_stakes_vs_dh_none,,"+0.0089 [+0.0081, +0.0096]"
