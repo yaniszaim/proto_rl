@@ -2,7 +2,7 @@
 
 The agent cannot see z_t; it knows (x_t, p_t) with p_t = b_t(regime 0). The Bayes-optimal value
     V_t(x, p) = min_a  sum_z P(z) E_eps[ h_z x'^2 + rho a^2 + gamma V_{t+1}(x', p') ],
-where P(z) = (p, 1-p), x' = A x + g_z a + d_z + sigma*eps, and p' is the filter update of p after
+where P(z) = (p, 1-p), x' = A x + g_z a + d_z + sigma_z*eps, and p' is the filter update of p after
 observing x' (posterior, then one step of T). Because the likelihood ratio depends only on the
 innovation x' - A x, the next belief p' depends on (p, a, z, eps) and not on x.
 
@@ -52,9 +52,10 @@ class BeliefDPSolution:
         env = self.env
         g, d, h, T = env.g_arr, env.d_arr, env.h_arr, env.T_arr
         acts, e, w = self.acts, self.e, self.w
-        innov = g[None, :, None] * acts[:, None, None] + d[None, :, None] + env.sigma * e[None, None, :]  # (na,2,ne)
-        l0 = np.exp(-0.5 * ((innov - g[0] * acts[:, None, None] - d[0]) / env.sigma) ** 2)
-        l1 = np.exp(-0.5 * ((innov - g[1] * acts[:, None, None] - d[1]) / env.sigma) ** 2)
+        sg = env.sigma_arr
+        innov = g[None, :, None] * acts[:, None, None] + d[None, :, None] + sg[None, :, None] * e[None, None, :]  # (na,2,ne)
+        l0 = np.exp(-0.5 * ((innov - g[0] * acts[:, None, None] - d[0]) / sg[0]) ** 2)
+        l1 = np.exp(-0.5 * ((innov - g[1] * acts[:, None, None] - d[1]) / sg[1]) ** 2) * (sg[0] / sg[1])
         out = np.empty(len(x))
         Vn = self.V[t + 1]
         for s in range(0, len(x), chunk):
@@ -89,9 +90,10 @@ def solve_belief_dp(env, nx: int = 201, xmax: float = 5.0, n_belief: int = 51, n
     e, w = np.polynomial.hermite_e.hermegauss(ne)
     w = (w / w.sum()).astype(dtype)
 
-    innov = g[None, :, None] * acts[:, None, None] + d[None, :, None] + env.sigma * e[None, None, :]  # (na,2,ne)
-    l0 = np.exp(-0.5 * ((innov - g[0] * acts[:, None, None] - d[0]) / env.sigma) ** 2)
-    l1 = np.exp(-0.5 * ((innov - g[1] * acts[:, None, None] - d[1]) / env.sigma) ** 2)
+    sg = env.sigma_arr                                                      # likelihoods relative to regime 0's
+    innov = g[None, :, None] * acts[:, None, None] + d[None, :, None] + sg[None, :, None] * e[None, None, :]  # (na,2,ne)
+    l0 = np.exp(-0.5 * ((innov - g[0] * acts[:, None, None] - d[0]) / sg[0]) ** 2)
+    l1 = np.exp(-0.5 * ((innov - g[1] * acts[:, None, None] - d[1]) / sg[1]) ** 2) * (sg[0] / sg[1])
     P = ps[:, None, None, None]
     post = P * l0[None] / (P * l0[None] + (1 - P) * l1[None] + 1e-300)      # (np,na,2,ne)
     pnext = post * T[0, 0] + (1 - post) * T[1, 0]

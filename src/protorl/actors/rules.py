@@ -56,18 +56,19 @@ def combine_qmdp(D: np.ndarray, B: np.ndarray, b: np.ndarray) -> np.ndarray:
 def mutual_information(env, a: np.ndarray, b: np.ndarray, nodes: int = 16) -> np.ndarray:
     """I(z; x' | b, a) in nats for a SwitchingLQ cell.
 
-    The innovation x' - A x is a Gaussian mixture with component means g_i a + d_i and common
-    standard deviation sigma, mixed by the belief b. `a` has shape (N, C) (C candidate actions);
+    The innovation x' - A x is a Gaussian mixture with component means g_i a + d_i and standard
+    deviations sigma_i, mixed by the belief b. `a` has shape (N, C) (C candidate actions);
     `b` has shape (N, R). Returns (N, C). Computed by Gauss–Hermite quadrature.
     """
     e, w = _gauss_hermite(nodes)
-    g, d, s = env.g_arr, env.d_arr, env.sigma
+    g, d, s = env.g_arr, env.d_arr, env.sigma_arr
     means = g[None, None, :] * a[..., None] + d[None, None, :]              # (N, C, R)
     logb = np.log(np.clip(b, 1e-300, None))[:, None, None, :]                # (N, 1, 1, R)
     out = np.zeros(a.shape)
     for i in range(env.R):
-        y = means[..., i][..., None] + s * e                                # (N, C, Q)
-        logp = -0.5 * ((y[..., None] - means[:, :, None, :]) / s) ** 2      # (N, C, Q, R)
+        y = means[..., i][..., None] + s[i] * e                             # (N, C, Q)
+        # log densities up to a constant common to all components (log sigma_0 cancels in the MI)
+        logp = -0.5 * ((y[..., None] - means[:, :, None, :]) / s) ** 2 - np.log(s / s[0])   # (N, C, Q, R)
         m = (logp + logb).max(axis=-1, keepdims=True)
         logmix = (m + np.log(np.exp(logp + logb - m).sum(axis=-1, keepdims=True)))[..., 0]
         out += b[:, i][:, None] * ((logp[..., i] - logmix) * w).sum(axis=-1)
@@ -132,6 +133,8 @@ class FrozenLibraryPolicy:
         if rule == "qmdp":
             return combine_qmdp(sol.D[t], sol.q_linear(t, x), b)
         mu = sol.bank_actions(t, x)
+        if mu.shape[1] == 1:                       # a one-regime model: every rule is its single controller
+            return mu[:, 0]
         if rule == "avg":
             return combine_average(mu, b)
         if rule == "stakes":

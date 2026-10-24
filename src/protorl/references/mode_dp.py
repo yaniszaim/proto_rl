@@ -42,7 +42,7 @@ def solve_mode_dp(env, nx: int = 401, xmax: float = 5.0, na: int = 201, ne: int 
     for t in range(H - 1, -1, -1):
         Vbar = V[t + 1] @ T.T          # Vbar[:, i] = sum_j T_ij V_{t+1}(., j)
         for i in range(R):
-            xn = env.A * xs[:, None, None] + g[i] * acts[None, :, None] + d[i] + env.sigma * e[None, None, :]
+            xn = env.A * xs[:, None, None] + g[i] * acts[None, :, None] + d[i] + env.sigma_arr[i] * e[None, None, :]
             v = np.interp(xn, xs, Vbar[:, i])
             q = ((h[i] * xn ** 2 + env.rho * acts[None, :, None] ** 2 + env.gamma * v) * w).sum(-1)
             k = q.argmin(axis=1)

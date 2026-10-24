@@ -1,6 +1,6 @@
 """Scalar two-regime Markov jump linear system with quadratic cost (the benchmark "cells").
 
-    x_{t+1} = A x_t + g[z_t] a_t + d[z_t] + sigma * eps_t,      eps_t ~ N(0, 1)
+    x_{t+1} = A x_t + g[z_t] a_t + d[z_t] + sigma[z_t] * eps_t,      eps_t ~ N(0, 1)
     cost_t  = h[z_t] * x_{t+1}^2 + rho * a_t^2                  (reward_t = -cost_t)
     a_t in [-a_max, a_max],   z_t ~ Markov chain with transition matrix T
 
@@ -12,6 +12,8 @@ Conventions (see EXPERIMENT_PLAN / PHASE1_GUIDE):
     one-step cost grows when the action misses the regime's best action.
   * Identification is *action-dependent* when regimes differ in gain g (the likelihood ratio
     depends on the action) and *exogenous* when they differ only in drift d.
+  * The noise level sigma is common (a float) or per regime (a tuple). Regimes that differ only in
+    sigma need the same action (certainty equivalence): stage C2's nuisance regimes.
 """
 from __future__ import annotations
 
@@ -28,7 +30,7 @@ class SwitchingLQ:
     g: tuple = (0.35, -0.35)
     d: tuple = (0.0, 0.0)
     h: tuple = (1.0, 1.0)
-    sigma: float = 0.15
+    sigma: float | tuple = 0.15
     A: float = 0.92
     rho: float = 0.05
     T: tuple = ((0.98, 0.02), (0.02, 0.98))
@@ -55,6 +57,12 @@ class SwitchingLQ:
     @property
     def h_arr(self) -> np.ndarray:
         return np.asarray(self.h, dtype=float)
+
+    @property
+    def sigma_arr(self) -> np.ndarray:
+        """Noise level of each regime, shape (R,)."""
+        s = np.asarray(self.sigma, dtype=float)
+        return np.full(self.R, float(s)) if s.ndim == 0 else s
 
     @property
     def T_arr(self) -> np.ndarray:
@@ -86,14 +94,15 @@ class SwitchingLQ:
 
     def step(self, x: np.ndarray, a: np.ndarray, z: np.ndarray, eps: np.ndarray):
         """One transition for a batch. Returns (x_next, cost). `a` must already be feasible."""
-        x_next = self.mean_next(x, a, z) + self.sigma * eps
+        x_next = self.mean_next(x, a, z) + self.sigma_arr[z] * eps
         cost = self.h_arr[z] * x_next ** 2 + self.rho * a ** 2
         return x_next, cost
 
     def log_likelihoods(self, x: np.ndarray, a: np.ndarray, x_next: np.ndarray) -> np.ndarray:
-        """log N(x_next; A x + g_i a + d_i, sigma^2) for every regime i. Shape (N, R)."""
+        """log N(x_next; A x + g_i a + d_i, sigma_i^2) for every regime i. Shape (N, R)."""
         mu = self.A * x[:, None] + self.g_arr[None, :] * a[:, None] + self.d_arr[None, :]
-        return -0.5 * ((x_next[:, None] - mu) / self.sigma) ** 2 - np.log(self.sigma * np.sqrt(2 * np.pi))
+        s = self.sigma_arr[None, :]
+        return -0.5 * ((x_next[:, None] - mu) / s) ** 2 - np.log(s * np.sqrt(2 * np.pi))
 
     # ----- bookkeeping ----------------------------------------------------------------------
     def replace(self, **changes) -> "SwitchingLQ":
@@ -104,6 +113,8 @@ class SwitchingLQ:
         out["T"] = [list(r) for r in self.T]
         for k in ("g", "d", "h"):
             out[k] = list(out[k])
+        if isinstance(out["sigma"], (tuple, list)):
+            out["sigma"] = list(out["sigma"])
         return out
 
     @classmethod
@@ -112,6 +123,8 @@ class SwitchingLQ:
         for k in ("g", "d", "h"):
             if k in cfg:
                 cfg[k] = tuple(float(v) for v in cfg[k])
+        if isinstance(cfg.get("sigma"), (tuple, list)):
+            cfg["sigma"] = tuple(float(v) for v in cfg["sigma"])
         if "T" in cfg:
             cfg["T"] = tuple(tuple(float(v) for v in row) for row in cfg["T"])
         known = {f.name for f in dataclasses.fields(cls)}

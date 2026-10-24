@@ -2,7 +2,7 @@
 
 Timing (identical in the Bayes reference and in every agent):
     b_t(i)   = P(z_t = i | x_0..x_t, a_0..a_{t-1})           belief used to choose a_t
-    q_t(i)  ∝ b_t(i) * N(x_{t+1}; A x_t + g_i a_t + d_i, sigma^2)   update with the observed move
+    q_t(i)  ∝ b_t(i) * N(x_{t+1}; A x_t + g_i a_t + d_i, sigma_i^2) update with the observed move
     b_{t+1} = q_t T                                           allow for a regime switch
 The filter must be given the action actually executed (after clipping and exploration noise).
 """

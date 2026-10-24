@@ -48,8 +48,12 @@ I2_EP = ROOT / "results" / "i2" / "episodes"
 
 
 def kappa_crit(env) -> float:
+    """P6's threshold in the information weight's units; with per-regime noise, the regime-average noise variance."""
+    if env.R != 2:
+        return 1.0                                                                       # no second regime to probe
     g0, g1 = env.g
-    return 2 * env.sigma ** 2 / ((g0 - g1) ** 2 * env.a_max ** 2) if g0 != g1 else 1.0   # passive: immaterial (P4)
+    s2 = float(np.mean(env.sigma_arr ** 2))
+    return 2 * s2 / ((g0 - g1) ** 2 * env.a_max ** 2) if g0 != g1 else 1.0   # passive: immaterial (P4)
 
 
 def world_env(cells: dict, key: str):

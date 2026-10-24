@@ -2,7 +2,7 @@
 
 If the agent could see the regime, the value function is quadratic in x for each regime:
     V_t(x, i) = P_i(t) x^2 + q_i(t) x + c_i(t),          V_H = 0.
-With x' = e + g_i a + sigma*eps, e = A x + d_i, and S_i = h_i + gamma * sum_j T_ij P_j(t+1),
+With x' = e + g_i a + sigma_i*eps, e = A x + d_i, and S_i = h_i + gamma * sum_j T_ij P_j(t+1),
 u_i = gamma * sum_j T_ij q_j(t+1), the action value is
     Q_t(x, a, i) = D_i a^2 + B_i(x) a + const,   D_i = S_i g_i^2 + rho,   B_i = g_i (2 S_i e + u_i)
 so the unconstrained optimum is a* = -g_i (S_i e + u_i / 2) / D_i. Clipping it to the action
@@ -62,7 +62,7 @@ class RegimeKnownSolution:
 def solve_regime_known(env) -> RegimeKnownSolution:
     H, R = env.horizon, env.R
     g, d, h, T = env.g_arr, env.d_arr, env.h_arr, env.T_arr
-    A, rho, gamma, sigma = env.A, env.rho, env.gamma, env.sigma
+    A, rho, gamma, sigma = env.A, env.rho, env.gamma, env.sigma_arr        # noise of the current regime
     P = np.zeros((H + 1, R)); q = np.zeros((H + 1, R)); c = np.zeros((H + 1, R))
     S = np.zeros((H, R)); u = np.zeros((H, R)); D = np.zeros((H, R))
     for t in range(H - 1, -1, -1):
