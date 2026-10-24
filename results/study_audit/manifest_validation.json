@@ -1,0 +1,13 @@
+{
+  "git_commit": "29ea151fcc1a92b366b2e41d82133624183b4bb6",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "study_audit_validation",
+  "scorings": {
+    "reported": null,
+    "consistent": 0.02
+  },
+  "reproduction_max_abs_cvar05_diff": 1.3032768453852261e-05,
+  "wall_seconds": 57.56666111946106
+}

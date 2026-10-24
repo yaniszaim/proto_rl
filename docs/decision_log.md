@@ -687,3 +687,26 @@ Every choice that later results depend on is recorded here *before* the runs tha
   4. *After D3.* A5 is rerun on the consistent test outcomes, with A5's pre-registered protocol unchanged.
 - **Corrected result** = consistent scoring with the consistent selection, i.e. the study's protocol without the mismatch. Consistent scoring of the originally selected models is also reported.
 - **Data policy:** per-episode outputs stay outside the repository; `results/study_audit/` holds aggregates only.
+
+## 2026-10-24 — Study scoring audit, validation part: outcome
+
+- **Reproduction.** Scored as the study did, every saved model reproduces its recorded validation CVaR5 (to 1.3e-5), and the study's selection function reproduces all 40 of its choices. The audit pipeline is therefore exact.
+- **Consistent scoring** (the training world, dt = 0.02) changes validation tail risk (CVaR5) as follows:
+
+  | Liability | ProtoHedge, mean (median) | Share of ProtoHedge fits worse than reported | Deep Hedging, mean (median) |
+  |---|---|---|---|
+  | European calls | −7.5% (−5.3%) | 63% | −0.8% (0.0%) |
+  | Asian calls | +18.0% (+18.8%) | 18% | +5.4% (+0.1%) |
+
+  - So the mismatch flattered European ProtoHedge and penalised Asian ProtoHedge. A near-expiry reading of the state means opposite things for the two payoffs.
+- **Selection.** Rerun on consistent scores, the validation-only selection picks a different configuration for 8 of 10 underlyings, in every liability × objective cell.
+- **Validation analogue of the paper's headline.** Selected ProtoHedge minus Deep Hedging in CVaR5; the mean over underlyings of seed-averaged differences:
+
+  | Selection | As reported | Consistent, same models | Consistent, re-selected |
+  |---|---|---|---|
+  | European, CVaR-selected | +0.0158 | −0.0126 | +0.0024 |
+  | European, mean-selected | −0.0070 | −0.0264 | −0.0193 |
+  | Asian, CVaR-selected | −0.0066 | −0.0075 | +0.0030 |
+  | Asian, mean-selected | −0.0226 | −0.0153 | −0.0103 |
+
+  - Validation is where selection happens, so these are not the paper's test claims. The test part runs after D3 is graded.
