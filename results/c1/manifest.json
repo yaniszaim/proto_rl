@@ -1,0 +1,52 @@
+{
+  "git_commit": "2c89938fa6b2dbdeb866df15dcbaa0d877c7e0fb",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "C1",
+  "smoke": false,
+  "td3": {
+    "total_steps": 200000,
+    "warmup": 10000,
+    "batch": 256,
+    "lr_actor": 0.0003,
+    "lr_critic": 0.0003,
+    "gamma": 0.99,
+    "polyak": 0.005,
+    "policy_noise": 0.2,
+    "noise_clip": 0.5,
+    "expl_noise": 0.1,
+    "policy_delay": 2,
+    "hidden": 128,
+    "n_envs": 4,
+    "reward_scale": 1.0,
+    "eval_every": 20000,
+    "refresh_steps": [
+      40000,
+      80000,
+      120000
+    ],
+    "refresh_window": 20000
+  },
+  "nu": 12.0,
+  "data": {
+    "fit_episodes": 100,
+    "fit_seed": 7,
+    "val_episodes": 50,
+    "val_seed": 8,
+    "em_starts": 5,
+    "em_seed": 0
+  },
+  "sensitivity": {
+    "fit_episodes": 20,
+    "worlds": [
+      "AO-E",
+      "AO-U"
+    ],
+    "seeds": [
+      0,
+      1
+    ]
+  },
+  "wall_seconds": 7158.492660045624
+}

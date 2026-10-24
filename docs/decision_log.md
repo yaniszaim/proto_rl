@@ -505,3 +505,18 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Where the regime is revealed only by acting, the per-regime-libraries-plus-SIW design succeeds and a single belief-space library (ProtoSAC-style) fails, as the turn-off theory predicts.
   - Elsewhere the two architectures are comparable.
   - The regime tracker is essential: raw history alone falls far short.
+
+## 2026-10-23 — C1 (M4) outcome: criterion met; the threshold-relative weight breaks in near-passive fitted worlds
+
+- **Pre-registered success criterion: MET.**
+  - In AO-E and AO-U, SIW with the fitted model keeps 99.8–100.4% (supervised) and 99.7–99.9% (unsupervised) of its improvement over averaging. REC is +2.0% to +3.0%, against +1.9% to +2.7% with the exact tracker.
+  - EM recovers the model in 5 of 5 starts in every key world.
+  - The fitted parameters are within about 1% of the truth from 100 exploratory episodes.
+  - With only 20 episodes (exploratory), AO-E and AO-U stay at +1.6% to +3.2%.
+- **Ungraded finding, diagnosed post hoc:** in XO-E and XO-U, SIW with a fitted model is +18% to +20%, against +2.8% and +5.7% with the exact tracker.
+  - The cause is the information weight, not the tracker. κ = ν·κ_crit with κ_crit = 2σ²/((g₀−g₁)²ā²).
+  - In a passive world the true gains are equal, and the code treats that case separately. The fitted gains differ by about 0.001, so κ_crit, and hence κ, explodes: 2.7×10⁶ to 2.1×10⁸, against about 3 in the AO worlds.
+  - SIW then amplifies negligible differences in information between candidate actions and distorts its actions.
+  - The tracker itself is fine: detection delays and misses match the exact tracker.
+- **Consequence for the method.** The threshold-relative weight needs a cap. When actions barely change what is learned, probing has no value, and SIW should reduce to stakes weighting, as P4 says it does exactly when the gains are equal.
+- **Fix, to be pre-registered before running:** cap κ at κ_max, chosen on development worlds that include near-passive fitted variants. Then rerun C1 in the passive key worlds (C1b), with the AO worlds as a check that nothing else changes. C1's verdict stands as recorded.
