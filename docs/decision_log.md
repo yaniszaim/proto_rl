@@ -676,3 +676,14 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Consequences beyond D3, for the researcher.**
   - The empirical ProtoHedge study's reported real-data numbers carry this mismatch for ProtoHedge. So does A5, which used its per-episode test outcomes; its tail-edge-by-regime result needs re-scoring.
   - The size on test is not measured yet. To keep D3's test period clean, re-scoring the study's test outcomes and rerunning A5 are deferred until D3 is graded, unless the researcher asks sooner.
+
+## 2026-10-24 — Audit of the empirical study's scoring: plan, before computing it
+
+- **Why.** The D3 gate check showed that the study scores its saved models with a time-left feature 5 times smaller than in training (previous entry). This audit measures how much that changes the study's reported results. It is by-product work for the researcher's empirical paper and A5, not a test of ProtoRL.
+- **Steps** (`scripts/audit_study_scoring.py`):
+  1. *Validation, now.* Every saved model (16 ProtoHedge configurations and Deep Hedging, 3 seeds, 10 underlyings, European and Asian calls) is scored twice: as the study did (dt = 1/252, which must reproduce its recorded metrics) and consistently (dt = 0.02, its training world).
+  2. *Validation, now.* The study's own validation-only selection (`select_proto_configs_from_validation`, with its bound-occupancy screen of 0.5) is rerun on the consistent scores.
+  3. *Test, only after D3 is graded* (D3's single-library arm is one of the study's configurations): the selected models and Deep Hedging are scored on test. The paper's pooled table is recomputed with the study's own `paired_panel_seed_circular_block_bootstrap` (block 20, 2000 replicates, seed 20260828). As reported, it must reproduce the paper.
+  4. *After D3.* A5 is rerun on the consistent test outcomes, with A5's pre-registered protocol unchanged.
+- **Corrected result** = consistent scoring with the consistent selection, i.e. the study's protocol without the mismatch. Consistent scoring of the originally selected models is also reported.
+- **Data policy:** per-episode outputs stay outside the repository; `results/study_audit/` holds aggregates only.
