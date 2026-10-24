@@ -801,3 +801,41 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Its quadratic form, exact for LQ (where all earlier results stand unchanged), is a local approximation. It misleads when costs are strongly asymmetric, because the Bayes action is then governed by the regimes' tail costs, not by their curvature at the optimum.
   - The rule matters only while the belief is uncertain, so the gaps are a few percent, whereas knowing the regime is worth 14–23%.
 - **Practical limit.** Regret stakes need each regime's cost model near the operating range. With learned libraries that means per-regime critics, which were unstable in B1. Curvature is cheaper but needs the costs to be near-quadratic.
+
+## 2026-10-24 — E2 (L5) pre-registration: confirmation on fresh seeds and a new tape, before any E2 run
+
+- **Researcher's choice:** run the confirmation now, overnight after D3, with E1's cheap robustness checks alongside. The published numbers will be the confirmation numbers.
+- **What changes:** only seeds and tapes.
+  - The evaluation tape seed is 20026 instead of 10001, for every SwitchingLQ experiment and for C2 and D1's test tapes.
+  - Training seeds become 100+ (development 0+), and data seeds are new (C1: fit 107, validation 108, EM 100; C2: data 111–115, validation tape 20201).
+  - D2's path seeds become 201–203 (development 101–103), and its analytic oracle is recomputed on the new test paths.
+  - Copies of the protocols with only these changes: `configs/e2/`.
+- **What stays frozen:** every setting. Choices tuned in development are read from the development results, not re-tuned:
+  - I2's information weight (`results/i2/lambda_choice.json`);
+  - B2's network settings (`results/b2/tuning_choice.json`);
+  - C1b's cap κ_max = 1000;
+  - B1b's ν = 12, which was already frozen.
+- **Mechanism.** `protorl.utils.confirm` gives every script one switch, PROTORL_EVAL_SEED and PROTORL_RESULTS, set by `scripts/run_e2_confirmation.py`.
+  - The defaults reproduce development exactly. A tiny-settings plumbing test of every script in confirmation mode is run before launch.
+- **Experiments and order:** I2 → B1b → B2 → C1 → C1b → B3 → C2 → D1 → D2. Later experiments read earlier ones' outputs, as in development.
+  - C1 covers AO-E and AO-U, where the cap never binds, so it is the final recipe. C1b covers XO-E and XO-U with the frozen cap. Together they are the final recipe in all four key worlds.
+  - D3 is not repeated: its real test period can be used only once.
+- **What counts as confirmed:** each experiment's own pre-registered criterion, re-graded on the confirmation run (`results/e2/SUMMARY.md` places it beside the development verdict).
+  - A verdict that flips is reported as such; the paper reports confirmation numbers.
+  - Development verdicts: I2 success, B1b not met, B2 met, C1 met, C1b met, B3 not met (by 0.1 points), C2 met, D1 met, D2 met.
+- **Compute:** about 14–17 hours on 6 workers, AC-gated and resumable per experiment.
+
+## 2026-10-24 — E1 (L4), cheap part, pre-registration: robustness with ideal libraries, before running it
+
+- **Code:** `scripts/run_e1_robustness.py`. Ideal libraries throughout, so these checks isolate the combination rule. Learned-library sensitivity (cases per library, temperature) is left for later.
+- **Frozen agents under shifted conditions.**
+  - Libraries, tracker and information weight are built for the nominal world (AO-E, AO-U, XO-U) and act in a shifted one:
+    - persistence 0.95 or 0.995 instead of 0.98, i.e. misspecified switching probabilities;
+    - noise ×0.5 or ×2;
+    - action gains ×0.8 or ×1.2 (unseen parameters).
+  - Scored against the shifted world's own Bayes agent.
+  - Prediction: SIW stays below averaging under every shift in AO-E and AO-U (12 cases), i.e. the rule ordering survives misspecification.
+- **Information-weight sensitivity.** SIW with ν ∈ {3, 6, 12, 24, 48} (κ = ν κ_crit) in the eight benchmark worlds, against I2's Bayes runs.
+  - Prediction: for every ν from 6 to 24, the worst-case REC is within 5 points of the chosen ν = 12's.
+- **Compute cost:** wall time per decision of each rule.
+- **Not in this part:** the probe limitation (SIW cannot create an action no library proposes). It needs a world with time-varying stakes, which the LQ family does not have; it stays a stated limitation, or becomes an analytic example in the theory note.
