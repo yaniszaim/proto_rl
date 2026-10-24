@@ -87,9 +87,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs-dir", default=str(Path.home() / "deephedging/.deephedging_real_runs/submission_rerun_scientific_v4"))
     ap.add_argument("--crsp-dir", default=str(Path.home() / "deephedging/Data/NEW DATA"))
+    ap.add_argument("--out", default=str(ROOT / "results" / "i5"), help="output folder (e.g. for a rerun on rescored outcomes)")
     args = ap.parse_args()
     runs, crsp = Path(args.runs_dir), Path(args.crsp_dir)
-    out = ROOT / "results" / "i5"
+    out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     rng = np.random.default_rng(SEED)
