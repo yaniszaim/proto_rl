@@ -552,3 +552,26 @@ Every choice that later results depend on is recorded here *before* the runs tha
   | XO-U | +4.1% (C1: +18.3%) | +4.0% (C1: +18.2%) | +5.7% |
 
 - **The SIW rule is now** κ = min(ν·κ_crit, 1000), with ν = 12, for all later stages. In every earlier run with the exact tracker, κ was at most about 14, so those runs are unchanged by the cap.
+
+## 2026-10-24 — D3 (real data) design check: correlation regimes in a SPY/TLT cross-hedge
+
+- **Researcher's choice:** a real-data test of the correlation-sign mechanism, using the 2022 stock–bond correlation flip.
+  - Data: CRSP daily prices, read locally; only aggregates are committed.
+  - The SPY–TLT correlation is −0.41 in 2005–2018 and −0.41 in 2019–2021, but +0.09 in 2022–2024.
+  - The 63-day correlation is positive on 13% of training days and 59% of test days.
+- **What an HMM fitted on 2005–2018 tracks** (`MultiGaussianHMM`).
+  - The standard 2-state model splits by volatility: correlations −0.48 when volatile and −0.29 when calm, both negative. In 2022 it mostly reports the volatile regime, the wrong reading for the hedge. Three states give the same picture.
+  - A correlation-only model, whose states share variances, finds −0.48 and −0.01. Its belief in the near-zero regime rises from at most 0.25 in every earlier year to 0.56, 0.48 and 0.36 in 2022–2024. So it detects the shift out of sample.
+  - This is the real-data form of C2: fitting by likelihood finds the regimes that explain the data (volatility), not the one that matters for the decision (correlation sign).
+- **Analytic calibration** (`scripts/d3_calibration.py`, `results/d3_calibration/`). A short at-the-money 20-day SPY call hedged with TLT, using the minimum-variance cross-hedge with causal estimates.
+  - Not hedging beats the regime-blind cross-hedge in every period: CVaR5 +9.8% (train), +5.7% (validation), +16.3% (test). With |ρ| ≈ 0.4 the TLT hedge removes little variance and adds tail losses when bonds rally in crises. Even the look-ahead correlation hurts, because minimum variance is not minimum tail risk for an option.
+  - Test 2022–2024, CVaR5 against the regime-blind hedge:
+
+    | Correlation used | CVaR5 change |
+    |---|---|
+    | volatility HMM | −1.4% |
+    | correlation-only HMM | +8.2% |
+    | trailing 63-day correlation | +22.3% (also beats no hedge) |
+    | no hedge | +16.3% |
+
+- **Reading.** The correlation regime signal is real and detectable out of sample. But TLT is too weak a hedge for an SPY option, so regime-aware gains here would mostly come from hedging less. No learning comparison was run on this design. The next real-data design is the researcher's choice.
