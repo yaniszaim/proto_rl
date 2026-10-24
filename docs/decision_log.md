@@ -598,3 +598,60 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - If V ≥ +2% and its interval excludes 0, regime knowledge has material decision value. D3 then predicts that regime-aware ProtoHedge has less tail risk than single-library ProtoHedge.
   - Otherwise the value is small. D3 still runs, since the plan requires a real-data result, but its pre-registered hypothesis becomes non-inferiority to single-library ProtoHedge, plus regime playbooks; no tail improvement is predicted.
 - **Committed outputs:** aggregates only (`results/d3_option_calibration/`).
+
+## 2026-10-24 — D3 calibration outcome: the volatility regime has no out-of-sample decision value for spot hedging
+
+- **Setup checks.**
+  - The delta hedge reproduces the study's validation mean offsets to within 5e-10 on all 20 underlying–liability pairs.
+  - The volatile regime covers 15–34% of training decision steps and 16–45% of validation steps.
+  - The stakes ratio σ²_vol/σ²_calm ranges from 3.5 to 17.5 (median 6.5).
+- **What training data say.** CVaR50 fits on 2005–2018 hedge less in the volatile regime on every underlying, for both liabilities. For European calls the median β is 0.91 when calm and 0.54 when volatile; SPY has 0.90 and 0.50.
+- **Pre-registered primary quantity: V = −7.7% [−16.0%, −2.8%].** Only 2/10 underlyings improve. By the rule, the decision value is **small**; in fact conditioning on the regime hurts out of sample.
+- **Validation CVaR5 change of the regime-conditioned hedge over its blind counterpart** (pooled, 95% interval):
+
+  | Fit | European calls | Asian calls |
+  |---|---|---|
+  | CVaR50, MAP (primary) | −7.7% [−16.0, −2.8] | −6.5% [−9.4, −1.9] |
+  | CVaR50, averaging | −10.1% [−17.3, −4.2] | −6.9% [−9.9, −2.1] |
+  | CVaR50, stakes | −9.1% [−16.5, −3.8] | −7.0% [−9.7, −3.0] |
+  | CVaR5, MAP | −0.7% [−3.5, +1.8] | +0.6% [−0.8, +2.0] |
+  | minimum-variance linear, MAP | −3.6% [−5.4, −0.6] | +0.1% [−1.3, +1.7] |
+  | in-sample ceiling (refit on validation) | +2.5% [−1.1, +6.3] | −5.4% [−15.0, +5.4] |
+
+- **Context.** Even without regimes, the CVaR50-fitted hedge ratio loses to the plain delta hedge on validation (European −10.7% [−16.4, −5.4]). The delta hedge itself removes 42% of the unhedged CVaR5.
+- **Reading.**
+  - For the spot hedges these agents actually use, knowing the volatility regime buys nothing out of sample. A perfect-hindsight refit within this family gains at most a few percent.
+  - Fitting regime-specific ratios to the agents' objective learns the training period's sell-off drift ("hedge less when volatile"). That loses in 2019–2021, when the volatile 2020 period ended in a sharp rally.
+  - This matches the D2 liquidity finding: when regimes only shift the intensity of one continuous choice, a compromise policy loses little. Here, moreover, the regime-specific optimum does not carry over across periods.
+- **Decision (pre-registered rule):** D3 runs with the non-inferiority hypothesis (next entry).
+
+## 2026-10-24 — D3 pre-registration, before any D3 learning run
+
+- **Protocol:** `configs/d3_protocol.yaml`; code `scripts/run_d3_option_panel.py`, `src/protorl/finance/option_panel.py`.
+  - European calls, ten underlyings, the study's splits, world and training protocol (800 epochs, CVaR50, penalised validation-loss checkpoint), and the study's seeds (1234, 2345, 3456).
+  - One fixed case configuration for all prototype arms, with no tuning: delta-hedge states, 10 cases per library, weighted similarity.
+- **Arms:**
+
+  | Arm | What it is |
+  |---|---|
+  | regime_stakes | regime libraries combined by stakes weights (SIW here) |
+  | regime_avg | regime libraries combined by averaging |
+  | proto_single | single-library ProtoHedge, the study's configuration |
+  | proto_belief | single library with the belief as a case coordinate |
+  | dh_none | Deep Hedging without the belief |
+  | dh_belief | Deep Hedging with the belief |
+
+  Analytic references: the delta hedge and no hedge.
+- **Gate, graded first.** proto_single's validation CVaR5 must be within 10% (mean relative difference over underlyings) of the study's saved models with the same configuration. If it fails, the comparison is reported as not graded.
+- **Predictions** (pooled relative test CVaR5 change, seed-averaged; paired circular block bootstrap, block 20):
+  - H1: regime_stakes is non-inferior to proto_single (lower bound above −5%).
+  - H2: regime_stakes is at least as good as dh_none and as dh_belief (estimate ≥ 0).
+- **Exploratory:**
+  - comparisons against averaging, proto_belief and the delta hedge;
+  - whether the belief helps Deep Hedging;
+  - volatile-start and calm-start episodes, CVaR50 and the mean;
+  - spot hedge ratios by regime (the playbooks).
+- **Expectation, written now.** The calibration suggests regime libraries trained on CVaR50 may learn to hedge less when volatile, so H1 may fail. H2 against dh_none is likely to pass, because the study's Deep Hedging sits at the position bound and chases drift. Against dh_belief it is open.
+- **Test period:** 2022–2024 is used once, by this run.
+- **Compute:** about 47 worker-hours (smoke-timed). It runs with 6 workers on AC power under caffeinate and is resumable.
+- **Data policy:** per-episode outputs and models stay in `~/deephedging/.deephedging_real_runs/protorl_d3`; only aggregates go to `results/d3/`.

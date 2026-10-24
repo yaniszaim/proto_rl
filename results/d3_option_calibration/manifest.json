@@ -1,0 +1,45 @@
+{
+  "git_commit": "fa3fe7ac5ae1bec344fa96ff431e26747f9b6d4c+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "d3_option_calibration",
+  "grid": [
+    0.0,
+    1.5,
+    0.025
+  ],
+  "block": 20,
+  "n_boot": 2000,
+  "boot_seed": 20261024,
+  "world": {
+    "seed": 1234,
+    "normalize": true,
+    "hedge_mode": "step",
+    "position_bounds": true,
+    "trade_bounds": {
+      "lbnd_as": -1.0,
+      "ubnd_as": 1.0,
+      "lbnd_av": -1.0,
+      "ubnd_av": 1.0
+    },
+    "cumulative_bounds": {
+      "lbnd_delta_s": -1.0,
+      "ubnd_delta_s": 1.0,
+      "lbnd_delta_v": -1.0,
+      "ubnd_delta_v": 1.0
+    }
+  },
+  "primary": {
+    "liability": "european_call",
+    "candidate": "map_cvar50",
+    "baseline": "blind_cvar50",
+    "metric": "cvar05",
+    "relative_change": -0.0767641279964983,
+    "lo": -0.15953418430060584,
+    "hi": -0.02796873571484034,
+    "tickers_improved": 2
+  },
+  "material": false,
+  "wall_seconds": 291.4426290988922
+}

@@ -13,6 +13,12 @@ import sys
 from pathlib import Path
 
 
+def deephedging_module(name: str):
+    """Import one module of the Deep Hedging code, e.g. 'world_real_torch'."""
+    deephedging_modules()
+    return importlib.import_module(f"deephedging.{name}")
+
+
 def deephedging_modules():
     """Return (agents_torch, gym_torch, objectives_torch, trainer_torch, base_torch)."""
     root = Path(os.environ.get("PROTORL_DEEPHEDGING_PATH", Path.home() / "deephedging")).expanduser().resolve()
