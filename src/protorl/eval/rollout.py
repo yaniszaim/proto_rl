@@ -84,12 +84,12 @@ def rollout(env, tape, policy, *, oracle: bool = False, filt=None, track_delays:
             b0: np.ndarray | None = None) -> RolloutResult:
     """`b0` overrides the starting belief (robustness checks); by default it is the stationary law of T."""
     filt = filt or ExactFilter(env)
-    N, H, R = tape.n, env.horizon, env.R
+    N, H = tape.n, env.horizon
     x = tape.x0.copy()
     b = filt.initial(N) if b0 is None else np.tile(np.asarray(b0, dtype=float), (N, 1))
     cost = np.zeros(N)
     disc = 1.0
-    B = np.empty((H, N, R))
+    B = np.empty((H, N, b.shape[1]))                  # the tracker's regimes (a fitted model may have fewer)
     sat = 0.0
     for t in range(H):
         z = tape.z[t]

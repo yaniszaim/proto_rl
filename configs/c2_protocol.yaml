@@ -1,0 +1,42 @@
+# C2 (M5) protocol: what counts as a regime -- choosing the number of regimes by fit or by return. Written 2026-10-24
+# BEFORE any C2 policy was evaluated (only the fit-only calibration, results/c2_calibration). Do not edit after the run.
+base_world: AO-E            # configs/i1_cells_frozen.yaml: gains +-0.35 (acting reveals the regime, opposite actions)
+worlds:                     # two true regimes each; equal cost weights, so one-regime models are well defined
+  nuisance:                 # regimes differ only in noise level and need the same action
+    changes: {g: [0.35, 0.35], sigma: [0.10, 0.30]}
+    data_scale: 1.0         # exploratory data (C1)
+    relevant_regimes: 1
+  hard:                     # decision-relevant regimes, nearly invisible in data from a cautious policy
+    changes: {}
+    data_scale: 0.14        # actions uniform on [-0.14, 0.14]; chosen by the fit-only calibration (BIC merges in
+                            # 6/6 calibration seeds while the two-regime fit recovers opposite gains in 6/6)
+    relevant_regimes: 2
+  control:                  # the same regimes, visible in exploratory data
+    changes: {}
+    data_scale: 1.0
+    relevant_regimes: 2
+candidates: [1, 2]          # SIW's combination and the Bayes reference are implemented for two regimes
+data: {fit_episodes: 100, val_episodes: 50, em_starts: 5, em_seed: 0}      # C1's budget and EM settings
+data_seeds: [11, 12, 13, 14, 15]                                           # calibration used 101-106
+regime_model: hidden Markov switching regression, per-regime noise (shared_sigma false), EM
+agent:                      # ideal libraries, as C1b's cap selection: isolates the choice of regimes
+  libraries: regime-known controllers of the fitted model; one-regime model = its single controller
+  tracker: exact filter on the fitted model
+  nu: 12.0
+  kappa_max: 1000.0         # C1b's cap
+evaluation: {val_seed: 20001, val_n: 1000, test_seed: 10001, test_n: 4000}  # true dynamics; REC vs true-model Bayes
+criteria:
+  fit: the number of regimes with the lower BIC (n = training transitions)
+  return: the smallest number of regimes whose validation cost is within return_tolerance of the best candidate's
+  return_tolerance: 0.01
+  min_seeds: 4              # "picks" means in at least 4 of the 5 data seeds
+  nuisance_max_rec_loss: 0.01
+  hard_min_rec_gain: 0.05
+predictions:                # the plan's C2 criterion, all required (the hard-world premise is reported, not graded)
+  - "nuisance: return picks 1 regime in >= 4/5 seeds, and its mean test REC is within 1 point of (or better than) the fit choice's"
+  - "hard: premise -- fit picks 1 regime in >= 4/5 seeds; return picks 2 in >= 4/5 seeds and beats the fit choice by >= 5 points of REC"
+  - "control: both criteria pick 2 regimes in >= 4/5 seeds"
+note: >-
+  The hard world is constructed so that fit discards regimes the data contain (calibrated on fit statistics only, no
+  returns). Its question is whether the return criterion recovers them. A held-out log-likelihood criterion is
+  reported as an exploratory alternative to BIC.

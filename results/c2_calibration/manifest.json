@@ -1,0 +1,37 @@
+{
+  "git_commit": "e6b473ccf55acb4b51609466790aa8d91c11237e",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "c2_calibration",
+  "world": "AO-E",
+  "scales": [
+    0.02,
+    0.03,
+    0.05,
+    0.08,
+    0.1,
+    0.12,
+    0.14,
+    0.16,
+    0.2,
+    1.0
+  ],
+  "seeds": [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106
+  ],
+  "data": {
+    "fit_episodes": 100,
+    "fit_seed": 7,
+    "val_episodes": 50,
+    "val_seed": 8,
+    "em_starts": 5,
+    "em_seed": 0
+  },
+  "wall_seconds": 251.74298906326294
+}

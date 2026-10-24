@@ -710,3 +710,30 @@ Every choice that later results depend on is recorded here *before* the runs tha
   | Asian, mean-selected | −0.0226 | −0.0153 | −0.0103 |
 
   - Validation is where selection happens, so these are not the paper's test claims. The test part runs after D3 is graded.
+
+## 2026-10-24 — C2 (M5) pre-registration: choosing the number of regimes by fit or by return, before any C2 run
+
+- **Code first.** Worlds, the exact filter, both DPs, the regime-known controllers and SIW's information term now accept one noise level per regime. The switching regression fits per-regime noise and one-regime models, and scores the number of regimes by BIC. Scalar-noise outputs are bitwise unchanged (commit e6b473c), and tests cover the new cases.
+- **Scope, stated plainly.** SIW's combination and the Bayes reference exist for two regimes only. So every world has two true regimes and the candidates are one or two regimes. The plan's "nuisance regimes" become two regimes that need the same action, so one regime suffices for the decision.
+- **Protocol:** `configs/c2_protocol.yaml`. The worlds are built from AO-E:
+
+  | World | Regimes | Data | Decision-relevant regimes |
+  |---|---|---|---|
+  | nuisance | equal gains (0.35); noise 0.10 and 0.30 | exploratory | 1 |
+  | hard | AO-E's opposite gains | a cautious policy, actions on ±0.14 | 2 |
+  | control | AO-E's opposite gains | exploratory | 2 |
+
+  - Data: C1's budget, five data seeds.
+  - Agents: ideal libraries of each fitted model, its exact filter, and SIW with C1b's capped weight.
+  - Fit picks the lower BIC. Return picks the smallest number of regimes within 1% of the best validation cost.
+  - Choices are scored on the shared test tape against the true-model Bayes agent.
+- **Hard-world calibration, fit statistics only** (`results/c2_calibration/`, seeds 101–106; no returns computed). At c = 0.14, BIC merges the regimes in 6/6 calibration seeds while the two-regime fit recovers opposite gains in 6/6 (mean −0.46 and +0.37).
+  - For c ≤ 0.08 the two-regime fit itself fails, so no criterion could keep the regimes.
+  - For c ≥ 0.2, BIC keeps them.
+- **Predictions** (plan C2, all required):
+  - Nuisance: return picks 1 regime in ≥ 4/5 seeds, with mean test REC within 1 point of the fit choice's or better.
+  - Hard: return picks 2 in ≥ 4/5 seeds and beats the fit choice by ≥ 5 points of REC. The premise, that fit picks 1 in ≥ 4/5 seeds, is reported but not graded; if it fails, the hard world is uninformative.
+  - Control: both criteria pick 2 regimes in ≥ 4/5 seeds.
+- **Smoke run** (one seed, 10 fitting episodes, 100 test episodes), after the protocol was written: the pipeline runs, and the picks go the expected way in all three worlds.
+  - It also showed that a one-regime model of AO-E is catastrophic (REC near +5,000%). The merged fit has a near-zero gain, so its certainty-equivalent controller acts aggressively, and it destabilises the state in the regime where actions work the other way.
+  - This is worse than averaging the regimes' actions, which gives no control. The protocol is unchanged.
