@@ -1,0 +1,5 @@
+id,pass,detail
+XO-E_supervised_within_3_of_exact,True,SIW with fitted model +2.8% vs exact tracker +2.8% (C1 uncapped +19.5%)
+XO-E_unsupervised_within_3_of_exact,True,SIW with fitted model +2.3% vs exact tracker +2.8% (C1 uncapped +19.7%)
+XO-U_supervised_within_3_of_exact,True,SIW with fitted model +4.1% vs exact tracker +5.7% (C1 uncapped +18.3%)
+XO-U_unsupervised_within_3_of_exact,True,SIW with fitted model +4.0% vs exact tracker +5.7% (C1 uncapped +18.2%)

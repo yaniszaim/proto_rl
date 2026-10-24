@@ -537,3 +537,18 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - **Compactness, passes:** 2.1–2.6 effective cases per decision, with 87–100% of decisions using at most 3 cases.
 - **Trace figure** (`results/b3/trace_AO-E.png`): after a switch, the belief and SIW's weight move to the new regime's library within about 4 steps, and each action is carried by one or two identifiable real cases.
 - **The verdict stands as NOT MET**, with the margin stated.
+
+## 2026-10-23 — C1b outcome: the cap fixes the near-passive failure; criterion met
+
+- **Cap selection, development worlds with ideal libraries and fitted models.**
+  - With no cap, the passive development worlds fail: dev_X-O2 +108%, dev_X-S2 +16.6%.
+  - Every cap from 3 to 1000 gives a worst case of +2.3%, set by dev_E1-S, which no cap affects.
+  - The tie rule picks the largest: **κ_max = 1000**.
+- **Rerun, pre-registered success criterion: MET.** SIW with a fitted model and the capped weight, against the exact tracker (B1b), with C1's uncapped result in brackets:
+
+  | World | Supervised | Unsupervised | Exact tracker |
+  |---|---|---|---|
+  | XO-E | +2.8% (C1: +19.5%) | +2.3% (C1: +19.7%) | +2.8% |
+  | XO-U | +4.1% (C1: +18.3%) | +4.0% (C1: +18.2%) | +5.7% |
+
+- **The SIW rule is now** κ = min(ν·κ_crit, 1000), with ν = 12, for all later stages. In every earlier run with the exact tracker, κ was at most about 14, so those runs are unchanged by the cap.
