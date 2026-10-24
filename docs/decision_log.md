@@ -737,3 +737,28 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Smoke run** (one seed, 10 fitting episodes, 100 test episodes), after the protocol was written: the pipeline runs, and the picks go the expected way in all three worlds.
   - It also showed that a one-regime model of AO-E is catastrophic (REC near +5,000%). The merged fit has a near-zero gain, so its certainty-equivalent controller acts aggressively, and it destabilises the state in the regime where actions work the other way.
   - This is worse than averaging the regimes' actions, which gives no control. The protocol is unchanged.
+
+## 2026-10-24 — C2 (M5) outcome: criterion met; choosing by return merges nuisance regimes and keeps relevant ones that fit merges
+
+- **Pre-registered success: met.** Every check holds in 5/5 data seeds:
+
+  | World | BIC picks | Return picks | Test REC, fit's choice | Test REC, return's choice |
+  |---|---|---|---|---|
+  | nuisance | 2 regimes | 1 regime | −0.05% | −0.05% |
+  | hard | 1 (premise holds) | 2 | +3,498% | +23% |
+  | control | 2 | 2 | +1.5% | +1.5% |
+
+- **Nuisance.** The noise-only regimes are statistically strong: BIC favours two regimes by about 7,500, and the fit recovers noise levels (0.10, 0.30) with equal gains. Yet the one-regime agent does exactly as well, because the noise level does not change the action. Choosing by return halves the library at no cost.
+- **Hard.** From cautious data the two-regime fits recover opposite gains, but imprecisely (−0.41 to −0.67 and +0.25 to +0.46). That costs 5–57% REC, 23% on average.
+  - The one-regime fit has a near-zero gain, and its certainty-equivalent controller destabilises the state.
+- **Exploratory: held-out log-likelihood as the fit criterion keeps two regimes in all 15 world-seeds, the nuisance world included.**
+  - BIC merges the hard world's regimes because of its penalty, not because of decision relevance.
+  - Only the return criterion separates nuisance structure from decision-relevant structure.
+- **Reading.** For decisions, a regime is a distinction that changes the best action; fit criteria count statistical distinctions. The real-data D3 checks are the empirical counterpart:
+  - the volatility regimes a fit finds carry no out-of-sample decision value for spot hedging;
+  - the decision-relevant stock–bond correlation regime is not what a likelihood fit of returns finds.
+- **Limits.**
+  - Only two regimes are covered.
+  - Libraries are ideal (no TD3 learning).
+  - The return criterion needs a simulator or off-policy evaluation.
+  - The hard world was constructed, using fit statistics only, so that fit discards the regimes.

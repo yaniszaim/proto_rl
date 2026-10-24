@@ -1,0 +1,7 @@
+id,pass,detail
+nuisance_return_merges,True,return picks 1 regime in 5/5 seeds (fit picks 1 in 0)
+nuisance_return_no_worse,True,test REC of the return choice minus the fit choice -0.01% (allowed up to +1%)
+hard_premise_fit_merges,True,fit picks 1 regime in 5/5 seeds (premise; else the hard world is uninformative)
+hard_return_keeps,True,return picks 2 regimes in 5/5 seeds
+hard_return_better,True,test REC of the fit choice minus the return choice +3475.17% (required at least +5%)
+control_both_keep,True,both criteria pick 2 regimes in 5/5 seeds
