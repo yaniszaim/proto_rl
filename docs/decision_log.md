@@ -839,3 +839,30 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Prediction: for every ν from 6 to 24, the worst-case REC is within 5 points of the chosen ν = 12's.
 - **Compute cost:** wall time per decision of each rule.
 - **Not in this part:** the probe limitation (SIW cannot create an action no library proposes). It needs a world with time-varying stakes, which the LQ family does not have; it stays a stated limitation, or becomes an analytic example in the theory note.
+
+## 2026-10-24 — Theory: why a hidden regime is not just another state coordinate (P7–P10), with numerical checks
+
+- **Researcher's request:** a theoretical foundation for how a hidden regime differs from an extra state dimension. The new section in `docs/theory/propositions.pdf` is checked by `scripts/check_state_theory.py` (`results/state_theory/`).
+- **P7 (sufficiency, dual effect).**
+  - (state, belief) is a sufficient statistic, so the belief, not the regime, is the right extra coordinate.
+  - Acting on a point estimate is MAP.
+  - The next belief depends on the action exactly when gains differ.
+- **P8 (continuity).**
+  - Every policy that is continuous in the belief has a turn-off belief, where it acts with zero and learns nothing. This covers averaging, stakes, QMDP, case-based policies and smooth networks.
+  - In a mirror world, the Bayes policy jumps at a 50/50 belief. Check: in AO-E the Bayes action flips from +0.70 to −0.70 at x = 0.5, and from +1.00 to −1.00 at x = 1, between beliefs 0.48 and 0.52 (refined grid).
+- **P9 (case-based policies over the augmented state).** With cases at confident beliefs, the policy is a logistic blend of two vertex policies with a fixed shape, ranging from averaging (wide similarity) to MAP (narrow). With mirror-symmetric cases it is exactly trapped.
+
+  | Policy | AO-E | AO-U |
+  |---|---|---|
+  | vertex-case kernel, similarity width 1 | +236% (= no control, every episode) | +308% |
+  | vertex-case kernel, width 0.15 | +174% | +25% |
+  | vertex-case kernel, width 0.05 | +159% | +22% |
+  | kernel with Bayes-labelled cases at all beliefs | +17% | +87% (interpolating between opposite Bayes actions creates new turn-off beliefs) |
+  | MAP | +0.9% | +15% |
+  | per-regime libraries + SIW | +1.1% | +2.2% |
+
+- **P10 (regret stakes).** SIW's stakes term in general is belief-weighted regret minimisation. It equals the curvature form for quadratic costs; the newsvendor counterexample is checked by D1.
+- **A claim that failed, reported as such.** I expected uncertain beliefs to be rare. The measured share of steps with p ∈ (0.1, 0.9) under SIW is 13–15% in AO, 19–26% in XO, 41% in XS and 77–89% in AS.
+  - A Wald-identity formula ranks the worlds correctly but falls short by 1.1–4.2×, because of noise excursions.
+  - It is kept only as a remark. The data-scarcity argument holds only where identification is fast, and sample efficiency is left to experiments.
+- **Reading.** For black-box networks the belief suffices (B2's network matched SIW). For case-based, interpretable policies it does not. Per-regime libraries plus a decision rule that can jump are the case-based structure consistent with the Bayes policy.

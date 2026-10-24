@@ -1,0 +1,17 @@
+world,policy,rec,equals_no_control_every_episode
+AO-E,"kernel, cases at certain beliefs, width 0.05",1.5922735728221329,False
+AO-E,"kernel, cases at certain beliefs, width 0.15",1.739280574610709,False
+AO-E,"kernel, cases at certain beliefs, width 1",2.362751749200276,True
+AO-E,"kernel, cases at all beliefs (Bayes labels)",0.16847027478726398,False
+AO-E,per-regime libraries + SIW,0.010803770551269553,False
+AO-E,averaging,2.362751749200276,True
+AO-E,MAP,0.00897647265286586,False
+AO-E,no control,2.362751749200276,True
+AO-U,"kernel, cases at certain beliefs, width 0.05",0.21545256825083717,False
+AO-U,"kernel, cases at certain beliefs, width 0.15",0.2526359288972622,False
+AO-U,"kernel, cases at certain beliefs, width 1",3.07909403290204,False
+AO-U,"kernel, cases at all beliefs (Bayes labels)",0.8731882642435618,False
+AO-U,per-regime libraries + SIW,0.021678945279627812,False
+AO-U,averaging,2.0263719697967,False
+AO-U,MAP,0.15144490730939547,False
+AO-U,no control,3.1347846047824977,True

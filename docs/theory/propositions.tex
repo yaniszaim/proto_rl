@@ -8,7 +8,7 @@
 \definecolor{muted}{HTML}{52616B}
 \definecolor{boxbg}{HTML}{F3F6F8}
 \hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink,
-  pdftitle={Why Averaging Fails: Propositions P1-P6},pdfauthor={Yanis Zaim}}
+  pdftitle={Why Averaging Fails: Propositions P1-P10},pdfauthor={Yanis Zaim}}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{muted}Theory draft (A3 / I3): why averaging fails}
@@ -48,18 +48,19 @@
 
 % Numbers come from results/i3 via scripts/check_i3_propositions.py, which writes numbers.tex.
 \input{numbers}
+\input{numbers_state}   % P7-P10: scripts/check_state_theory.py
 
 \begin{document}
 \thispagestyle{firstpage}
 \begin{center}
 {\LARGE\bfseries\color{ink}Why Averaging Fails, and What Fixes It\par}
 \vspace{4pt}
-{\large\color{ink}Propositions P1--P6 for the theory section (draft for discussion)\par}
+{\large\color{ink}Propositions P1--P10 for the theory section (draft for discussion)\par}
 \vspace{6pt}
 {\small Yanis Zaim \quad\textbullet\quad October 2026 \quad\textbullet\quad experiment A3 / I3 of the experiment plan\par}
 \end{center}
 
-\textbf{Purpose.} Experiment A2 showed \emph{that} averaging the regime libraries fails in some worlds and not others. The statements below show that it \emph{must} fail whenever their assumptions hold, and identify what repairs it. There are two failure mechanisms. \emph{Stakes blindness} (P1): averaging ignores how costly a mistake is in each regime. \emph{Turn-off} (Lemma~1, P2, P5): blending opposite recommendations can produce an action that reveals nothing about the regime, and averaging can stay stuck there. P3 bounds how well \emph{any} rule that is linear in the belief can do. P4 says when the information half of SIW is irrelevant, and P6 gives the exact information weight at which SIW escapes the trap. Every statement is checked numerically against the frozen worlds of I1 and the diagnosis runs of I2 (Section~\ref{sec:checks}; script \texttt{scripts/check\_i3\_propositions.py}).
+\textbf{Purpose.} Experiment A2 showed \emph{that} averaging the regime libraries fails in some worlds and not others. The statements below show that it \emph{must} fail whenever their assumptions hold, and identify what repairs it. There are two failure mechanisms. \emph{Stakes blindness} (P1): averaging ignores how costly a mistake is in each regime. \emph{Turn-off} (Lemma~1, P2, P5): blending opposite recommendations can produce an action that reveals nothing about the regime, and averaging can stay stuck there. P3 bounds how well \emph{any} rule that is linear in the belief can do. P4 says when the information half of SIW is irrelevant, and P6 gives the exact information weight at which SIW escapes the trap. Section~\ref{sec:state} (P7--P10) answers a different question: why the regime cannot simply be added to the state of an interpretable agent, and what SIW's stakes term means for general costs. Every statement is checked numerically against the frozen worlds of I1 and the runs of I2, B2 and D1 (Section~\ref{sec:checks}; scripts \texttt{scripts/check\_i3\_propositions.py} and \texttt{scripts/check\_state\_theory.py}).
 
 \section{Setting and notation}
 \textbf{World.} A hidden regime $z_t\in\{0,\dots,R-1\}$ follows a Markov chain with transition matrix $T$. The state $x_t\in\R$ and the action $a_t\in[-\abar,\abar]$ evolve as
@@ -194,6 +195,81 @@ At $b=(\tfrac12,\tfrac12)$, $a(c)=(2c-1)\mu$ ranges over $[-|\mu|,|\mu|]$ and SI
 \inwords{SIW's information bonus breaks the tie only if it is large enough: one nat of information must be worth more than $2k\sigma^2/g^2$, the curvature times the noise-to-signal ratio. Below the threshold SIW is as stuck as averaging; above it, SIW starts probing, with an amplitude that grows from zero as $\lambda$ increases. This explains why $\lambda$ cannot be arbitrarily small, and it gives a principled scale for choosing it. The dimensionless form scales the bonus with how much the libraries disagree, so it probes only where a wrong guess is expensive.}
 \numcheck{\PSIXSUMMARY}
 
+\section{Why a hidden regime is not just another state coordinate}\label{sec:state}
+A natural objection to per-regime libraries is that the regime could simply be added to the state, after which any policy class applies. The regime is not observed, so what can be added is the belief. This section makes precise what the belief changes. P7 says the belief is the right extra coordinate, and that actions can move it. P8 shows that along this coordinate the Bayes policy jumps, while every policy that is continuous in the belief has a belief at which it stops acting and stops learning. P9 shows that a case-based policy over the augmented state is such a policy, and that its blend has a fixed shape, between averaging and MAP, that ignores both stakes and information. P10 gives the general form of SIW's stakes term, and a remark measures how often the belief is uncertain.
+
+\begin{proposition}[Sufficiency, and the dual effect]\label{p:sufficient}
+\begin{enumerate}[label=(\alph*)]
+\item The Bayes value at time $t$ depends on the history only through $(x_t,b_t)$, and some Bayes-optimal policy is a function $\pi_t(x,b)$.
+\item Acting on a point estimate of the regime, $\hat z=\argmax_ib_i$, with that regime's recommendation is the MAP rule. It ignores the stakes of the other regime (P1(b)).
+\item The law of the next belief depends on the action if and only if the regimes' gains differ. With equal gains the belief process is the same under every policy (P4).
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) The standard belief-state argument. The tracker computes $b_{t+1}$ from $(b_t,x_t,a_t,x_{t+1})$ alone, and given the history the joint law of $(x_{t+1},z_{t+1})$ is $\sum_ib_t(i)\,P(x_{t+1}\mid z_t=i,x_t,a_t)\,T_{i\cdot}$, which depends on the history only through $(x_t,b_t)$; so does the expected cost. Hence $(x_t,b_t)$ is a controlled Markov state, and backward induction on it yields a Bayes-optimal policy of the stated form.
+(b) By definition.
+(c) With $y=x'-Ax$ and $m_i=g_ia+d_i$, the log-likelihood ratio is $(m_0-m_1)\big(y-\tfrac12(m_0+m_1)\big)/\sigma^2$. Its law under either regime depends on $a$ through $m_0-m_1=(g_0-g_1)a+d_0-d_1$, which varies with $a$ exactly when $g_0\neq g_1$; for $g_0=g_1$ see P4.
+\end{proof}
+\inwords{The extra coordinate is the belief, not the regime, and the belief is enough: nothing else about the past matters for the best decision. Two things make it unlike an ordinary state coordinate. Where acting reveals the regime, the agent's action moves the belief, so an action is worth something for what it teaches as well as for what it does. And, as the next statement shows, the best policy can jump along this coordinate.}
+
+\begin{proposition}[Continuity in the belief creates turn-off beliefs; the Bayes policy jumps]\label{p:continuity}
+Two regimes revealed only through the action ($d_0=d_1$, $g_0\neq g_1$); write $p=b(0)$.
+\begin{enumerate}[label=(\alph*)]
+\item Let $\pi(x,p)$ be any policy that is continuous in $p$ at a state $x$ where $\pi(x,1)$ and $\pi(x,0)$ have opposite signs. Then $\pi(x,p^\ast)=0$ for some $p^\ast\in(0,1)$, and at $(x,p^\ast)$ the next state carries no information about the regime. This covers averaging, stakes weighting and QMDP (Lemma~1), every case-based policy whose weights are continuous in the belief (P9), and every network that is continuous in its inputs.
+\item In a mirror world, suppose that at a state $x$ the Bayes action is unique for every $p\neq\tfrac12$ near $\tfrac12$, with a nonzero limit as $p\downarrow\tfrac12$. Then every Bayes-optimal policy is discontinuous in $p$ at $(x,\tfrac12)$: its two one-sided limits are opposite.
+\item Whether a turn-off belief holds the belief depends on the policy's slope there. Repeating the linearization of P5(c) with averaging replaced by a policy $\pi$ that vanishes at $p=\tfrac12$ gives the multiplier $1+\kappa_t\xi_t$ with $\kappa_t=g\,\partial_p\pi(x_t,\tfrac12)/(2\sigma)$. A flat policy makes $\tfrac12$ attracting ($\Lambda<0$); a steep one makes it repelling, and even then the belief leaves only through noise, after waiting at $\tfrac12$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Intermediate value theorem on $p\mapsto\pi(x,p)$; at $a=0$ both regimes give the same density of $x_{t+1}$ (Lemma~1).
+(b) Let $\alpha(p)$ be the unique Bayes action for $p>\tfrac12$ near $\tfrac12$. By P2(a) the unique Bayes action at $1-p$ is $-\alpha(p)$. A Bayes-optimal policy therefore equals $\alpha(p)$ to the right of $\tfrac12$ and $-\alpha(1-p)$ to the left, so its one-sided limits at $\tfrac12$ are $\pm\lim_{p\downarrow1/2}\alpha(p)$, which differ.
+(c) As in P5(c), with $a_t=\pi(x_t,p_t)\approx\partial_p\pi\,(p_t-\tfrac12)\approx\partial_p\pi\,\ell_t/4$ near $\ell=0$; averaging has $\partial_p\pi=2\mu_0$, which recovers $\kappa_t=g\mu_0/\sigma$.
+\end{proof}
+\inwords{Along the belief, the best policy jumps. At 50/50 in a mirror world it must commit to one side and test it, and the side it takes flips as the belief crosses 50/50. Any policy that is continuous in the belief, including smooth networks and case-based policies, instead passes through zero somewhere between the two regimes' actions, and at that belief it reveals nothing. A flat policy stays there; a steep one leaves only by chance. SIW chooses its blend weight by an argmax, so it can jump where the Bayes policy jumps.}
+\numcheck{\PJUMP\ In AO-E, averaging's cost equals the no-control cost on every episode (P2).}
+
+\begin{proposition}[Case-based policies over the augmented state]\label{p:augmented}
+Let a case-based policy act with $\pi(x,p)=\sum_kw_k(x,p)\,a_k\big/\sum_kw_k(x,p)$, where case $k$ has state $(x_k,p_k)$, action $a_k$ and Gaussian similarity $w_k=\exp\{-(x-x_k)^2/(2h_x^2)-(p-p_k)^2/(2h_p^2)\}$.
+\begin{enumerate}[label=(\alph*)]
+\item If every case has a confident belief, $p_k\in\{0,1\}$, then
+\[
+\pi(x,p)=\lambda(x,p)\,\bar\pi_0(x)+\big(1-\lambda(x,p)\big)\,\bar\pi_1(x),\qquad \lambda(x,p)=\frac{1}{1+r(x)\,e^{-(2p-1)/(2h_p^2)}},
+\]
+where $\bar\pi_0$ and $\bar\pi_1$ are the similarity-weighted average actions of the cases at $p_k=1$ and at $p_k=0$, and $r(x)>0$ is the ratio of their total state similarities. The blend weight is a logistic function of the belief with a fixed shape: it does not depend on the regimes' stakes or on what an action would reveal. As $h_p\to\infty$ it stops depending on the belief; as $h_p\to0$ it becomes a step at $p=\tfrac12+h_p^2\log r(x)$, that is, MAP.
+\item In a mirror world with mirror-symmetric cases (each case $(x_k,1,a_k)$ paired with a case $(x_k,0,-a_k)$), the policy is mirror-equivariant. From a 50/50 start it never acts, and its cost equals the no-control cost on every path (P2(b)).
+\item Per-regime libraries combined by SIW use the same confident cases, but choose the blend weight by maximizing stakes plus information; above P6's threshold they leave a 50/50 belief at once.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Split both sums over the two groups. The similarities factor into a state part and a belief part, $e^{-(p-1)^2/(2h_p^2)}$ for $p_k=1$ and $e^{-p^2/(2h_p^2)}$ for $p_k=0$, whose ratio is $e^{(2p-1)/(2h_p^2)}$. With $s_1(x)$ and $s_0(x)$ the state-similarity masses of the groups at $p_k=1$ and $p_k=0$, $\lambda=s_1e^{(2p-1)/(2h_p^2)}\big/\big(s_1e^{(2p-1)/(2h_p^2)}+s_0\big)$; set $r=s_0/s_1$. The two limits follow.
+(b) Mirror-symmetric cases give $r\equiv1$ and $\bar\pi_1=-\bar\pi_0$, so $\pi(x,1-p)=-\pi(x,p)$; apply P2(b).
+(c) P6.
+\end{proof}
+\inwords{Give a prototype policy the belief as an extra input and let its cases come from experience, which, with persistent regimes, mostly means confident beliefs. Between the two regimes the policy then slides from one regime's cases to the other's along a fixed logistic curve whose steepness is set by a similarity width, not by the decision problem. A wide width behaves like averaging, which is trapped; a narrow one behaves like MAP, which ignores stakes. Per-regime libraries keep the same cases but leave the in-between beliefs to a decision rule derived from the costs and from what actions reveal.}
+\numcheck{\PAUGSTATE\ With learned libraries, the ProtoSAC-style single library (cases over state and belief) is 12.8 and 25.1 points behind SIW in AO-E and AO-U (B2).}
+
+\begin{proposition}[Regret stakes: SIW's stakes term for general costs]\label{p:regret}
+Let each regime's action value $Q_i(a)$ be convex in a scalar action, with minimizer $\mu_i$, and let $R(a)=\sum_ib_i\,[Q_i(a)-Q_i(\mu_i)]$, the belief-weighted regret.
+\begin{enumerate}[label=(\alph*)]
+\item $R$ has a minimizer between $\min_i\mu_i$ and $\max_i\mu_i$, so it is an exact blend of the libraries.
+\item If every $Q_i$ is quadratic with curvature $k_i$, the minimizer is the stakes rule of P1(a). SIW's curvature form is therefore the regret form for quadratic costs, as in every LQ world above.
+\item For other costs the curvature rule can move away from the regret minimizer. In the newsvendor problem, $Q_i(T)=\E[h(T-D)^++p(D-T)^+]$ with $D\sim\mathcal N(m_i,s_i^2)$, the regret minimizer solves $\sum_ib_iF_i(T)=p/(p+h)$, a quantile of the demand mixture, while the curvature stakes $k_i=(p+h)\phi(z^\ast)/s_i$, with $z^\ast=\Phi^{-1}(p/(p+h))$, favour the low-variance regime. With $b=(\tfrac12,\tfrac12)$, $m=(5,10)$, $s=(1.5,3)$ and $p/h=9$, the regret minimizer orders up to $12.5$, averaging $10.4$ and curvature stakes $9.2$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Each $Q_i$ is nonincreasing below $\mu_i$ and nondecreasing above it, so $R$ is nonincreasing below $\min_i\mu_i$ and nondecreasing above $\max_i\mu_i$; a continuous function attains its minimum on that interval. (b) P1(a), since $Q_i(a)-Q_i(\mu_i)=k_i(a-\mu_i)^2$. (c) $Q_i'(T)=(p+h)F_i(T)-p$ and $Q_i''(T)=(p+h)f_i(T)$; setting $\sum_ib_iQ_i'(T)=0$ gives the quantile condition, and the numbers follow from the closed forms.
+\end{proof}
+\inwords{In general, SIW's stakes term means ``minimize the expected regret over the regimes''. When each regime's cost is a parabola, this is exactly the curvature-weighted blend used in the LQ worlds. When costs are lopsided, as in inventory where a shortage costs nine times more than leftover stock, the curvature at each regime's best action is a poor summary of the cost, and the regret form is the one to use.}
+\numcheck{In D1 (inventory, exact libraries and belief), the regret form is within 0.06\% of the Bayes DP in all three worlds; the curvature form costs 6.8\% more than Bayes, and 4.6\% more than averaging, when shortages cost nine times holding.}
+
+\begin{remark}[How often is the belief uncertain?]
+Under a fixed policy, suppose the log-odds of the belief drifts toward the true regime at $m$ nats per step while $p\in(\delta,1-\delta)$, and the regime switches with probability $\epsilon$ per step. Wald's identity gives about $2\log\frac{1-\delta}{\delta}/m$ steps in that band after each switch, so a share of about $2\epsilon\log\frac{1-\delta}{\delta}/m$ of all steps. Noise also pushes confident beliefs into the band, so this estimate is low.
+\end{remark}
+\numcheck{\POCCUPANCY\ The formula ranks the eight worlds correctly but falls short by a factor of 1.1--4.2, because of noise excursions. Uncertain beliefs are a minority of the data where acting identifies the regime quickly (about 14\% of steps in AO-E and AO-U), and the majority where identification is slow (AS-E and AS-U).}
+
+\subsection{What this means for the method}
+For a black-box policy, the belief is enough (P7(a)). In practice a network given the belief matched SIW within 5 points in every world (B2); the price is interpretability. For an interpretable, case-based policy, the belief is not enough. Its output is a continuous blend of the two regimes' cases along a fixed curve (P8(a), P9), which ranges from averaging, trapped in mirror worlds (P2), to MAP, which ignores stakes (P1(b)). Per-regime libraries place the cases where the data are, at confident beliefs, and leave the beliefs in between to a decision rule derived from the costs (stakes, P1 and P10) and from what actions reveal (information, with a threshold, P6). That rule can jump where the Bayes policy jumps (P8(b)); no fixed blend can.
+
 \section{Checks against the numbers}\label{sec:checks}
 \CHECKSTABLE
 
@@ -202,6 +278,8 @@ At $b=(\tfrac12,\tfrac12)$, $a(c)=(2c-1)\mu$ ranges over $[-|\mu|,|\mu|]$ and SI
 \item \textbf{SIW's near-optimality.} The propositions explain why simple rules fail and when SIW escapes the trap. They do not bound SIW's gap to the Bayes agent; that is measured (A2, B1), not proved.
 \item \textbf{More than two regimes.} P1, P4 and the formula in P5(a) (with $p(1-p)(g_0-g_1)^2$ replaced by $\Var_b(g)$) extend directly. Lemma~1, P2, P3 and P6 are stated for two regimes.
 \item \textbf{Learned libraries and estimated beliefs.} All statements assume ideal libraries and the exact tracker. Their role in the paper is to explain the diagnosis; the learning experiments (B1, C1) test whether the conclusions survive approximation.
+\item \textbf{P8(b)'s assumption.} Uniqueness of the Bayes action away from a 50/50 belief is checked on the refined grid, not proved.
+\item \textbf{Sample efficiency.} That per-regime libraries need fewer samples than a network on (state, belief), because the in-between beliefs come from the decision rule rather than from data, is a hypothesis for the learning experiments, not a theorem.
 \item \textbf{P5(c) beyond linearization.} A full nonlinear proof, and a quantitative escape probability when $\Lambda$ is close to zero (E1-S), are optional.
 \end{itemize}
 \end{document}
