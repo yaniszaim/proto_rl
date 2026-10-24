@@ -1,0 +1,42 @@
+# E2 confirmation copy of c1_protocol.yaml, written 2026-10-24 before any E2 run. Only seeds and tapes change; every
+# setting stays frozen (tuned choices are read from the development results). Do not edit after the run.
+recipe:
+  refresh_steps:
+  - 40000
+  - 80000
+  - 120000
+  nu: 12.0
+  stakes: Riccati action curvature of the fitted world
+data:
+  fit_episodes: 100
+  fit_seed: 107
+  val_episodes: 50
+  val_seed: 108
+  em_starts: 5
+  em_seed: 100
+trackers:
+- supervised
+- unsupervised
+worlds:
+- AO-E
+- AO-U
+graded_worlds:
+- AO-E
+- AO-U
+seeds:
+- 100
+- 101
+- 102
+- 103
+- 104
+evaluation: shared tape (seed 10001, N = 4000), true dynamics, the agent's belief from the fitted world; REC against
+  the true-model Bayes agent (I2); SIW and averaging with the exact tracker from B1b
+predictions:
+- supervised tracker keeps >= 90% of SIW's improvement over averaging in AO-E and AO-U
+- unsupervised tracker keeps >= 80% of SIW's improvement over averaging in AO-E and AO-U
+- EM recovers the model in >= 4 of 5 starts in every key world (|g_z - g_z,true| <= 0.05 and |sigma - sigma_true|
+  <= 0.02)
+sensitivity:
+  fit_episodes: 20
+  worlds: []
+  seeds: []

@@ -35,7 +35,7 @@ import yaml
 from protorl.envs import SwitchingLQ, load_cells
 from protorl.eval import make_tape, rollout
 from protorl.references import solve_belief_dp
-from protorl.utils import run_manifest, save_json
+from protorl.utils import eval_seed, results_root, run_manifest, save_json
 from c2_calibration import behavior_data
 from run_b1_learned_libraries import kappa_crit
 
@@ -105,9 +105,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--smoke", action="store_true", help="one seed, tiny tapes and data, separate output folder")
+    ap.add_argument("--protocol", default=str(ROOT / "configs" / "c2_protocol.yaml"))
     args = ap.parse_args()
-    proto = yaml.safe_load((ROOT / "configs" / "c2_protocol.yaml").read_text())
-    out = ROOT / "results" / ("c2_smoke" if args.smoke else "c2")
+    proto = yaml.safe_load(Path(args.protocol).read_text())
+    out = results_root() / ("c2_smoke" if args.smoke else "c2")
     if args.smoke:
         proto["data_seeds"] = proto["data_seeds"][:1]
         proto["data"].update(fit_episodes=10, val_episodes=5, em_starts=2)
@@ -117,9 +118,10 @@ def main() -> None:
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         bayes = {}
         for name, (env, _) in W.items():                          # AO-E's Bayes costs exist from I2 (same tape)
-            p = ROOT / "results" / "i2" / "episodes" / "main" / f"{proto['base_world']}__bayes.npy"
+            p = results_root() / "i2" / "episodes" / "main" / f"{proto['base_world']}__bayes.npy"
+            same_tape = ev["test_seed"] == eval_seed() and ev["test_n"] == 4000          # I2's tape
             if env == load_cells(ROOT / "configs" / "i1_cells_frozen.yaml")[proto["base_world"]].replace(name=env.name) \
-                    and p.exists() and not args.smoke:
+                    and same_tape and p.exists() and not args.smoke:
                 bayes[name] = str(p)
         futs = [pool.submit(task_bayes, n, W[n][0].to_dict(), ev, str(out)) for n in W if n not in bayes]
         jobs = [pool.submit(task, n, env.to_dict(), sc, s, proto, str(out)) for n, (env, sc) in W.items()

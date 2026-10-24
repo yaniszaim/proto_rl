@@ -44,9 +44,9 @@ from protorl.actors import BeliefSpaceLibrary, FrozenLibraryPolicy
 from protorl.envs import SwitchingLQ, load_cells
 from protorl.eval import make_tape, rollout
 from protorl.references import solve_belief_dp, solve_regime_known
-from protorl.utils import run_manifest, save_json
+from protorl.utils import confirmation, development_results, eval_seed, results_root, run_manifest, save_json
 
-EVAL_SEED = 10_001
+EVAL_SEED = eval_seed()                 # 10001; a fresh tape in E2 confirmation runs
 FULL = dict(n=4000, fine=dict(nx=301, n_belief=81, na=61, ne=16), base=dict(nx=201, n_belief=51, na=41, ne=12))
 QUICK = dict(n=300, fine=dict(nx=61, n_belief=21, na=21, ne=8), base=dict(nx=61, n_belief=21, na=21, ne=8))
 BENCH = ["AO-E", "AO-U", "XO-E", "XO-U", "XS-E", "XS-U", "AS-E", "AS-U"]
@@ -233,7 +233,7 @@ def main() -> None:
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--plot-only", action="store_true")
     ap.add_argument("--analyze-only", action="store_true", help="re-grade saved episodes without re-running")
-    ap.add_argument("--out", default=str(ROOT / "results" / "i2"))
+    ap.add_argument("--out", default=str(results_root() / "i2"))
     args = ap.parse_args()
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -259,7 +259,7 @@ def main() -> None:
         # ---------------- phase 1 ----------------
         futs = [pool.submit(task_bayes, w, envd[w], cfg["fine"], n, out_dir) for w in BENCH + DEV]
         siw_dev = []
-        for w in DEV:
+        for w in ([] if confirmation() else DEV):            # E2: the weight chosen in development is frozen
             for lam in pred["lambda_grid"]:
                 siw_dev.append(pool.submit(task_rules, w, envd[w], [(f"siw_lam{lam}", "siw", {"lam": lam})], n, out_dir))
             for kap in pred["kappa_grid"]:
@@ -272,20 +272,26 @@ def main() -> None:
 
         # ---------------- lambda selection (development worlds only) ----------------
         rec1 = rec_table(out_dir, "main", pd.DataFrame(records))
-        dev = rec1[rec1.world.isin(DEV) & rec1.rule.str.startswith("siw_")]
-        sel = dev.pivot_table(index="rule", columns="world", values="rec")
-        sel["worst"] = sel.max(axis=1)
-        sel = sel.reset_index()
-        sel["form"] = np.where(sel.rule.str.startswith("siw_lam"), "lambda", "kappa")
-        sel["value"] = sel.rule.str.replace("siw_lam", "").str.replace("siw_kap", "").astype(float)
-        best_l = sel[sel.form == "lambda"].sort_values(["worst", "value"]).iloc[0]
-        best_k = sel[sel.form == "kappa"].sort_values(["worst", "value"]).iloc[0]
-        primary = "lambda" if best_l.worst <= best_k.worst else "kappa"
-        choice = {"lambda": float(best_l.value), "lambda_worst_dev_rec": float(best_l.worst),
-                  "kappa": float(best_k.value), "kappa_worst_dev_rec": float(best_k.worst), "primary": primary}
-        sel.to_csv(out_dir / "lambda_selection.csv", index=False)
-        save_json(choice, out_dir / "lambda_choice.json")
-        log(f"frozen on development worlds: {choice}")
+        if confirmation():
+            choice = json.loads((development_results() / "i2" / "lambda_choice.json").read_text())
+            primary = choice["primary"]
+            save_json(choice, out_dir / "lambda_choice.json")
+            log(f"frozen in development: {choice}")
+        else:
+            dev = rec1[rec1.world.isin(DEV) & rec1.rule.str.startswith("siw_")]
+            sel = dev.pivot_table(index="rule", columns="world", values="rec")
+            sel["worst"] = sel.max(axis=1)
+            sel = sel.reset_index()
+            sel["form"] = np.where(sel.rule.str.startswith("siw_lam"), "lambda", "kappa")
+            sel["value"] = sel.rule.str.replace("siw_lam", "").str.replace("siw_kap", "").astype(float)
+            best_l = sel[sel.form == "lambda"].sort_values(["worst", "value"]).iloc[0]
+            best_k = sel[sel.form == "kappa"].sort_values(["worst", "value"]).iloc[0]
+            primary = "lambda" if best_l.worst <= best_k.worst else "kappa"
+            choice = {"lambda": float(best_l.value), "lambda_worst_dev_rec": float(best_l.worst),
+                      "kappa": float(best_k.value), "kappa_worst_dev_rec": float(best_k.worst), "primary": primary}
+            sel.to_csv(out_dir / "lambda_selection.csv", index=False)
+            save_json(choice, out_dir / "lambda_choice.json")
+            log(f"frozen on development worlds: {choice}")
 
         # ---------------- phase 2: SIW on benchmark worlds ----------------
         siw_rules = [("siw_lambda", "siw", {"lam": choice["lambda"]}), ("siw_kappa", "siw", {"kappa": choice["kappa"]})]

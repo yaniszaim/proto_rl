@@ -210,4 +210,4 @@ def train_td3_belief(env, make_actor, cfg: TD3Config, seed: int, rule: str, *, s
             hist.append({"steps": steps, "eval": val, "secs": time.time() - t0})
             log(f"    step {steps:7d}  eval {val:.4f}  ({time.time() - t0:.0f}s)")
     return agent, {"history": hist, "config": asdict(cfg), "updates": n_updates, "secs": time.time() - t0,
-                   "rule": rule, "stakes": stakes, "lam": lam, "kappa": kappa, "history": history}
+                   "rule": rule, "stakes": stakes, "lam": lam, "kappa": kappa, "history_window": history}

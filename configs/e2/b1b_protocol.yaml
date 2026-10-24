@@ -1,0 +1,90 @@
+# E2 confirmation copy of b1b_protocol.yaml, written 2026-10-24 before any E2 run. Only seeds and tapes change; every
+# setting stays frozen (tuned choices are read from the development results). Do not edit after the run.
+frozen_nu: 12.0
+caveat: A4b failed only in XS-U (5.7% vs 5%); the siw_controls prediction there may fail for learning reasons
+title: 'B1b: SIW with learned libraries, regime hidden, corrected recipe (case refresh)'
+nu_selection:
+  nu_grid:
+  - 1.5
+  - 2
+  - 3
+  - 4
+  - 6
+  - 8
+  - 12
+  worlds:
+  - dev_E1-S
+  - dev_E1-A
+  - dev_E1-M
+  sigma_multipliers:
+  - 0.5
+  - 1.0
+  - 2.0
+  libraries: ideal
+  criterion: smallest worst-case REC over the 9 world variants; ties within 0.1 points -> smaller nu
+  bayes_reference: refined grid for multiplier 1 (from I2), base grid otherwise
+recipe:
+  td3: TD3Config defaults
+  cases_per_regime: 8
+  temperature: 0.25
+  cases: k-means medoids of warm-up states, pooled by the tracker's most likely regime, re-drawn from the last 20k
+    visited states at 40k, 80k and 120k steps (recipe R1, chosen on development worlds)
+  refresh_steps:
+  - 40000
+  - 80000
+  - 120000
+  stakes: exact model curvature D_i
+key_worlds:
+- AO-E
+- AO-U
+- XO-E
+- XO-U
+control_worlds:
+- AS-E
+- AS-U
+- XS-E
+- XS-U
+robustness:
+  worlds:
+  - AO-E-noise2
+  rules:
+  - siw
+rules:
+- siw
+- avg
+- map
+seeds:
+  key:
+  - 100
+  - 101
+  - 102
+  - 103
+  - 104
+  control:
+  - 100
+  - 101
+  - 102
+  robustness:
+  - 100
+  - 101
+  - 102
+  - 103
+  - 104
+ablation: none
+evaluation:
+  tape: seed 10001, N = 4000 (shared with I1/I2; paired against the I2 Bayes runs)
+  rec: per seed, (J - J_Bayes) / J_Bayes; reported as the mean over seeds with a t-interval (95%)
+  fidelity: each learned library used alone with the regime known, REC vs the regime-known oracle
+predictions:
+- id: siw_near_bayes
+  text: SIW within 10% of Bayes in every key world, upper end of the 95% interval <= 15%
+- id: avg_fails_opposite
+  text: averaging-trained libraries above 30% in AO-E and AO-U
+- id: map_loses_unequal
+  text: MAP's mean REC exceeds SIW's by at least 3 points in at least 3 of the 4 unequal-stakes worlds (AO-U, XO-U,
+    XS-U, AS-U)
+- id: siw_robust_noise
+  text: SIW within 10% of Bayes in AO-E with doubled noise
+- id: siw_controls
+  text: SIW within 5% of Bayes in every control world
+success: the first three predictions hold (the B1 success criterion of the plan)

@@ -41,7 +41,7 @@ import numpy as np
 import pandas as pd
 
 from protorl.finance.correlation_world import RegimeCorrConfig, RegimeCorrWorld
-from protorl.utils import run_manifest, save_json
+from protorl.utils import results_root, run_manifest, save_json
 
 AGENTS = ["regime_stakes", "regime_avg", "regime_map", "regime_oracle", "proto_single", "proto_belief",
           "dh_none", "dh_belief", "dh_regime"]
@@ -66,7 +66,8 @@ def analytic_states(world) -> tuple[np.ndarray, np.ndarray]:
     return st, b.reshape(-1)
 
 
-def task(agent_name: str, seed: int, cfg_dict: dict, sizes: dict, epochs: int, out: str, K: int = 16) -> dict:
+def task(agent_name: str, seed: int, cfg_dict: dict, sizes: dict, epochs: int, out: str, K: int = 16,
+         world_seeds: dict | None = None) -> dict:
     import torch
 
     from protorl.actors import extract_medoids
@@ -77,7 +78,8 @@ def task(agent_name: str, seed: int, cfg_dict: dict, sizes: dict, epochs: int, o
     torch.manual_seed(seed)
     agents_m, gym_m, obj_m, trainer_m, base_m = deephedging_modules()
     base = RegimeCorrConfig(**cfg_dict)
-    worlds = {k: RegimeCorrWorld(replace(base, n_samples=sizes[k], seed=WORLD_SEEDS[k])) for k in WORLD_SEEDS}
+    ws = world_seeds or WORLD_SEEDS
+    worlds = {k: RegimeCorrWorld(replace(base, n_samples=sizes[k], seed=ws[k])) for k in ws}
     data = {k: base_m.torchCast(w.torch_data) for k, w in worlds.items()}
 
     states, bel = analytic_states(worlds["train"])                         # (position, E, H, time_left)
@@ -149,12 +151,19 @@ def paired_cvar_diff(out: Path, a: str, b: str, seeds, n_boot: int = 2000, seed:
 ORACLE_CVAR50 = -0.03980          # analytic oracle cross-hedge on the same test paths (configs/d2_corr_protocol.yaml)
 
 
-def grade(out: Path, summ: pd.DataFrame, seeds) -> pd.DataFrame:
+def oracle_cvar50(cfg: RegimeCorrConfig, n: int, seed: int) -> float:
+    """The analytic oracle cross-hedge (each regime's own hedge, true regime) on a set of test paths."""
+    w = RegimeCorrWorld(replace(cfg, n_samples=n, seed=seed))
+    h = w.regime_hedge()
+    return cvar(w.offset(np.where(w.details["regime"] == 0, h[..., 0], h[..., 1])), 0.5)
+
+
+def grade(out: Path, summ: pd.DataFrame, seeds, oracle: float = ORACLE_CVAR50) -> pd.DataFrame:
     rows = []
     for a in ("regime_oracle", "dh_regime"):                      # gate: the learning check
         v = summ.loc[a, "cvar50"]
-        rows.append({"id": f"gate_{a}", "pass": bool(v >= ORACLE_CVAR50 - 0.05 * abs(ORACLE_CVAR50)),
-                     "detail": f"CVaR50 {v:+.4f} vs analytic oracle {ORACLE_CVAR50:+.4f} (allowed: within 5%)"})
+        rows.append({"id": f"gate_{a}", "pass": bool(v >= oracle - 0.05 * abs(oracle)),
+                     "detail": f"CVaR50 {v:+.4f} vs analytic oracle {oracle:+.4f} (allowed: within 5%)"})
     for other in ("proto_single", "regime_avg"):
         e, lo, hi = paired_cvar_diff(out, "regime_stakes", other, seeds)
         rows.append({"id": f"stakes_beats_{other}", "pass": lo > 0,
@@ -176,7 +185,9 @@ def main() -> None:
     ap.add_argument("--K", type=int, default=16, help="cases per regime library (single libraries get 2K)")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--smoke", action="store_true")
-    ap.add_argument("--out", default=str(ROOT / "results" / "d2_corr"))
+    ap.add_argument("--out", default=str(results_root() / "d2_corr"))
+    ap.add_argument("--world-seeds", type=int, nargs=3, default=list(WORLD_SEEDS.values()),
+                    help="train, validation and test path seeds (E2 confirmation runs use new ones)")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -189,7 +200,8 @@ def main() -> None:
     rows = []
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         order = sorted(args.agents, key=lambda a: not a.startswith("regime_"))       # slowest first
-        futs = [pool.submit(task, a, s, asdict(cfg), sizes, epochs, str(out), args.K) for a in order for s in seeds]
+        ws = dict(zip(("train", "val", "test"), args.world_seeds))
+        futs = [pool.submit(task, a, s, asdict(cfg), sizes, epochs, str(out), args.K, ws) for a in order for s in seeds]
         for f in futs:
             r = f.result()
             rows.append(r)
@@ -212,7 +224,9 @@ def main() -> None:
         lines.append(f"| {a} | {r['mean']:+.4f} | {r['cvar50']:+.4f} | {r['cvar05']:+.4f} | {r['cvar05_calm_start']:+.4f} | "
                      f"{r['cvar05_volatile_start']:+.4f} | {int(r['n_params'])} |")
     if not args.smoke and set(AGENTS) <= set(args.agents):
-        checks = grade(out, summ, seeds)
+        ws = dict(zip(("train", "val", "test"), args.world_seeds))
+        oracle = ORACLE_CVAR50 if ws == WORLD_SEEDS else oracle_cvar50(cfg, sizes["test"], ws["test"])
+        checks = grade(out, summ, seeds, oracle)
         checks.to_csv(out / "predictions_check.csv", index=False)
         main3 = checks[checks.id.isin(["stakes_beats_proto_single", "stakes_beats_regime_avg", "close_to_dh_belief"])]
         gate = bool(checks[checks.id.str.startswith("gate_")]["pass"].all())

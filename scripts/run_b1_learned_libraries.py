@@ -40,11 +40,11 @@ from protorl.actors import FrozenLibraryPolicy
 from protorl.envs import SwitchingLQ, load_cells
 from protorl.eval import make_tape, rollout
 from protorl.references import solve_belief_dp, solve_regime_known
-from protorl.utils import run_manifest, save_json
+from protorl.utils import eval_seed, results_root, run_manifest, save_json
 
-EVAL_SEED, N_EVAL = 10_001, 4000
+EVAL_SEED, N_EVAL = eval_seed(), 4000           # 10001; a fresh tape in E2 confirmation runs
 BASE = dict(nx=201, n_belief=51, na=41, ne=12)
-I2_EP = ROOT / "results" / "i2" / "episodes"
+I2_EP = results_root() / "i2" / "episodes"
 
 
 def kappa_crit(env) -> float:
@@ -183,7 +183,7 @@ def main() -> None:
     ap.add_argument("--protocol", default=str(ROOT / "configs" / "b1_protocol.yaml"))
     args = ap.parse_args()
     proto_path = Path(args.protocol)
-    out = Path(args.out) if args.out else ROOT / "results" / proto_path.stem.replace("_protocol", "")
+    out = Path(args.out) if args.out else results_root() / proto_path.stem.replace("_protocol", "")
     (out / "episodes" / "nu").mkdir(parents=True, exist_ok=True)
     proto = yaml.safe_load(proto_path.read_text())
     cells = load_cells(ROOT / "configs" / "i1_cells_frozen.yaml")

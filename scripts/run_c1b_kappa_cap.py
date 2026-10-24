@@ -21,6 +21,7 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB
     os.environ.setdefault(_v, "1")
 
 import argparse
+import json
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -39,11 +40,11 @@ from protorl.envs import SwitchingLQ, load_cells
 from protorl.eval import make_tape, rollout
 from protorl.filters.switching_regression import SwitchingRegression
 from protorl.references import solve_belief_dp
-from protorl.utils import run_manifest, save_json
+from protorl.utils import confirmation, development_results, eval_seed, results_root, run_manifest, save_json
 from run_b1_learned_libraries import kappa_crit, reference_paths
 from run_c1_learned_tracker import collect
 
-EVAL_SEED, N_EVAL = 10_001, 4000
+EVAL_SEED, N_EVAL = eval_seed(), 4000           # 10001; a fresh tape in E2 confirmation runs
 BASE = dict(nx=201, n_belief=51, na=41, ne=12)
 
 
@@ -69,12 +70,14 @@ def task_ideal(name, env_dict, model_dict, nu, cap):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=8)
-    ap.add_argument("--out", default=str(ROOT / "results" / "c1b"))
+    ap.add_argument("--out", default=str(results_root() / "c1b"))
+    ap.add_argument("--protocol", default=str(ROOT / "configs" / "c1b_protocol.yaml"))
+    ap.add_argument("--smoke", action="store_true", help="tiny learning runs, one world and seed, to check the pipeline")
     args = ap.parse_args()
     out = Path(args.out)
     (out / "episodes" / "dev").mkdir(parents=True, exist_ok=True)
-    proto = yaml.safe_load((ROOT / "configs" / "c1b_protocol.yaml").read_text())
-    c1 = yaml.safe_load((ROOT / "configs" / "c1_protocol.yaml").read_text())
+    proto = yaml.safe_load(Path(args.protocol).read_text())
+    c1 = yaml.safe_load((ROOT / proto.get("c1_protocol", "configs/c1_protocol.yaml")).read_text())
     cells = {**load_cells(ROOT / "configs" / "i1_cells_frozen.yaml"), **load_cells(ROOT / "configs" / "dev_cells_passive.yaml")}
     nu, data = float(c1["recipe"]["nu"]), c1["data"]
     caps = [float(c) for c in proto["caps"]]
@@ -93,54 +96,63 @@ def main() -> None:
 
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         # ---------------- step 0: the cap, on development worlds with ideal libraries ----------------
-        dev = proto["selection_worlds"]
-        bayes = {}
-        for w in dev:
-            p = ROOT / "results" / "i2" / "episodes" / "main" / f"{w}__bayes.npy"
-            p2 = ROOT / "results" / "b2" / "episodes" / "dev" / f"{w}__bayes.npy"
-            bayes[w] = str(p) if p.exists() else (str(p2) if p2.exists() else None)
-        futs = {w: pool.submit(task_dev_bayes, w, cells[w].to_dict(), str(out / "episodes" / "dev")) for w in dev if bayes[w] is None}
-        bayes.update({w: f.result() for w, f in futs.items()})
-        models = {w: fitted(w, "supervised") for w in dev}
-        sims = [pool.submit(task_ideal, w, cells[w].to_dict(), models[w].to_dict(), nu, cap) for w in dev for cap in caps]
-        rows = []
-        for f in sims:
-            w, cap, kappa, c = f.result()
-            b = np.load(bayes[w])
-            rows.append({"world": w, "cap": cap, "kappa": kappa, "rec": (c - b).mean() / b.mean()})
-        sel = pd.DataFrame(rows)
-        sel.to_csv(out / "cap_selection.csv", index=False)
-        worst = sel.groupby("cap").rec.max()
-        best = worst.min()
-        cap_star = float(max(c for c, v in worst.items() if v <= best + 0.001))     # ties -> the largest cap
-        save_json({"kappa_max": cap_star, "worst_dev_rec": float(worst[cap_star]),
-                   "by_cap": {f"{c:g}": float(v) for c, v in worst.items()}}, out / "cap_choice.json")
-        print(f"[{time.time() - t0:6.0f}s] step 0: kappa_max = {cap_star:g} (worst development REC {worst[cap_star]:+.2%})", flush=True)
+        if confirmation():                                   # E2: the cap chosen in development is frozen
+            cap_star = float(json.loads((development_results() / "c1b" / "cap_choice.json").read_text())["kappa_max"])
+            worst = pd.Series({cap_star: float("nan")})
+            save_json({"kappa_max": cap_star, "frozen": True}, out / "cap_choice.json")
+        else:
+            dev = proto["selection_worlds"]
+            bayes = {}
+            for w in dev:
+                p = ROOT / "results" / "i2" / "episodes" / "main" / f"{w}__bayes.npy"
+                p2 = ROOT / "results" / "b2" / "episodes" / "dev" / f"{w}__bayes.npy"
+                bayes[w] = str(p) if p.exists() else (str(p2) if p2.exists() else None)
+            futs = {w: pool.submit(task_dev_bayes, w, cells[w].to_dict(), str(out / "episodes" / "dev")) for w in dev if bayes[w] is None}
+            bayes.update({w: f.result() for w, f in futs.items()})
+            models = {w: fitted(w, "supervised") for w in dev}
+            sims = [pool.submit(task_ideal, w, cells[w].to_dict(), models[w].to_dict(), nu, cap) for w in dev for cap in caps]
+            rows = []
+            for f in sims:
+                w, cap, kappa, c = f.result()
+                b = np.load(bayes[w])
+                rows.append({"world": w, "cap": cap, "kappa": kappa, "rec": (c - b).mean() / b.mean()})
+            sel = pd.DataFrame(rows)
+            sel.to_csv(out / "cap_selection.csv", index=False)
+            worst = sel.groupby("cap").rec.max()
+            best = worst.min()
+            cap_star = float(max(c for c, v in worst.items() if v <= best + 0.001))     # ties -> the largest cap
+            save_json({"kappa_max": cap_star, "worst_dev_rec": float(worst[cap_star]),
+                       "by_cap": {f"{c:g}": float(v) for c, v in worst.items()}}, out / "cap_choice.json")
+            print(f"[{time.time() - t0:6.0f}s] step 0: kappa_max = {cap_star:g} (worst development REC {worst[cap_star]:+.2%})", flush=True)
 
         # ---------------- step 1: rerun C1 in the passive key worlds with the capped weight ----------------
         from run_c1_learned_tracker import task_learn as c1_task
         from protorl.agents import TD3Config
         cfg = replace(TD3Config(), refresh_steps=tuple(c1["recipe"]["refresh_steps"]))
+        rerun, seeds = proto["rerun_worlds"], c1["seeds"]
+        if args.smoke:
+            cfg = replace(cfg, total_steps=12_000, warmup=4_000, eval_every=4_000, refresh_steps=(8_000,))
+            rerun, seeds = rerun[:1], seeds[:1]
         jobs = []
-        for w in proto["rerun_worlds"]:
+        for w in rerun:
             for tr in ("supervised", "unsupervised"):
                 m = fitted(w, tr)
                 k = min(nu * kappa_crit(m), cap_star)
-                for s in c1["seeds"]:
+                for s in seeds:
                     jobs.append(pool.submit(c1_task, w, cells[w].to_dict(), m.to_dict(), tr, s, k / kappa_crit(m), asdict(cfg),
                                             str(reference_paths(w)[0]), str(out), "rerun"))
         runs = pd.DataFrame([f.result() for f in jobs])
     runs.to_csv(out / "runs.csv", index=False)
-    b1b = pd.read_csv(ROOT / "results" / "b1b" / "summary.csv")
+    b1b = pd.read_csv(results_root() / "b1b" / "summary.csv")
     b1b = b1b[b1b.stakes == "exact"].set_index(["world", "rule"]).rec_mean
-    c1r = pd.read_csv(ROOT / "results" / "c1" / "summary.csv")
+    c1r = pd.read_csv(results_root() / "c1" / "summary.csv")
     c1r = c1r[c1r.budget == "main"].set_index(["world", "tracker"]).rec_mean
     s = runs.groupby(["world", "tracker"]).rec.mean()
     checks = []
     for (w, tr), v in s.items():
         gap = v - b1b[(w, "siw")]
         checks.append({"id": f"{w}_{tr}_within_3_of_exact", "pass": bool(gap <= 0.03),
-                       "detail": f"SIW with fitted model {v:+.1%} vs exact tracker {b1b[(w, 'siw')]:+.1%} (C1 uncapped {c1r[(w, tr)]:+.1%})"})
+                       "detail": f"SIW with fitted model {v:+.1%} vs exact tracker {b1b[(w, 'siw')]:+.1%} (C1 uncapped {c1r.get((w, tr), np.nan):+.1%})"})
     checks = pd.DataFrame(checks)
     checks.to_csv(out / "predictions_check.csv", index=False)
     save_json(run_manifest(experiment="C1b", kappa_max=cap_star, caps=caps, wall_seconds=time.time() - t0), out / "manifest.json")

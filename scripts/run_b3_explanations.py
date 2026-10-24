@@ -36,10 +36,10 @@ import yaml
 
 from protorl.envs import SwitchingLQ, load_cells
 from protorl.eval import make_tape, rollout
-from protorl.utils import run_manifest, save_json
+from protorl.utils import eval_seed, results_root, run_manifest, save_json
 from run_b1_learned_libraries import kappa_crit, reference_paths
 
-EVAL_SEED, N_EVAL = 10_001, 4000
+EVAL_SEED, N_EVAL = eval_seed(), 4000           # 10001; a fresh tape in E2 confirmation runs
 
 
 def task(key: str, env_dict: dict, rule: str, seed: int, nu: float, cfg_dict: dict, out: str) -> dict:
@@ -173,11 +173,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--smoke", action="store_true")
-    ap.add_argument("--out", default=str(ROOT / "results" / "b3"))
+    ap.add_argument("--out", default=str(results_root() / "b3"))
+    ap.add_argument("--protocol", default=str(ROOT / "configs" / "b3_protocol.yaml"))
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    proto = yaml.safe_load((ROOT / "configs" / "b3_protocol.yaml").read_text())
+    proto = yaml.safe_load(Path(args.protocol).read_text())
     cells = load_cells(ROOT / "configs" / "i1_cells_frozen.yaml")
     from protorl.agents import TD3Config
     cfg = replace(TD3Config(), refresh_steps=tuple(proto["recipe"]["refresh_steps"]))

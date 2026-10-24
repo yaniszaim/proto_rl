@@ -1,0 +1,76 @@
+# E2 confirmation copy of b2_protocol.yaml, written 2026-10-24 before any E2 run. Only seeds and tapes change; every
+# setting stays frozen (tuned choices are read from the development results). Do not edit after the run.
+recipe:
+  td3: TD3Config defaults
+  refresh_steps:
+  - 40000
+  - 80000
+  - 120000
+baselines:
+- mlp_belief
+- history
+- single_library
+- gate
+neural_baselines:
+- mlp_belief
+- history
+- gate
+reference: SIW, averaging and MAP from B1b (same recipe, tape and seeds; results/b1b/runs.csv)
+tuning:
+  grid:
+  - - 0.0001
+    - 128
+  - - 0.0003
+    - 128
+  - - 0.001
+    - 128
+  - - 0.0003
+    - 64
+  - - 0.0003
+    - 256
+  - - 0.001
+    - 256
+  - - 0.0001
+    - 64
+  default:
+  - 0.0003
+  - 128
+  worlds:
+  - dev_E1-S
+  - dev_E1-A
+  - dev_X-S2
+  seeds:
+  - 5
+  - 6
+  criterion: smallest worst-case development REC (seed mean per world, max over worlds); ties within 0.5 points
+    -> default
+  budget_note: 7 configurations, the number the prototype recipe received (3 temperatures in A4, 4 recipes for the
+    passive fix)
+key_worlds:
+- AO-E
+- AO-U
+- XO-E
+- XO-U
+control_worlds:
+- AS-E
+- AS-U
+- XS-E
+- XS-U
+seeds:
+  key:
+  - 100
+  - 101
+  - 102
+  - 103
+  - 104
+  control:
+  - 100
+  - 101
+  - 102
+evaluation: shared tape (seed 10001, N = 4000), paired against the I2 Bayes runs; seed means with 95% t-intervals
+predictions:
+- id: siw_within_5_of_best_neural
+  text: in every world, SIW's mean REC is at most 5 points above the best of mlp_belief, history and gate
+- id: siw_beats_single_library_AO-U
+  text: the single library is at least 5 points worse than SIW in AO-U
+reported_either_way: single library minus SIW in every world (plan B2)

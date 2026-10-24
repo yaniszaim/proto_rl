@@ -44,13 +44,13 @@ from scipy import stats
 from protorl.envs import SwitchingLQ, load_cells
 from protorl.eval import make_tape, rollout
 from protorl.references import solve_belief_dp
-from protorl.utils import run_manifest, save_json
+from protorl.utils import confirmation, development_results, eval_seed, results_root, run_manifest, save_json
 from run_b1_learned_libraries import reference_paths, world_env
 
-EVAL_SEED, N_EVAL = 10_001, 4000
+EVAL_SEED, N_EVAL = eval_seed(), 4000           # 10001; a fresh tape in E2 confirmation runs
 BASE = dict(nx=201, n_belief=51, na=41, ne=12)
 HISTORY_W = 16
-I2_EP = ROOT / "results" / "i2" / "episodes"
+I2_EP = results_root() / "i2" / "episodes"
 
 
 def build_actor(kind: str, states: np.ndarray, obs: np.ndarray, seed: int, hidden: int, a_max: float):
@@ -125,11 +125,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--smoke", action="store_true")
-    ap.add_argument("--out", default=str(ROOT / "results" / "b2"))
+    ap.add_argument("--out", default=str(results_root() / "b2"))
+    ap.add_argument("--protocol", default=str(ROOT / "configs" / "b2_protocol.yaml"))
     args = ap.parse_args()
     out = Path(args.out)
     (out / "episodes" / "dev").mkdir(parents=True, exist_ok=True)
-    proto = yaml.safe_load((ROOT / "configs" / "b2_protocol.yaml").read_text())
+    proto = yaml.safe_load(Path(args.protocol).read_text())
     cells = {**load_cells(ROOT / "configs" / "i1_cells_frozen.yaml"),
              **load_cells(ROOT / "configs" / "dev_cells_passive.yaml")}
     from protorl.agents import TD3Config
@@ -148,26 +149,31 @@ def main() -> None:
 
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         # ---------------- step 0: tune the two networks on development worlds ----------------
-        bayes = {w: str(I2_EP / "main" / f"{w}__bayes.npy") for w in dev_worlds if (I2_EP / "main" / f"{w}__bayes.npy").exists()}
-        futs = {w: pool.submit(task_dev_bayes, w, cells[w].to_dict(), str(out / "episodes" / "dev"))
-                for w in dev_worlds if w not in bayes}
-        bayes.update({w: f.result() for w, f in futs.items()})
-        jobs = [pool.submit(task_learn, w, cells[w].to_dict(), kind, s, asdict(replace(base_cfg, lr_actor=lr)), h,
-                            bayes[w], str(out), "tuning")
-                for kind in ("mlp_belief", "history") for (lr, h) in grid for w in dev_worlds for s in dev_seeds]
-        tune = pd.DataFrame([f.result() for f in jobs])
-        tune.to_csv(out / "tuning.csv", index=False)
-        choice = {}
-        default = tuple(proto["tuning"]["default"])
-        for kind in ("mlp_belief", "history"):
-            worst = (tune[tune.kind == kind].groupby(["lr_actor", "hidden", "world"]).rec.mean()
-                     .groupby(level=["lr_actor", "hidden"]).max())
-            best = worst.min()
-            pick = default if worst.get(default, np.inf) <= best + 0.005 else worst.idxmin()
-            choice[kind] = {"lr_actor": float(pick[0]), "hidden": int(pick[1]), "worst_dev_rec": float(worst[pick]),
-                            "by_config": {f"lr {k[0]:g}, hidden {k[1]}": float(v) for k, v in worst.items()}}
-        save_json(choice, out / "tuning_choice.json")
-        log(f"step 0 done: {json.dumps({k: (v['lr_actor'], v['hidden']) for k, v in choice.items()})}")
+        if confirmation():                                   # E2: the development tuning is frozen
+            choice = json.loads((development_results() / "b2" / "tuning_choice.json").read_text())
+            save_json(choice, out / "tuning_choice.json")
+            log("step 0 skipped: network settings frozen in development")
+        else:
+            bayes = {w: str(I2_EP / "main" / f"{w}__bayes.npy") for w in dev_worlds if (I2_EP / "main" / f"{w}__bayes.npy").exists()}
+            futs = {w: pool.submit(task_dev_bayes, w, cells[w].to_dict(), str(out / "episodes" / "dev"))
+                    for w in dev_worlds if w not in bayes}
+            bayes.update({w: f.result() for w, f in futs.items()})
+            jobs = [pool.submit(task_learn, w, cells[w].to_dict(), kind, s, asdict(replace(base_cfg, lr_actor=lr)), h,
+                                bayes[w], str(out), "tuning")
+                    for kind in ("mlp_belief", "history") for (lr, h) in grid for w in dev_worlds for s in dev_seeds]
+            tune = pd.DataFrame([f.result() for f in jobs])
+            tune.to_csv(out / "tuning.csv", index=False)
+            choice = {}
+            default = tuple(proto["tuning"]["default"])
+            for kind in ("mlp_belief", "history"):
+                worst = (tune[tune.kind == kind].groupby(["lr_actor", "hidden", "world"]).rec.mean()
+                         .groupby(level=["lr_actor", "hidden"]).max())
+                best = worst.min()
+                pick = default if worst.get(default, np.inf) <= best + 0.005 else worst.idxmin()
+                choice[kind] = {"lr_actor": float(pick[0]), "hidden": int(pick[1]), "worst_dev_rec": float(worst[pick]),
+                                "by_config": {f"lr {k[0]:g}, hidden {k[1]}": float(v) for k, v in worst.items()}}
+            save_json(choice, out / "tuning_choice.json")
+            log(f"step 0 done: {json.dumps({k: (v['lr_actor'], v['hidden']) for k, v in choice.items()})}")
 
         # ---------------- step 1: the four baselines in the eight worlds ----------------
         jobs = []
@@ -192,7 +198,7 @@ def main() -> None:
 
     runs = pd.DataFrame(rows)
     runs.to_csv(out / "runs.csv", index=False)
-    b1b = pd.read_csv(ROOT / "results" / "b1b" / "runs.csv")
+    b1b = pd.read_csv(results_root() / "b1b" / "runs.csv")
     b1b = b1b[b1b.stakes == "exact"].rename(columns={"rule": "kind"})
     allruns = pd.concat([runs, b1b[["world", "kind", "seed", "rec", "detection_delay"]]], ignore_index=True)
     summ = summarize(allruns)

@@ -26,7 +26,7 @@ import yaml
 from protorl.actors.inventory_rules import InventoryLibraryPolicy
 from protorl.envs.inventory import InventorySwitching, inventory_rollout, make_inventory_tape
 from protorl.references.inventory_dp import solve_inventory_bayes, solve_inventory_regime_known
-from protorl.utils import run_manifest, save_json
+from protorl.utils import results_root, run_manifest, save_json
 
 POLICIES = ["bayes", "oracle", "regret", "stakes", "avg", "map"]
 
@@ -42,9 +42,10 @@ def paired(a: np.ndarray, b: np.ndarray, n_boot: int = 2000, seed: int = 0) -> t
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--protocol", default=str(ROOT / "configs" / "d1_protocol.yaml"))
     args = ap.parse_args()
-    proto = yaml.safe_load((ROOT / "configs" / "d1_protocol.yaml").read_text())
-    out = ROOT / "results" / ("d1_smoke" if args.smoke else "d1")
+    proto = yaml.safe_load(Path(args.protocol).read_text())
+    out = results_root() / ("d1_smoke" if args.smoke else "d1")
     (out / "episodes").mkdir(parents=True, exist_ok=True)
     ev = proto["evaluation"]
     n = 200 if args.smoke else ev["test_n"]

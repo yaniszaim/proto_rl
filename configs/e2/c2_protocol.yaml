@@ -1,0 +1,63 @@
+# E2 confirmation copy of c2_protocol.yaml, written 2026-10-24 before any E2 run. Only seeds and tapes change; every
+# setting stays frozen (tuned choices are read from the development results). Do not edit after the run.
+base_world: AO-E
+worlds:
+  nuisance:
+    changes:
+      g:
+      - 0.35
+      - 0.35
+      sigma:
+      - 0.1
+      - 0.3
+    data_scale: 1.0
+    relevant_regimes: 1
+  hard:
+    changes: {}
+    data_scale: 0.14
+    relevant_regimes: 2
+  control:
+    changes: {}
+    data_scale: 1.0
+    relevant_regimes: 2
+candidates:
+- 1
+- 2
+data:
+  fit_episodes: 100
+  val_episodes: 50
+  em_starts: 5
+  em_seed: 0
+data_seeds:
+- 111
+- 112
+- 113
+- 114
+- 115
+regime_model: hidden Markov switching regression, per-regime noise (shared_sigma false), EM
+agent:
+  libraries: regime-known controllers of the fitted model; one-regime model = its single controller
+  tracker: exact filter on the fitted model
+  nu: 12.0
+  kappa_max: 1000.0
+evaluation:
+  val_seed: 20201
+  val_n: 1000
+  test_seed: 20026
+  test_n: 4000
+criteria:
+  fit: the number of regimes with the lower BIC (n = training transitions)
+  return: the smallest number of regimes whose validation cost is within return_tolerance of the best candidate's
+  return_tolerance: 0.01
+  min_seeds: 4
+  nuisance_max_rec_loss: 0.01
+  hard_min_rec_gain: 0.05
+predictions:
+- 'nuisance: return picks 1 regime in >= 4/5 seeds, and its mean test REC is within 1 point of (or better than)
+  the fit choice''s'
+- 'hard: premise -- fit picks 1 regime in >= 4/5 seeds; return picks 2 in >= 4/5 seeds and beats the fit choice
+  by >= 5 points of REC'
+- 'control: both criteria pick 2 regimes in >= 4/5 seeds'
+note: The hard world is constructed so that fit discards regimes the data contain (calibrated on fit statistics
+  only, no returns). Its question is whether the return criterion recovers them. A held-out log-likelihood criterion
+  is reported as an exploratory alternative to BIC.
