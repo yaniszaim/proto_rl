@@ -212,7 +212,8 @@ def main() -> None:
                 if (run_dir / r["ticker"] / "models" / f"{r['arm']}_s{int(r['seed'])}.pt").exists()}
         rows = [r for r in prev if (r["arm"], r["ticker"], int(r["seed"])) in done]
         jobs = [(a, tk, s) for a in args.arms for tk in args.tickers for s in seeds if (a, tk, s) not in done]
-        jobs.sort(key=lambda j: (not j[0].startswith("regime_"), j[0]))      # slowest first
+        # proto_single first, so the reproduction gate can be checked early; then the slowest (regime) arms
+        jobs.sort(key=lambda j: (j[0] != "proto_single", not j[0].startswith("regime_"), j[0], j[2], j[1]))
         print(f"{len(done)} runs already finished; {len(jobs)} to run", flush=True)
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
             an = [pool.submit(analytic, tk, str(run_dir)) for tk in args.tickers]
