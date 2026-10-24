@@ -222,7 +222,7 @@ def main() -> None:
                 r = f.result()
                 rows.append(r)
                 print(f"[{time.time() - t0:6.0f}s] {r['arm']:14s} {r['ticker']:5s} seed {r['seed']}: val CVaR5 {r['val_cvar05']:+.4f}"
-                      f"  test CVaR5 {r['test_cvar05']:+.4f}  epoch {r['best_epoch']}  ({r['train_secs']:.0f}s)", flush=True)
+                      f"  epoch {r['best_epoch']}  ({r['train_secs']:.0f}s)", flush=True)      # test results wait for grading
                 pd.DataFrame(rows).to_csv(out / "runs.csv", index=False)
             pd.DataFrame([r for f in an for r in f.result()]).to_csv(out / "analytic.csv", index=False)
     runs = pd.read_csv(out / "runs.csv")
@@ -234,6 +234,22 @@ def main() -> None:
 
 
 # ------------------------------------------------------------------------------------------------ grading
+
+def study_offsets(ticker: str, model: str, seeds, split: str) -> np.ndarray:
+    """Per-episode offsets of the study's saved models (European calls), scored in their training world."""
+    import torch
+    from protorl.finance import deephedging_module
+    ra, base_m = deephedging_module("real_data_analysis_torch"), deephedging_module("base_torch")
+    w = op.make_world(ticker, op.splits(ticker)[split], LIABILITY)
+    out = []
+    for s in seeds:
+        g = ra.load_model_artifact(op.STUDY_DIR / LIABILITY / f"{ticker}_full_grid_800_epochs" / "model_artifacts" / f"seed_{s}"
+                                   / "risk_cvar" / model)["gym"]
+        g.eval()
+        with torch.no_grad():
+            out.append(g.forward(base_m.torchCast(w.torch_data), training=False, return_paths=True)["liability_offset"].numpy())
+    return np.stack(out).astype(float)
+
 
 def load_offsets(run_dir: Path, arm: str, ticker: str, seeds, split: str) -> np.ndarray:
     seeds = [0] if arm in ANALYTIC else seeds
@@ -274,13 +290,13 @@ def grade(out: Path, run_dir: Path, runs: pd.DataFrame, proto: dict) -> None:
     tickers, seeds = sorted(runs.ticker.unique()), sorted(int(s) for s in runs.seed.unique())
     crit = proto["criteria"]
     rows = []
-    # gate: the re-implementation reproduces the study's single-library ProtoHedge on validation
+    # gate: the re-implementation reproduces the study's single-library ProtoHedge on validation, with the study's saved
+    # models scored in their training world (the study's own scores used a smaller time-left scale; amendment 2026-10-24)
     study = []
     for tk in tickers:
-        sm = pd.read_csv(op.STUDY_DIR / LIABILITY / f"{tk}_full_grid_800_epochs" / "sweep_metrics.csv")
-        v = sm[(sm.model == "proto_source=spot_delta_k=10_weighted=1_learnw=0") & (sm.split == "val")]
+        ref = np.mean([cvar(x) for x in study_offsets(tk, "proto_source_spot_delta_k_10_weighted_1_learnw_0", seeds, "val")])
         mine = runs[(runs.arm == "proto_single") & (runs.ticker == tk)].val_cvar05.mean()
-        study.append((mine - v.liability_offset_cvar05.mean()) / abs(v.liability_offset_cvar05.mean()))
+        study.append((mine - ref) / abs(ref))
     g = float(np.mean(study))
     gate = abs(g) <= crit["gate_reproduction_tolerance"]
     rows.append({"id": "gate_reproduces_study_proto", "pass": gate,

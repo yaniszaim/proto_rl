@@ -655,3 +655,24 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Test period:** 2022–2024 is used once, by this run.
 - **Compute:** about 47 worker-hours (smoke-timed). It runs with 6 workers on AC power under caffeinate and is resumable.
 - **Data policy:** per-episode outputs and models stay in `~/deephedging/.deephedging_real_runs/protorl_d3`; only aggregates go to `results/d3/`.
+
+## 2026-10-24 — D3 first launch stopped: the study scored its models with a different time-left scale than it trained them (amendment)
+
+- **What the early gate check found.** I had put single-library ProtoHedge first in the job order so the reproduction gate could be checked early. On seed 1234, its validation CVaR5 was 12.7% worse on average than the study's recorded values; SPY was −45%, XLK −31% and NVDA −27%.
+- **Cause.** The study builds its training and checkpoint-selection worlds through its runner's merged default config, which sets dt = 0.02. It scores the saved models with `evaluate_gym`, in worlds built directly from the class default dt = 1/252.
+  - dt only scales the time-left feature, so P&L and costs are unaffected.
+  - The scored models therefore saw time left in [0.004, 0.079], against [0.02, 0.40] in training.
+  - ProtoHedge's similarity puts weight 5 on time left, so at scoring time every state matches its near-expiry cases.
+- **Evidence** (validation, seed 1234, ten underlyings; `spot_delta`, k = 10, weighted; no test data used):
+  - Scored in their own training world, the study's ProtoHedge models have 7.9% more tail risk (CVaR5) on average than reported. SPY goes from −0.064 reported to −0.108 consistent.
+  - Deep Hedging is unaffected (−0.3%), because it sits at the position bound and barely uses time left.
+  - Against the consistent scores, this re-implementation differs by −1.2%, and XLE and XLK match to four decimals. So the re-implementation was right; the gate compared it with mismatched scores.
+- **Amendment** (`configs/d3_protocol.yaml`, `amendment_2026_10_24`):
+  - Every D3 world uses dt = 0.02, the study's training value, for training, checkpoint selection and scoring.
+  - The gate compares proto_single with the study's saved models scored in that world, with the same 10% tolerance.
+  - The progress log shows validation results only.
+  - Arms, configuration, seeds, H1, H2, margins and inference are unchanged.
+  - The stopped run is kept outside the repository and is not used. It had printed seed-1234 test CVaR5 for proto_single, but no regime-arm or comparison result existed.
+- **Consequences beyond D3, for the researcher.**
+  - The empirical ProtoHedge study's reported real-data numbers carry this mismatch for ProtoHedge. So does A5, which used its per-episode test outcomes; its tail-edge-by-regime result needs re-scoring.
+  - The size on test is not measured yet. To keep D3's test period clean, re-scoring the study's test outcomes and rerunning A5 are deferred until D3 is graded, unless the researcher asks sooner.

@@ -49,3 +49,14 @@ note: >-
   hedge ratios fitted to the agents' CVaR50 objective lost 7.7% of validation CVaR5 against a regime-blind fit,
   because 2005-2018 volatile periods were sell-offs and the fit learns to hedge less in them. Regime-aware learners
   trained on CVaR50 may learn the same drift, so H1 may fail; a failure is a real-data finding, not a reason to retune.
+amendment_2026_10_24: >-
+  Written after the first launch was stopped 30 minutes in (10 proto_single runs at seed 1234, no regime-arm or
+  comparison result), before any comparison. The early gate check found that the study's training worlds use dt = 0.02
+  (its runner's merged default config), while its saved models were scored in worlds with the class default dt = 1/252,
+  so its reported validation and test numbers come from models seeing a time-left feature 5 times smaller than in
+  training. Scored in their training world, the study's seed-1234 models match this re-implementation to -1.2% on
+  validation (the reported scores differ by -12.7%). Changes: (1) every D3 world uses dt = 0.02, the study's training
+  value, for training, checkpoint selection and scoring; (2) the reproduction gate compares proto_single with the study's
+  saved models scored in that world, same 10% tolerance; (3) the progress log shows validation results only. Arms,
+  configuration, seeds, hypotheses H1 and H2, margins and inference are unchanged. The stopped run's outputs are kept
+  outside the repository (protorl_d3_aborted_dt1_252) and are not used.

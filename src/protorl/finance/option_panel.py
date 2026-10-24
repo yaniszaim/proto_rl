@@ -27,6 +27,11 @@ PANEL_DIR = Path.home() / "deephedging/Data/NEW_PANEL_DECISION_V2"
 CRSP_DIR = Path.home() / "deephedging/Data/NEW DATA"
 STUDY_DIR = Path.home() / "deephedging/.deephedging_real_runs/submission_rerun_scientific_v4"
 LOCAL_RUNS = Path.home() / "deephedging/.deephedging_real_runs"          # per-episode outputs stay here, never in git
+# The study's training worlds are built through its runner's merged default config, which sets dt = 0.02; its saved
+# models were then scored in worlds built directly from the class default dt = 1/252. dt only scales the time-left
+# feature, so the scored models saw time left 5 times smaller than in training (decision log, 2026-10-24). D3 uses the
+# training value everywhere.
+STUDY_DT = 0.02
 WORLD_KWARGS = dict(seed=1234, normalize=True, hedge_mode="step", position_bounds=True,
                     trade_bounds={"lbnd_as": -1.0, "ubnd_as": 1.0, "lbnd_av": -1.0, "ubnd_av": 1.0},
                     cumulative_bounds={"lbnd_delta_s": -1.0, "ubnd_delta_s": 1.0, "lbnd_delta_v": -1.0, "ubnd_delta_v": 1.0})
@@ -72,11 +77,12 @@ def splits(ticker: str, panel_dir: Path = PANEL_DIR) -> dict[str, np.ndarray]:
 
 
 def make_world(ticker: str, idx: np.ndarray, liability: str = "european_call", belief: np.ndarray | None = None,
-               panel_dir: Path = PANEL_DIR):
-    """The study's real-data world on episodes `idx`; with `belief` (n_episodes, 20), a per-step feature 'belief'."""
+               panel_dir: Path = PANEL_DIR, dt: float = STUDY_DT):
+    """The study's real-data world on episodes `idx` (its training dt by default); with `belief` (n_episodes, 20), a
+    per-step feature 'belief'."""
     sweep, world_mod = deephedging_module("real_data_sweep_torch"), deephedging_module("world_real_torch")
-    w = world_mod.RealWorld_Spot_ATM_Torch(sweep.world_cfg(data_path=episode_path(ticker, panel_dir), indices=idx,
-                                                           liability_type=liability, **WORLD_KWARGS))
+    cfg = sweep.world_cfg(data_path=episode_path(ticker, panel_dir), indices=idx, liability_type=liability, **WORLD_KWARGS)
+    w = world_mod.RealWorld_Spot_ATM_Torch({**cfg, "dt": dt})
     if belief is not None:
         w.data.features.per_step["belief"] = np.asarray(belief[idx], dtype=np.float32)
     return w
