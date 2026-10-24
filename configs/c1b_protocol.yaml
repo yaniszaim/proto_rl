@@ -1,0 +1,13 @@
+# C1b protocol: cap on the threshold-relative information weight. Written 2026-10-23 BEFORE any C1b run, after C1
+# showed kappa = nu * kappa_crit exploding in near-passive fitted worlds. Do not edit after the run.
+rule: kappa = min(nu * kappa_crit(fitted world), kappa_max), nu = 12 (as in B1b and C1)
+caps: [3, 10, 30, 100, 1000, 1.0e12]     # 1e12 = no cap
+selection_worlds: [dev_E1-S, dev_E1-A, dev_E1-M, dev_X-S2, dev_X-O2]   # development only; passive ones show the explosion
+selection: ideal libraries = the fitted world's regime-known controllers; models fitted as in C1 (100 exploratory
+           episodes, supervised); smallest worst-case development REC vs the true-model Bayes agent; ties within
+           0.1 points -> the largest cap (the least change to the rule)
+rerun_worlds: [XO-E, XO-U]               # C1's passive key worlds; AO-E/AO-U are unchanged by construction (kappa ~ 3)
+rerun: C1's SIW learning runs (B1b recipe, supervised and unsupervised fitted models, seeds 0-4) with the capped kappa
+predictions:
+  - "with the cap, SIW with a fitted model is within 3 points of SIW with the exact tracker (B1b) in XO-E and XO-U,
+     for both trackers"

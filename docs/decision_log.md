@@ -520,3 +520,10 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - The tracker itself is fine: detection delays and misses match the exact tracker.
 - **Consequence for the method.** The threshold-relative weight needs a cap. When actions barely change what is learned, probing has no value, and SIW should reduce to stakes weighting, as P4 says it does exactly when the gains are equal.
 - **Fix, to be pre-registered before running:** cap κ at κ_max, chosen on development worlds that include near-passive fitted variants. Then rerun C1 in the passive key worlds (C1b), with the AO worlds as a check that nothing else changes. C1's verdict stands as recorded.
+
+## 2026-10-23 — C1b pre-registration (cap on the information weight), before any C1b run
+
+- **Protocol:** `configs/c1b_protocol.yaml`. The rule becomes κ = min(ν·κ_crit(fitted world), κ_max), with ν = 12.
+- **Choosing the cap:** κ_max is chosen from {3, 10, 30, 100, 1000, none} on development worlds only (E1-S, E1-A, E1-M, X-S2, X-O2), with ideal libraries and models fitted as in C1. The choice is the smallest worst-case REC; ties within 0.1 points go to the largest cap.
+- **Rerun:** C1's learning runs in XO-E and XO-U, both trackers, seeds 0–4. AO-E and AO-U are unchanged by construction (κ ≈ 3).
+- **Prediction:** with the cap, SIW with a fitted model is within 3 points of SIW with the exact tracker in XO-E and XO-U, for both trackers.
