@@ -1,0 +1,34 @@
+# D1 (M6) protocol: inventory with Markov demand regimes. Written 2026-10-24 BEFORE any combination rule was evaluated
+# on these worlds (only the one-period analysis and the oracle/blind/grid calibration). Do not edit after the run.
+base_world:                 # src/protorl/envs/inventory.py; periodic review, zero lead time, backorders
+  mu: [5.0, 10.0]           # mean demand, low and high regimes
+  sd: [1.5, 3.0]            # unequal spreads, so curvature stakes differ from averaging (k_low / k_high = 2)
+  h: 1.0                    # holding cost per unit left over
+  T: [[0.95, 0.05], [0.05, 0.95]]
+  horizon: 60
+  gamma: 0.99
+  y0_low: 0.0
+  y0_high: 10.0
+worlds:                     # shortage (backorder) cost p per unit short
+  asymmetric: {p: 9.0}      # the plan's "shortages cost more than holding stock", strongly
+  moderate: {p: 3.0}
+  symmetric: {p: 1.0}       # control: equal costs
+calibration: >-
+  results/d1_calibration (tape seed 31, oracle and regime-blind policies only): knowing the regime is worth 55-70% of
+  the oracle's cost in every candidate world, the Bayes agent sits 16-30% above the oracle at persistence 0.95, and
+  refining the Bayes grid changes its value by at most 0.03%.
+libraries: regime-known base-stock policies (exact DP); each proposes its level at the current position
+tracker: "exact filter on observed demand (passive, so SIW's information term is zero, P4)"
+rules: [avg, map, stakes, regret]   # stakes = SIW's curvature form; regret = SIW's general form (src/protorl/actors/inventory_rules.py)
+references: [bayes (DP over position and belief), oracle (regime known)]
+evaluation: {test_seed: 10001, test_n: 4000}
+criteria:
+  max_rec: 0.10
+  scope_world: asymmetric
+predictions:
+  - "plan D1, for SIW's regret form: in every world, regret beats averaging and MAP (paired cost difference with a 95% bootstrap interval below 0) and is within 10% of Bayes"
+  - "scope of the curvature form: in the asymmetric world, curvature stakes cost more than averaging (interval above 0)"
+note: >-
+  The one-period newsvendor analysis predicts both: the Bayes order is a quantile of the demand mixture, which regret
+  stakes reproduce, while curvature stakes weight the low-demand regime twice as much and pull the order down. The
+  symmetric and moderate worlds' curvature-versus-averaging comparisons are exploratory.

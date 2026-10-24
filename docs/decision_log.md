@@ -762,3 +762,24 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Libraries are ideal (no TD3 learning).
   - The return criterion needs a simulator or off-policy evaluation.
   - The hard world was constructed, using fit statistics only, so that fit discards the regimes.
+
+## 2026-10-24 — D1 (M6) pre-registration: inventory with demand regimes; SIW's curvature and regret stakes, before any D1 run
+
+- **Why two stakes rules (researcher's choice).** A one-period newsvendor analysis shows the problem. With two Normal-demand regimes, N(5, 1.5) and N(10, 3), the Bayes order is a quantile of the demand mixture.
+  - SIW's curvature stakes weight the low-demand regime twice as much (k ∝ (p + h) f(S)), which pulls the order down.
+  - Averaged over beliefs, at shortage/holding cost ratios of 3 and 9, curvature stakes lose 6.7% and 26.3% to Bayes, against 1.5% and 10.2% for averaging.
+  - **Regret stakes** fix this: they choose the combination minimising the belief-weighted regret Σ b_i [G_i(a) − G_i(μ_i)]. In LQ worlds, where every G_i is quadratic, this is identical to curvature stakes. Here it is the mixture newsvendor order, and it is still an exact combination of the two proposals.
+  - So D1 tests SIW's general (regret) form against the plan's criterion, and the curvature form's scope.
+- **Code** (`src/protorl/envs/inventory.py`, `references/inventory_dp.py`, `actors/inventory_rules.py`; tests in `tests/test_inventory.py`):
+  - periodic review, zero lead time, backorders;
+  - an exact regime-known DP and an exact Bayes DP over (position, belief), both on the post-order level, with exact expected period costs and a fine normal rule for continuation values.
+  - The tests check that the levels match newsvendor quantiles without switching, that curvatures equal (p + h) f(S), and that the one-period regret order equals the Bayes order.
+- **Calibration** (`results/d1_calibration/`, tape seed 31, no rules evaluated). Knowing the regime is worth 55–70% of the oracle's cost. The Bayes agent sits 16–30% above the oracle at persistence 0.95. Refining the Bayes grid moves its value by at most 0.03%.
+- **Protocol:** `configs/d1_protocol.yaml`.
+  - Worlds: the demand regimes above, persistence 0.95, h = 1, and p = 9 (asymmetric), 3 (moderate) or 1 (symmetric).
+  - Rules: averaging, MAP, curvature stakes and regret stakes, all on ideal libraries with the exact belief.
+  - Scored against the Bayes DP on the shared test tape (seed 10001, N = 4000).
+- **Predictions:**
+  - Plan D1, for the regret form: in every world, regret beats averaging and MAP (paired 95% interval below 0) and is within 10% of Bayes.
+  - Scope: in the asymmetric world, curvature stakes cost more than averaging (interval above 0).
+- **Smoke run** (200 episodes, written after the protocol): the pipeline works and the direction matches both predictions.
