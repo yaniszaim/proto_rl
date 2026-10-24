@@ -783,3 +783,21 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Plan D1, for the regret form: in every world, regret beats averaging and MAP (paired 95% interval below 0) and is within 10% of Bayes.
   - Scope: in the asymmetric world, curvature stakes cost more than averaging (interval above 0).
 - **Smoke run** (200 episodes, written after the protocol): the pipeline works and the direction matches both predictions.
+
+## 2026-10-24 — D1 (M6) outcome: criterion met for SIW's regret form; the curvature form fails with asymmetric costs, as predicted
+
+- **Pre-registered success: met.** SIW's regret form is within 0.06% of the Bayes DP in all three worlds. It beats averaging by 0.5–2.0% and MAP by 1.9–4.0%, every paired interval below 0.
+- **Scope prediction: confirmed.** With shortages at 9 times holding, curvature stakes cost 4.6% [4.4, 4.8] more than averaging. Exploratory: +1.6% at a ratio of 3, but −0.4% (better than averaging) with symmetric costs, exactly as the one-period analysis predicted.
+- **Excess cost over Bayes (REC):**
+
+  | World | regret | curvature | averaging | MAP | oracle |
+  |---|---|---|---|---|---|
+  | asymmetric (p = 9) | +0.06% | +6.78% | +2.08% | +4.23% | −23.4% |
+  | moderate (p = 3) | +0.05% | +2.11% | +0.54% | +1.93% | −18.1% |
+  | symmetric (p = 1) | −0.01% | +0.43% | +0.79% | +2.61% | −14.2% |
+
+- **Reading.**
+  - In a second problem family with non-quadratic costs, SIW's stakes term is near-Bayes in its general form, with every action still an exact combination of the regimes' proposals.
+  - Its quadratic form, exact for LQ (where all earlier results stand unchanged), is a local approximation. It misleads when costs are strongly asymmetric, because the Bayes action is then governed by the regimes' tail costs, not by their curvature at the optimum.
+  - The rule matters only while the belief is uncertain, so the gaps are a few percent, whereas knowing the regime is worth 14–23%.
+- **Practical limit.** Regret stakes need each regime's cost model near the operating range. With learned libraries that means per-regime critics, which were unstable in B1. Curvature is cheaper but needs the costs to be near-quadratic.
