@@ -575,3 +575,26 @@ Every choice that later results depend on is recorded here *before* the runs tha
     | no hedge | +16.3% |
 
 - **Reading.** The correlation regime signal is real and detectable out of sample. But TLT is too weak a hedge for an SPY option, so regime-aware gains here would mostly come from hedging less. No learning comparison was run on this design. The next real-data design is the researcher's choice.
+
+## 2026-10-24 — D3 (plan's design) calibration plan: volatility regimes on the option panel, before computing it
+
+- **Researcher's choice after the SPY/TLT check:** the plan's D3 design.
+  - Each real option is hedged with its own underlying, on the study's ten-underlying panel (`NEW_PANEL_DECISION_V2`).
+  - Volatility regimes come from A5's model: per underlying, a 2-state Gaussian HMM on CRSP daily log returns, fitted on 2005–2018, with the causal filter. The belief at a decision step uses returns up to and including that day.
+- **What the trained hedgers do** (SPY, seed 1234, validation 2019–2021; the study's saved models):
+  - Both trade almost only the spot; mean absolute listed-call position is 0.007 (Deep Hedging) and 0.036 (ProtoHedge), because option trades cost about 10% of the option's price.
+  - Deep Hedging holds +1 spot almost always: it sits at the position bound and chases drift. Validation CVaR5 is −0.149.
+  - ProtoHedge tracks the listed call's delta (correlation 0.84), with validation CVaR5 −0.064.
+  - So the real decision is how much spot to hold, and regime knowledge has to pay through that choice.
+- **Calibration** (`scripts/d3_option_calibration.py`; train and validation only, the test period is not touched).
+  - Hedges, spot only, on the study's accounting: inventory P&L, costs, position bounds ±1, prices normalised by the initial spot.
+  - The scaled delta hedge holds clip(β·Δ) spot, where Δ is the listed call's delta (the study's `spot_delta` baseline is β = 1).
+  - Regime-blind: one β. Regime-conditioned: β_calm and β_volatile, applied by the MAP regime at each step (primary), or blended by the belief (averaging, or stakes with k ∝ σ_i² from the HMM).
+  - β values are chosen by grid search on training episodes (β from 0 to 1.5 in steps of 0.025). The primary fit uses the agents' training objective, CVaR50; a secondary fit uses CVaR5.
+  - Robustness: a minimum-variance linear hedge in (Δ, Δ·time left, 1), fitted by least squares on training episodes, blind against regime-interacted.
+  - In-sample ceiling: both hedges refitted on validation itself.
+- **Primary quantity.** V = pooled relative validation CVaR5 change of the MAP-conditioned hedge over the blind one. Both are CVaR50-fitted, on European calls, and pooled as the mean over the ten underlyings. The interval is a paired circular block bootstrap over validation episodes in time order (block 20, 2000 replicates), with block starts shared across underlyings as in A5.
+- **Decision rule.**
+  - If V ≥ +2% and its interval excludes 0, regime knowledge has material decision value. D3 then predicts that regime-aware ProtoHedge has less tail risk than single-library ProtoHedge.
+  - Otherwise the value is small. D3 still runs, since the plan requires a real-data result, but its pre-registered hypothesis becomes non-inferiority to single-library ProtoHedge, plus regime playbooks; no tail improvement is predicted.
+- **Committed outputs:** aggregates only (`results/d3_option_calibration/`).
