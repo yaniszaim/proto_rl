@@ -1,0 +1,5 @@
+id,pass,detail
+exact_reconstruction,True,max error 2.4e-07
+siw_libraries_faithful,False,"AO-E +1.9%, AO-U +2.2%, XO-E +5.0%, XO-U +10.1%"
+averaging_distorts_libraries,True,"AO-E: averaging-trained minus SIW-trained fidelity +18.2%, AO-U: averaging-trained minus SIW-trained fidelity +26.3%"
+compact_explanations,True,"AO-E 2.08, AO-U 2.14, XO-E 2.54, XO-U 2.58"

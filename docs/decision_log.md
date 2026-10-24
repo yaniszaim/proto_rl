@@ -527,3 +527,13 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Choosing the cap:** κ_max is chosen from {3, 10, 30, 100, 1000, none} on development worlds only (E1-S, E1-A, E1-M, X-S2, X-O2), with ideal libraries and models fitted as in C1. The choice is the smallest worst-case REC; ties within 0.1 points go to the largest cap.
 - **Rerun:** C1's learning runs in XO-E and XO-U, both trackers, seeds 0–4. AO-E and AO-U are unchanged by construction (κ ≈ 3).
 - **Prediction:** with the cap, SIW with a fitted model is within 3 points of SIW with the exact tracker in XO-E and XO-U, for both trackers.
+
+## 2026-10-23 — B3 (M3) outcome: not met by 0.1 points; exact, compact explanations; averaging distorts its libraries
+
+- **Pre-registered success criterion: NOT MET.** One of four checks fails narrowly.
+  - **Exactness, passes:** every action equals the sum of its case contributions to 2.4×10⁻⁷.
+  - **Fidelity of SIW's libraries, fails:** AO-E +1.9%, AO-U +2.2% and XO-E +5.0% are within the 10% bar, but XO-U is +10.1%. XO-U is the passive, unequal-stakes world where learning precision was already weakest (A4b +4.9%, B1b fidelity +8.9%).
+  - **Averaging distorts its libraries, passes:** averaging-trained libraries are 18.2 points (AO-E) and 26.3 points (AO-U) less faithful than SIW's. They are 20–29% off the oracle, because averaging needs distorted libraries to gather information, as predicted.
+  - **Compactness, passes:** 2.1–2.6 effective cases per decision, with 87–100% of decisions using at most 3 cases.
+- **Trace figure** (`results/b3/trace_AO-E.png`): after a switch, the belief and SIW's weight move to the new regime's library within about 4 steps, and each action is carried by one or two identifiable real cases.
+- **The verdict stands as NOT MET**, with the margin stated.
