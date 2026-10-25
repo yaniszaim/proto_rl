@@ -1174,3 +1174,18 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - With the same budget on the hard world itself, a network or a prototype library given the belief learns only the safe half of the task.
   - This is the paper's clearest improvement over ProtoSAC-style and belief-network learners.
   - Two objections remain open: a larger budget, and a curriculum that starts from learners that can already run both ways. A fine-tuning control (X3e) addresses the second, using X3d's actors.
+
+## 2026-10-25 — X3e pre-registration: fine-tuning control for X3c, before running it
+
+- **Why.** X3c's learners were trained from scratch in the hard world and collapsed to creeping backward. A fair objection is that they never learned to run both ways. A curriculum, first X3's world and then the hard world, might avoid the collapse.
+- **Design** (`scripts/run_x3c_end_to_end.py --world hard_ft`).
+  - Start from X3d's actors, trained for 600k steps in X3's world (σ = 1, equal stakes). Fine-tune them for 600k steps in the hard world with TD3 and a fresh critic.
+  - The actor is held fixed for the first 100k steps while the critic learns (`VecTD3Config.actor_freeze_steps`; default 0 leaves every other experiment unchanged). This keeps an untrained critic from degrading the pretrained actor.
+  - Otherwise as in X3c. Each learner's total budget is 1.2M steps, twice the libraries'.
+  - Also scored: X3d's actors in the hard world without fine-tuning (zero shot, exploratory).
+- **Predictions:**
+  1. SIW beats the fine-tuned ProtoSAC-style library (t-interval across seeds above 0).
+  2. SIW beats the fine-tuned belief network.
+  - Exploratory: fine-tuned against from-scratch learners (X3c); zero-shot learners against SIW with equal stakes, since both ignore the new stakes.
+- **Expectation, written now.** Open. Starting from learners that can run both ways removes the exploration problem. X3e measures whether TD3 then learns the stakes-aware commitment rule under the 8× penalty, or collapses again. If the fine-tuned learners match SIW, SIW's advantage in the hard world is that it needs no retraining, not a better final policy.
+- **Compute.** About 4 hours on 3 workers, after X3d.

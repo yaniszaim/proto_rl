@@ -36,6 +36,7 @@ class VecTD3Config:
     refresh_steps: tuple = ()           # case refresh for prototype actors
     refresh_window: int = 20_000
     eval_every: int = 20_000
+    actor_freeze_steps: int = 0         # fine-tuning: train only the critic until this many transitions
 
 
 class Critic(nn.Module):
@@ -183,7 +184,7 @@ def train_td3_vec(reset, observe, step, make_actor, A: int, a_max: float, cfg: V
             loss_c = ((q1 - y) ** 2).mean() + ((q2 - y) ** 2).mean()
             opt_c.zero_grad(); loss_c.backward(); opt_c.step()
             n_up += 1
-            if n_up % cfg.policy_delay == 0:
+            if n_up % cfg.policy_delay == 0 and ptr >= cfg.actor_freeze_steps:
                 loss_a = -critic(o, actor(o))[0].mean()
                 opt_a.zero_grad(); loss_a.backward(); opt_a.step()
                 with torch.no_grad():
