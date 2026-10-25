@@ -1145,3 +1145,13 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Three variants fixed in advance and all reported (weekly rebalancing, twice the risk aversion, 1 bp costs) give the same ordering: the static allocation is best and averaging is the least-bad timing rule.
 - **Reading.** As in D3, the volatility regimes an HMM finds in market returns do not change the best decision out of sample enough to pay for acting on them. A regime-aware method cannot improve where regimes carry no decision value, so this design is not pursued and 2008 onward stays unused.
   - Real-data tests of SIW need a domain where regimes demonstrably change the right action. Candidates for the researcher: storage arbitrage on electricity prices with scarcity regimes, or demand regimes in retail inventory.
+
+## 2026-10-25 — E1 (cheap part) outcome: both pre-registered criteria met; misspecified noise is the costly shift
+
+- **Frozen agents under shifted conditions: met (12/12).** SIW stays below averaging under every shift in AO-E and AO-U. The libraries, tracker and information weight are built for the nominal world; REC is measured against each shifted world's own Bayes agent.
+  - Persistence and gain shifts cost little: SIW at 2.3–5.7% in AO-E and AO-U, 1.0–4.5% in XO-U.
+  - Misspecified noise is costly: SIW at 26–27% (AO-E) and 17–30% (AO-U), because the tracker updates at the wrong speed. MAP is hit equally in AO-E and worse in AO-U (43–57%).
+  - Averaging stays far off (97–302%). In AO-U, MAP is 14–57% from Bayes under every shift, against SIW's 2.3–30%.
+- **Information-weight sensitivity: met.** Worst-case REC over the eight benchmark worlds is 1.9% at the chosen ν = 12, 2.2% at ν = 6 and 2.3% at ν = 24. It is 4.0% and 3.9% at the extremes, ν = 3 and ν = 48.
+- **Compute.** SIW takes 224 microseconds per decision (AO-E, 4,000 states, one thread), against 0.1–0.2 for averaging, stakes and MAP.
+- **Reading.** The rule ordering survives misspecification, and the information weight is not a fragile choice. The weak point is the tracker's noise model, a limitation to state: a learned or adaptive noise estimate (C1 fits it from data) is the remedy. Run on the development tape, as pre-registered.

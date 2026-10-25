@@ -1,0 +1,22 @@
+{
+  "git_commit": "7cf489ddc10f692233dc92792ad7d02597b6741f",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "E1",
+  "parts": [
+    "shift",
+    "weight",
+    "cost"
+  ],
+  "nu": 12.0,
+  "shifts": [
+    "persistence 0.95",
+    "persistence 0.995",
+    "noise x0.5",
+    "noise x2",
+    "gains x0.8",
+    "gains x1.2"
+  ],
+  "wall_seconds": 10564.421713113785
+}
