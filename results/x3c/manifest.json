@@ -1,0 +1,20 @@
+{
+  "git_commit": "0453b7a2c4c0d9f3cefd0bd045ea0b3060a676fc",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "X3c",
+  "smoke": false,
+  "hard": {
+    "sigma": 10.0,
+    "wrong_way": [
+      1.0,
+      8.0
+    ]
+  },
+  "agents": [
+    "mlp_belief",
+    "single_library"
+  ],
+  "wall_seconds": 13284.371375083923
+}

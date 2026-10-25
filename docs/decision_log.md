@@ -1155,3 +1155,22 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Information-weight sensitivity: met.** Worst-case REC over the eight benchmark worlds is 1.9% at the chosen ν = 12, 2.2% at ν = 6 and 2.3% at ν = 24. It is 4.0% and 3.9% at the extremes, ν = 3 and ν = 48.
 - **Compute.** SIW takes 224 microseconds per decision (AO-E, 4,000 states, one thread), against 0.1–0.2 for averaging, stakes and MAP.
 - **Reading.** The rule ordering survives misspecification, and the information weight is not a fragile choice. The weak point is the tracker's noise model, a limitation to state: a learned or adaptive noise estimate (C1 fits it from data) is the remedy. Run on the development tape, as pre-registered.
+
+## 2026-10-25 — X3c outcome: 2 of 2 met; in the hard world, SIW with frozen libraries beats both end-to-end learners by more than 1,100 return per episode
+
+- **Pre-registered: both hold** (5 seeds, X3b's 100-episode test tape; hard world σ = 10, running forward while the direction is backward costs 8 times more):
+  1. SIW beats the ProtoSAC-style single library: +1,226 [+975, +1,476].
+  2. SIW beats the belief network: +1,144 [+769, +1,519].
+  - SIW wins in all 5 seeds against both.
+- **Mean returns:** oracle 1,910; SIW 1,644; cost-sensitive MAP 1,202; SIW with equal stakes 872; averaging 872; MAP 666; belief network 500; single library 418. The learners were trained in this world for 600k TD3 steps, the two libraries' budget.
+- **Exploratory:** both learners are below cost-sensitive MAP (−703 [−1,258, −147] and −784 [−1,184, −384]). They are not distinguishable from MAP or from equal-stakes SIW.
+- **Diagnosis** (exploratory, traced rollouts of the saved learners). Both learners collapsed to creeping backward in both regimes:
+  - mean velocity −0.35 to −0.57 m/s while forward is rewarded, and −0.9 to −2.4 m/s while backward is rewarded;
+  - mean speed 0.6–1.5 m/s, against about 5 for the libraries;
+  - 450–490 wrong-way steps per episode.
+  - Never running forward avoids the costly mistake, at the price of never exploiting the forward regime: a conservative local optimum that the belief input did not prevent.
+- **Reading.**
+  - The libraries learned the easy subproblems (run one way, direction known), and SIW's stakes term turns them into the right policy for the hard world with no retraining: k changes from (1, 1) to (2, 9).
+  - With the same budget on the hard world itself, a network or a prototype library given the belief learns only the safe half of the task.
+  - This is the paper's clearest improvement over ProtoSAC-style and belief-network learners.
+  - Two objections remain open: a larger budget, and a curriculum that starts from learners that can already run both ways. A fine-tuning control (X3e) addresses the second, using X3d's actors.
