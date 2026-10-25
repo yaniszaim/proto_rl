@@ -928,3 +928,18 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - All four now show clear regime dependence; originally only the two European ones did. The European mean-selected model is worse than Deep Hedging in volatile periods (−0.018).
 - **Reading.** The regime strongly affects *which* hedger wins (A5), yet giving ProtoHedge regime knowledge does not help it hedge (D3). A regime that changes relative performance is not the same as a regime with decision value; this is C2's point, on real data.
 - **For the researcher's empirical paper:** its tail-risk claims need the consistent scoring. Outputs: `results/study_audit/SUMMARY_test.md`, `results/i5_rescored/`.
+
+## 2026-10-24 — X2 pre-registration: regime-aware ProtoHedge on ProtoHedge's simulated benchmarks, before any X2 run
+
+- **Researcher's request:** compare against ProtoHedge on Black–Scholes and stochastic-volatility markets. The worlds are the Deep Hedging / ProtoHedge simple world (`deephedging.world_torch.SimpleWorld_Spot_ATM`), a short at-the-money call over 10 steps:
+  - Black–Scholes: constant volatility, hedged with the spot only;
+  - stochastic volatility: mean-reverting log realised and implied volatilities with vol-of-vol 0.5, hedged with the spot and a short-dated at-the-money call.
+- **Neither world has discrete regimes.** In the smoke test, the 2-state HMM fitted on training returns found volatilities of 19.1%/19.9% (Black–Scholes) and 19.1%/21.7% (stochastic volatility). So X2 asks whether the regime structure costs anything where regimes are only an approximation.
+- **Agents and recipe:** D2's agents without the oracles.
+  - regime_stakes and regime_avg: one ProtoHedge library of 8 cases per regime.
+  - proto_single (16 cases) and proto_belief (ProtoSAC-style).
+  - dh_none and dh_belief.
+  - Cases come from the delta-hedge "spot_delta" source. Training uses the study's CVaR objective and selection, 400 epochs, paths 10k/4k/20k with path seeds 301–303, and seeds 0–2. The regime-library fallback is described in the protocol.
+- **Prediction:** regime-aware ProtoHedge is non-inferior to single-library ProtoHedge in both worlds (lower bound of the test CVaR5 change above −5%, bootstrap over test paths).
+- **Exploratory:** comparisons against averaging, proto_belief and Deep Hedging with and without the belief; whether the belief helps Deep Hedging.
+- **Expectation, written now:** parity, i.e. no improvement. Where regimes do change the action (D2's correlation-sign market), regime-aware ProtoHedge was 7% better; these benchmarks are not such markets.

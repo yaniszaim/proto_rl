@@ -1,4 +1,7 @@
-# X2 protocol (DRAFT for the smoke test; frozen in the decision log before the run).
+# X2 protocol: regime-aware ProtoHedge on ProtoHedge's simulated benchmarks. Written 2026-10-24 BEFORE any X2 run
+# (only a 3-epoch smoke test). Do not edit after the run.
+# Regime libraries: cases from states where the regime is the most likely; if fewer than 5K such states, the 5K states
+# with the highest belief in it (a regime the HMM never favours, as in Black-Scholes).
 worlds: [BS, SV]
 world: {steps: 10, dt: 0.02}           # the simple world's defaults otherwise (vol 0.2, vol-of-vol 0.5, costs)
 sizes: {train: 10000, val: 4000, test: 20000}
