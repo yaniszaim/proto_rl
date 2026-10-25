@@ -9,7 +9,10 @@ trained with TD3 for 600k steps (the two direction libraries' total budget) in t
 cost-sensitive MAP and the oracle come from X3b's run in the same world (no retraining; SIW averaged over refits).
 Scored on X3b's 100-episode test tape. Resumable: finished (agent, seed) runs are skipped.
 
-Usage:  python scripts/run_x3c_end_to_end.py [--workers 3] [--smoke]
+With --world easy (X3d) the same learners are trained in X3's world (sigma = 1, equal stakes) and compared with X3b's
+rules there, which re-tests X3's end-to-end comparison on 100 episodes with saved actors.
+
+Usage:  python scripts/run_x3c_end_to_end.py [--workers 3] [--smoke] [--world hard|easy]
         python scripts/run_x3c_end_to_end.py --grade      (grade from saved runs, after X3b has finished)
 """
 from __future__ import annotations
@@ -40,17 +43,19 @@ from protorl.benchmarks.cheetah_switch import cheetah_rollout
 from protorl.utils import run_manifest, save_json
 
 HARD = {"sigma": 10.0, "wrong_way": (1.0, 8.0)}
+EASY = {"sigma": 1.0, "wrong_way": (1.0, 1.0)}          # X3's world (X3d: X3's comparison on X3b's 100-episode tape)
+WORLDS = {"hard": (HARD, "x3c"), "easy": (EASY, "x3d")}
 AGENTS = ["mlp_belief", "single_library"]
 
 
-def task(agent: str, seed: int, proto: dict, out: str) -> dict:
+def task(agent: str, seed: int, proto: dict, out: str, world: dict = HARD) -> dict:
     import torch
     from protorl.actors import extract_medoids
     from protorl.agents.td3_vec import MLPPolicy, ProjectedCasePolicy, VecTD3Config, train_td3_vec
     from run_x3_cheetah import A, as_policy, env_callables
     from run_x3b_stakes_sweep import cfg_of, test_tape
     torch.set_num_threads(1)
-    cfg = cfg_of(proto, HARD["sigma"], HARD["wrong_way"])
+    cfg = cfg_of(proto, world["sigma"], world["wrong_way"])
     steps = proto["td3_end_to_end_steps"]
     td3 = VecTD3Config(**{**proto["td3"], "total_steps": steps,
                           "refresh_steps": tuple(int(steps * f) for f in (0.25, 0.5, 0.75))})
@@ -72,13 +77,14 @@ def task(agent: str, seed: int, proto: dict, out: str) -> dict:
     return row
 
 
-def grade(proto: dict, OUT: Path, x3b_dir: Path) -> None:
+def grade(proto: dict, OUT: Path, x3b_dir: Path, world: dict = HARD) -> None:
     from run_x3b_stakes_sweep import test_tape
     rows = [json.loads(p.read_text()) for p in sorted((OUT / "done").glob("*.json"))]
     e2e = pd.DataFrame(rows).pivot_table(index="seed", columns="agent", values="return")
     x3b = pd.read_csv(x3b_dir / "runs.csv")
-    hard = x3b[(x3b.sigma == HARD["sigma"]) & (x3b["lambda"] == max(HARD["wrong_way"])) & (x3b.costly == 1)]
-    rules = hard.groupby(["seed", "agent"])["return"].mean().unstack("agent")            # SIW: mean over refits
+    lam = max(world["wrong_way"])
+    sel = (x3b.sigma == world["sigma"]) & (x3b["lambda"] == lam) & ((x3b.costly == 1) if lam > 1 else x3b.costly.isna())
+    rules = x3b[sel].groupby(["seed", "agent"])["return"].mean().unstack("agent")       # SIW: mean over refits
     piv = rules.join(e2e, how="inner")
 
     def ci(x):
@@ -95,9 +101,11 @@ def grade(proto: dict, OUT: Path, x3b_dir: Path) -> None:
     checks.to_csv(OUT / "predictions_check.csv", index=False)
     piv.to_csv(OUT / "per_seed.csv")
     order = ["oracle", "siw", "map_stakes", "siw_equal_stakes", "avg", "map", "single_library", "mlp_belief"]
-    lines = ["# X3c: SIW (X3's frozen libraries) against end-to-end learners in the hard HalfCheetah world", "",
-             f"World: direction-signal noise sigma {HARD['sigma']:g}, running forward while the direction is backward "
-             f"costs {max(HARD['wrong_way']):g} times more. End-to-end learners trained in this world "
+    title = ("X3c: SIW (X3's frozen libraries) against end-to-end learners in the hard HalfCheetah world" if lam > 1 else
+             "X3d: SIW (X3's frozen libraries) against end-to-end learners in X3's world, on X3b's 100-episode tape")
+    stakes = (f"running forward while the direction is backward costs {lam:g} times more" if lam > 1 else "equal stakes")
+    lines = [f"# {title}", "",
+             f"World: direction-signal noise sigma {world['sigma']:g}, {stakes}. End-to-end learners trained in this world "
              f"({proto['td3_end_to_end_steps']:,} TD3 steps); rules from X3b (SIW averaged over refits). "
              f"{len(piv)} seeds, {test_tape(proto).n} test episodes.", "",
              f"**Pre-registered:** {int(d_lib[1] > 0) + int(d_mlp[1] > 0)}/2 checks hold.", "",
@@ -115,9 +123,11 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--grade", action="store_true")
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--world", choices=list(WORLDS), default="hard")
     args = ap.parse_args()
     proto = yaml.safe_load((ROOT / "configs" / "x3_protocol.yaml").read_text())
-    OUT = ROOT / "results" / ("x3c_smoke" if args.smoke else "x3c")
+    world, name = WORLDS[args.world]
+    OUT = ROOT / "results" / (f"{name}_smoke" if args.smoke else name)
     x3b_dir = ROOT / "results" / ("x3b_smoke" if args.smoke else "x3b")
     if args.smoke:
         proto["td3"].update(warmup=500, n_env=2, eval_every=10**9)
@@ -132,15 +142,15 @@ def main() -> None:
                 if not (OUT / "done" / f"{a}_s{s}.json").exists()]
         t0 = time.time()
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            futs = {pool.submit(task, a, s, proto, str(OUT)): (a, s) for a, s in todo}
+            futs = {pool.submit(task, a, s, proto, str(OUT), world): (a, s) for a, s in todo}
             for f in as_completed(futs):
                 r = f.result()
                 print(f"[{time.time() - t0:6.0f}s] {r['agent']} seed {r['seed']}: return {r['return']:.0f} "
                       f"({r['secs']:.0f}s)", flush=True)
-        save_json(run_manifest(experiment="X3c", smoke=args.smoke, hard=HARD, agents=AGENTS,
+        save_json(run_manifest(experiment=name.upper(), smoke=args.smoke, world=world, agents=AGENTS,
                                wall_seconds=time.time() - t0), OUT / "manifest.json")
     if (x3b_dir / "runs.csv").exists():
-        grade(proto, OUT, x3b_dir)
+        grade(proto, OUT, x3b_dir, world)
     else:
         print("X3b has not finished; grade later with --grade")
 

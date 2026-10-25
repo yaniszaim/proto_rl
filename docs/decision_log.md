@@ -1118,3 +1118,16 @@ Every choice that later results depend on is recorded here *before* the runs tha
     - Information decides outcomes when the system can stall in states that reveal nothing (P6, P11): 549 over MAP with fast identification.
   - This is the large-scale counterpart of the LQ result in AO-U (MAP +14%, SIW +2.8%). It comes from the same frozen libraries, with no retraining: only k changes with the stakes.
   - Whether this beats learners trained on the hard world itself is X3c (running).
+
+## 2026-10-25 — X3d pre-registration: X3's end-to-end comparison re-tested on 100 episodes with saved actors, before running it
+
+- **Why.** X3's comparison of SIW with the end-to-end learners was underpowered: 20 test episodes, with a standard error of about 350 per mean for the library agents. The learners' actors were not saved, so they cannot be re-scored. X3b re-scored the rules on a 100-episode tape (σ = 1, λ = 1: SIW 3,341, averaging 3,122, MAP 2,792, oracle 3,425).
+- **Design** (`scripts/run_x3c_end_to_end.py --world easy`).
+  - The belief network and the ProtoSAC-style 64-case library are retrained in X3's world (σ = 1, equal stakes) exactly as in X3: TD3, 600k steps, seeds 0–4, actors saved.
+  - They are scored on X3b's 100-episode test tape and compared with X3b's rules there (SIW averaged over refits).
+- **Predictions (X3's, re-tested):**
+  1. SIW beats the ProtoSAC-style single library (t-interval across seeds above 0).
+  2. SIW beats the belief network (X3, exploratory: +418 [−402, +1,237]).
+  - Exploratory: each learner against MAP and the oracle.
+- **Expectation, written now.** X3's learners scored 3,036 and 2,961 on 20 episodes, with per-episode standard deviations of 500–700, so SIW is likely ahead by about 300. With 5 seeds whose libraries differ in quality, the intervals may still include 0. The result is reported either way. X3's prediction 1 stays failed as X3's result; X3d is a separate, adequately sized test.
+- **Compute.** About 4 hours on 3 workers, after X3c.
