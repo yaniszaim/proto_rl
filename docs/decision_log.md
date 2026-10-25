@@ -1220,3 +1220,26 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Prediction (C1b's criterion):** with the cap, SIW with a fitted model is within 3 points of SIW with the exact tracker in XO-E and XO-U, for both trackers.
 - **Status of the claim.** C1b's E2 verdict stays "not met" and is reported as such. C1c tests the corrected rule on data it was not designed on. The cap of 30 was chosen after seeing that 1000 fails, but by a rule stated before any C1c number exists.
 - **Compute.** About an hour on 5 workers, after E2.
+
+## 2026-10-25 — X3e outcome: 2 of 2 met; a curriculum does not rescue the end-to-end learners, and fine-tuning in the hard world leaves them below their own zero-shot scores
+
+- **Pre-registered: both hold** (hard world, 5 seeds, X3b's 100-episode tape). The learners were pretrained in X3's world (X3d) and fine-tuned for 600k steps in the hard world, with the critic trained alone for the first 100k:
+  1. SIW beats the fine-tuned ProtoSAC-style library: +915 [+494, +1,335].
+  2. SIW beats the fine-tuned belief network: +819 [+289, +1,349].
+- **Mean returns:**
+
+  | Agent | Mean return |
+  |---|---|
+  | SIW (frozen libraries) | 1,644 |
+  | Zero shot: single library, X3d's actors without fine-tuning | 930 |
+  | Zero shot: belief network | 915 |
+  | SIW with equal stakes | 872 |
+  | Fine-tuned belief network | 825 |
+  | Fine-tuned single library | 729 |
+  | From scratch in the hard world (X3c): belief network | 500 |
+  | From scratch: single library | 418 |
+- **Exploratory:**
+  - The zero-shot learners score about what SIW with equal stakes scores. Both ignore the new stakes.
+  - Fine-tuning does not teach the learners the stakes-aware commitment that SIW gets from k = (2, 9). It costs them 100–200 against their zero-shot scores, though it avoids the from-scratch collapse.
+- **Reading.** With twice SIW's training budget and a curriculum that starts from learners able to run both ways, the end-to-end learners still fall about 800–900 short of SIW in the hard world. X3c's result is not an exploration artefact. SIW's advantage is both that it needs no retraining and that it ends with the better policy.
+- **Note.** The run was stopped on battery from 17:10 to 19:07 and resumed; finished runs were kept.

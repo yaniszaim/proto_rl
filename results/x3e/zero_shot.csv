@@ -1,0 +1,11 @@
+seed,agent,return
+0,mlp_belief_zero_shot,841.267136780478
+1,mlp_belief_zero_shot,1062.127966659474
+2,mlp_belief_zero_shot,1054.1871040584042
+3,mlp_belief_zero_shot,804.4916248926077
+4,mlp_belief_zero_shot,810.6285966333694
+0,single_library_zero_shot,640.6603123009518
+1,single_library_zero_shot,1084.5434696176128
+2,single_library_zero_shot,958.4581535116567
+3,single_library_zero_shot,1049.852761435554
+4,single_library_zero_shot,916.7391242292063
