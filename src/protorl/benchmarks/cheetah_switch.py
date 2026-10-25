@@ -7,6 +7,8 @@ backward), switching by a Markov chain. For z = +1 this is HalfCheetah-v5's own 
 observation and a noisy direction signal y_t = z_t v_t + sigma eps_t (a noisy reward), so it learns the direction only
 while it moves. Averaging the forward and backward gaits stands still and learns nothing: a large-scale mirror world.
 The tracker is the exact filter on y_t; the dynamics do not depend on the direction, only the reward does.
+`wrong_way` (X3b) multiplies the reward of moving against regime i's direction by wrong_way[i]: the regime-known best
+policies are unchanged (they move the right way), but a wrong guess costs more in one regime (unequal stakes).
 """
 from __future__ import annotations
 
@@ -27,6 +29,7 @@ class CheetahSwitch:
     horizon: int = 1000
     gamma: float = 0.99
     ctrl_cost: float = 0.1
+    wrong_way: tuple = (1.0, 1.0)
 
     @property
     def T_arr(self) -> np.ndarray:
@@ -78,7 +81,9 @@ class CheetahBatch:
         out = [e.step(ai) for e, ai in zip(self.envs, a)]
         self.obs = np.stack([o[0] for o in out])
         v = np.array([o[4]["x_velocity"] for o in out])
-        reward = SIGNS[self.z] * v - self.cfg.ctrl_cost * (a ** 2).sum(1)
+        progress = SIGNS[self.z] * v
+        progress = np.where(progress >= 0, progress, np.asarray(self.cfg.wrong_way)[self.z] * progress)
+        reward = progress - self.cfg.ctrl_cost * (a ** 2).sum(1)
         y = SIGNS[self.z] * v + self.cfg.sigma * eps
         self.b = filter_update(self.cfg, self.b, v, y)
         if not fixed and switch_u is not None:
