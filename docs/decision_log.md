@@ -1014,3 +1014,16 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Pendulum's stakes ratio is about 2.1 (next-step torque curvature), so the edge is about 1% here, against 11 points in the LQ world AO-U.
   - Against averaging-type rules, the information term is decisive.
   - A large-scale test of SIW's distinctive value needs strongly unequal stakes under prolonged uncertainty. That is a design for a follow-up, not something X1 or X1b could show.
+
+## 2026-10-25 — X2 outcome: met; regime-aware ProtoHedge improves tail risk by 3.7% on ProtoHedge's stochastic-volatility benchmark and costs nothing in Black–Scholes
+
+- **Pre-registered non-inferiority: met in both worlds, and both changes are improvements.** Test CVaR5 change of regime-aware ProtoHedge (stakes) against single-library ProtoHedge:
+  - Black–Scholes +0.9% [+0.6, +1.1];
+  - stochastic volatility +3.7% [+2.9, +4.5].
+- **Exploratory, stochastic volatility:**
+  - stakes against averaging +2.3% [+2.0, +2.6], consistent with P1 even with fitted regime volatilities of only 18.7% and 22.2%;
+  - against the ProtoSAC-style library with the belief +2.7% [+1.8, +3.7];
+  - against Deep Hedging −3.8% [−4.7, −2.7] without the belief and −0.3% (not significant) with it.
+  - The belief hurt Deep Hedging's tails: −3.4%.
+- **Exploratory, Black–Scholes:** every agent lies within 3%; stakes against Deep Hedging +3.1% without the belief and +1.7% with it.
+- **Reading.** On ProtoHedge's own simulated benchmarks, the regime structure has no cost where there are no regimes. Where volatility varies, it lowers tail risk by closing about half of ProtoHedge's gap to Deep Hedging, which still has the thinnest tails there. This is the first improvement over ProtoHedge on its own benchmark; the others are D2's correlation market (+7%) and the LQ worlds.

@@ -1,0 +1,39 @@
+{
+  "git_commit": "3cddea2590afc9d0450bdc6dfd1729478a968b56",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "X2",
+  "smoke": false,
+  "protocol": {
+    "worlds": [
+      "BS",
+      "SV"
+    ],
+    "world": {
+      "steps": 10,
+      "dt": 0.02
+    },
+    "sizes": {
+      "train": 10000,
+      "val": 4000,
+      "test": 20000
+    },
+    "world_seeds": {
+      "train": 301,
+      "val": 302,
+      "test": 303
+    },
+    "cases_per_library": 8,
+    "epochs": 400,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "criteria": {
+      "noninferiority_margin": 0.05
+    }
+  },
+  "wall_seconds": 13784.166639089584
+}
