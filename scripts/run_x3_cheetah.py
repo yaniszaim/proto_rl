@@ -355,8 +355,8 @@ def grade(out, proto, lib, runs, lines):
     gap = (piv["oracle"] - piv["siw"]) / abs(piv["oracle"])
     rows.append({"id": "siw_gap_to_oracle", "pass": bool(gap <= crit["max_gap_to_oracle"]),
                  "detail": f"{gap:+.1%} (allowed up to {crit['max_gap_to_oracle']:.0%})"})
-    rows.append({"id": "avg_trapped", "pass": bool(piv["avg"] <= piv["none"] + crit["trap_margin"] * abs(piv["oracle"])),
-                 "detail": f"averaging {piv['avg']:.0f} vs no control {piv['none']:.0f}"})
+    rows.append({"id": "avg_below_half_of_siw", "pass": bool(piv["avg"] < crit["avg_fraction_of_siw"] * piv["siw"]),
+                 "detail": f"averaging {piv['avg']:.0f} vs SIW {piv['siw']:.0f} (no control {piv['none']:.0f})"})
     for b in ("mlp_belief", "history", "map"):
         e, lo, hi = paired("siw", b)
         rows.append({"id": f"exploratory_siw_vs_{b}", "pass": None, "detail": f"{e:+.0f} [{lo:+.0f}, {hi:+.0f}]"})

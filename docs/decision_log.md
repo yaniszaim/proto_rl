@@ -943,3 +943,27 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Prediction:** regime-aware ProtoHedge is non-inferior to single-library ProtoHedge in both worlds (lower bound of the test CVaR5 change above −5%, bootstrap over test paths).
 - **Exploratory:** comparisons against averaging, proto_belief and Deep Hedging with and without the belief; whether the belief helps Deep Hedging.
 - **Expectation, written now:** parity, i.e. no improvement. Where regimes do change the action (D2's correlation-sign market), regime-aware ProtoHedge was 7% better; these benchmarks are not such markets.
+
+## 2026-10-24 — X3 pre-registration: HalfCheetah with a hidden, switching direction, before any X3 comparison run
+
+- **Why.** This is ProtoSAC's domain, MuJoCo, made into a hidden-regime task. HalfCheetah-v5 with reward z·v − 0.1‖a‖², where the direction z (forward or backward) switches with stay probability 0.995 (about 5 switches per 1000-step episode).
+  - The tracker is the exact filter on a noisy direction signal z·v + N(0, 1), so the direction is learned only while the cheetah moves. Averaging the two gaits risks standing still and learning nothing: a large-scale mirror world (P8).
+  - Code: `src/protorl/benchmarks/cheetah_switch.py`, `scripts/run_x3_cheetah.py`. Protocol: `configs/x3_protocol.yaml`.
+- **Development learning check** (seed 100, 300k TD3 steps, direction known): projected case libraries of 32 cases reach 6,500 forward and 6,130 backward, against 7,019 and 7,085 for networks. That is 7.4% and 13.5% behind, within the 15% gate.
+- **Agents.**
+  - Per-direction case libraries (32 projected cases, 300k steps each), combined under the hidden direction through the exact belief:
+    - SIW maximises −‖μ0 − μ1‖²(b0 k (1 − c)² + b1 k c²) + λ I. The information I comes from a next-velocity model fitted on rollouts of random gait blends, through the Gaussian-mixture formula; λ = κ K̄ ‖μ0 − μ1‖², with κ chosen from {0.5, 1, 2, 4, 8} on separate development episodes (smallest gap to the oracle).
+    - Averaging and MAP; the oracle uses the true direction.
+  - End-to-end learners with 600k steps each (the two libraries' total budget):
+    - a network on (observation, belief);
+    - a ProtoSAC-style library of 64 projected cases on (observation, belief);
+    - a network on the observation plus the last 8 velocities and direction signals, with no tracker.
+  - Seeds 0–4; the test tape has 20 episodes of 1000 steps (seed 40001).
+- **Gate.** Direction-known case libraries within 15% of direction-known networks, for both directions.
+- **Predictions** (return differences across seeds, 95% t-interval):
+  1. SIW beats the ProtoSAC-style single library (interval above 0).
+  2. SIW beats averaging (interval above 0).
+  3. Averaging earns less than half of SIW's return.
+  4. SIW is within 20% of the oracle.
+  - Exploratory: SIW against MAP (expected about equal in a near-symmetric task, as MAP did in the mirror world AO-E), the belief network and the history network.
+- **Expectation, written now.** The black-box network may match SIW (as in B2). The forward and backward gaits are not exact mirror images, so averaging may move somewhat rather than be exactly trapped; prediction 3 is worded for that.

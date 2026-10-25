@@ -1,4 +1,6 @@
-# X3 protocol (DRAFT for the smoke test and the development learning check; frozen in the decision log before the run).
+# X3 protocol: HalfCheetah with a hidden, switching direction. Written 2026-10-24 BEFORE any X3 comparison run (only
+# a smoke test and the development learning check on seed 100: case libraries 6500 / 6130 vs networks 7019 / 7085,
+# forward / backward, 300k steps). Do not edit after the run.
 world: {name: C-Dir, stay: 0.995, sigma: 1.0, horizon: 1000, gamma: 0.99, ctrl_cost: 0.1}
 cases_per_regime: 32
 tau: 1.0
@@ -12,6 +14,6 @@ td3_end_to_end_steps: 600000
 end_to_end: [mlp_belief, single_library, history]
 velocity_model: {episodes: 30, iterations: 4000}
 kappa_grid: [0.5, 1.0, 2.0, 4.0, 8.0]
-seeds: [0, 1, 2]
+seeds: [0, 1, 2, 3, 4]
 eval: {n: 20, seed: 40001, gate_n: 10, gate_seed: 40002, dev_n: 10, dev_seed: 41000}
-criteria: {gate_tolerance: 0.15, max_gap_to_oracle: 0.20, trap_margin: 0.05}
+criteria: {gate_tolerance: 0.15, max_gap_to_oracle: 0.20, avg_fraction_of_siw: 0.5}
