@@ -1189,3 +1189,16 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Exploratory: fine-tuned against from-scratch learners (X3c); zero-shot learners against SIW with equal stakes, since both ignore the new stakes.
 - **Expectation, written now.** Open. Starting from learners that can run both ways removes the exploration problem. X3e measures whether TD3 then learns the stakes-aware commitment rule under the 8× penalty, or collapses again. If the fine-tuned learners match SIW, SIW's advantage in the hard world is that it needs no retraining, not a better final policy.
 - **Compute.** About 4 hours on 3 workers, after X3d.
+
+## 2026-10-25 — X3d outcome: 0 of 2 met; in X3's own world, SIW and the end-to-end learners cannot be separated even on 100 episodes
+
+- **Pre-registered: neither holds** (X3's world, σ = 1, equal stakes; 5 seeds, X3b's 100-episode tape):
+  1. SIW against the ProtoSAC-style single library: +206 [−804, +1,216].
+  2. SIW against the belief network: +276 [−597, +1,149].
+- **Mean returns:** oracle 3,425; SIW 3,341; single library 3,135; averaging 3,122; belief network 3,065; MAP 2,792.
+- **Why the intervals are wide.** The spread is between seeds, not within them. SIW follows the quality of its seed's libraries: the oracle ranges from 2,600 to 4,111 by seed, and SIW from 2,566 to 4,147. The end-to-end learners are uniform (2,847–3,428).
+  - SIW leads by about 1,100 in seeds 0 and 4 and trails by 280–450 in seeds 1–3. With 100 episodes per seed, more test episodes would not help; more seeds, or more reliable libraries, would.
+- **Reading.**
+  - X3's prediction 1 fails again with an adequate test tape. In the easy world SIW matches the end-to-end learners, as B2 found in the LQ worlds: interpretability at no measurable cost, but no improvement.
+  - The improvement appears where the theory places it, with slow identification and unequal stakes (X3c: +1,144 to +1,226).
+  - Limitation to state: SIW is bounded by its libraries. Per-direction libraries trained with the direction fixed vary by seed and stall after reversals (X3's diagnosis). Training libraries that see switches is the natural remedy and is untested.
