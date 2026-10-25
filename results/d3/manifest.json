@@ -1,0 +1,114 @@
+{
+  "git_commit": "460790477a221fbfaedda1b72e26f2a8e874d604",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "D3",
+  "tag": "d3",
+  "arms": [
+    "regime_stakes",
+    "regime_avg",
+    "proto_single",
+    "proto_belief",
+    "dh_none",
+    "dh_belief"
+  ],
+  "tickers": [
+    "AAPL",
+    "IWM",
+    "NVDA",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "XLE",
+    "XLF",
+    "XLK",
+    "XLV"
+  ],
+  "seeds": [
+    1234,
+    2345,
+    3456
+  ],
+  "epochs": 800,
+  "protocol": {
+    "data": {
+      "panel": "the empirical ProtoHedge study's NEW_PANEL_DECISION_V2 (licensed; read locally, never committed)",
+      "underlyings": [
+        "AAPL",
+        "IWM",
+        "NVDA",
+        "QQQ",
+        "SPY",
+        "TLT",
+        "XLE",
+        "XLF",
+        "XLK",
+        "XLV"
+      ],
+      "liability": "european_call",
+      "splits": "the study's fixed chronological splits (train to 2018, validation 2019-2021, test 2022-02 to 2024-12)",
+      "world": "the study's (normalised prices, inventory P&L, costs, trade and position bounds +-1)"
+    },
+    "regimes": {
+      "model": "A5's 2-state Gaussian HMM per underlying on CRSP daily log returns, fitted on 2005-2018 (10 starts, seed 0)",
+      "belief": "causal filter, P(volatile | returns up to and including the decision day), at every decision step",
+      "number_of_regimes": "2, as pre-registered in A5 (C2 has not been run)"
+    },
+    "arms": [
+      "regime_stakes",
+      "regime_avg",
+      "proto_single",
+      "proto_belief",
+      "dh_none",
+      "dh_belief"
+    ],
+    "analytic": [
+      "delta",
+      "unhedged"
+    ],
+    "cases_per_library": 10,
+    "cases": "k-means medoids (the study's KMeans + closest real state) of the states visited by the analytic delta hedge on training episodes. Regime libraries pool states by the most likely regime with one shared scaling. proto_single uses the study's own extraction; proto_belief adds the belief as a case coordinate.",
+    "stakes": "k proportional to the HMM regime variance (SIW = stakes weighting here, Proposition P4)",
+    "seeds": [
+      1234,
+      2345,
+      3456
+    ],
+    "training": {
+      "epochs": 800,
+      "lr": 0.001,
+      "clipvalue": 1.0,
+      "global_clipnorm": 1.0,
+      "action_penalty_weight": 0.001,
+      "delta_penalty_weight": 0.002,
+      "selection_alpha_action_abs": 0.005,
+      "selection_alpha_delta_abs": 0.01,
+      "selection_alpha_bound_occupancy": 0.1
+    },
+    "inference": "Pooled relative change (candidate - baseline) / |baseline| of test CVaR5, CVaR averaged over seeds per underlying, then the mean over the ten underlyings. 95% paired circular block bootstrap over test episodes in time order (block 20, 2000 replicates, block starts shared across underlyings, seed 20261024).",
+    "criteria": {
+      "gate_reproduction_tolerance": 0.1,
+      "noninferiority_margin": 0.05
+    },
+    "predictions": [
+      "gate: the re-implementation reproduces the study's single-library ProtoHedge on validation (within 10%)",
+      "H1: regime_stakes is non-inferior to proto_single in test CVaR5 (lower bound of the pooled change above -5%)",
+      "H2: regime_stakes is at least as good as dh_none and as dh_belief in test CVaR5 (pooled estimate >= 0)"
+    ],
+    "exploratory": [
+      "regime_stakes vs regime_avg",
+      "regime_stakes vs proto_belief",
+      "dh_belief vs dh_none",
+      "proto_belief vs proto_single",
+      "volatile-start and calm-start test episodes",
+      "CVaR50 and mean",
+      "spot hedge ratios by regime (playbooks)",
+      "the study's validation-tuned single-library model"
+    ],
+    "note": "The calibration (results/d3_option_calibration) found the regime's decision value small; in fact, regime-specific hedge ratios fitted to the agents' CVaR50 objective lost 7.7% of validation CVaR5 against a regime-blind fit, because 2005-2018 volatile periods were sell-offs and the fit learns to hedge less in them. Regime-aware learners trained on CVaR50 may learn the same drift, so H1 may fail; a failure is a real-data finding, not a reason to retune.",
+    "amendment_2026_10_24": "Written after the first launch was stopped 30 minutes in (10 proto_single runs at seed 1234, no regime-arm or comparison result), before any comparison. The early gate check found that the study's training worlds use dt = 0.02 (its runner's merged default config), while its saved models were scored in worlds with the class default dt = 1/252, so its reported validation and test numbers come from models seeing a time-left feature 5 times smaller than in training. Scored in their training world, the study's seed-1234 models match this re-implementation to -1.2% on validation (the reported scores differ by -12.7%). Changes: (1) every D3 world uses dt = 0.02, the study's training value, for training, checkpoint selection and scoring; (2) the reproduction gate compares proto_single with the study's saved models scored in that world, same 10% tolerance; (3) the progress log shows validation results only. Arms, configuration, seeds, hypotheses H1 and H2, margins and inference are unchanged. The stopped run's outputs are kept outside the repository (protorl_d3_aborted_dt1_252) and are not used."
+  },
+  "run_dir": "protorl_d3",
+  "wall_seconds": 27919.192890882492
+}

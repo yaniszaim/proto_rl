@@ -893,3 +893,38 @@ Every choice that later results depend on is recorded here *before* the runs tha
   5. In P-U, SIW beats MAP.
   - Exploratory: SIW against the belief network and the history network.
 - **Expectation, written now.** The black-box network on (observation, belief) may match or beat SIW, as in B2. The theory (P8–P9) predicts that the single library, which is continuous in the belief even with a learned projection, keeps turn-off beliefs. Whether they trap it is the test.
+
+## 2026-10-24 — D3 outcome: not met; regime-aware ProtoHedge is slightly worse than single-library ProtoHedge on real options
+
+- **Gate: passed.** proto_single reproduces the study's saved models scored in their training world: mean +0.0% on validation, every underlying within 10%.
+- **H1: not met.** Regime-aware ProtoHedge against single-library ProtoHedge in test CVaR5: −3.8% [−8.4%, −0.2%]. The lower bound is below the −5% margin, and 3/10 underlyings improve.
+  - The loss sits in calm-start episodes, −10.5% [−15.8, −5.0]; volatile starts are −1.1% (neutral). This is the calibration's warning come true: regime libraries trained on CVaR50 learn the training years' "hedge less when volatile" drift.
+- **H2: met** (estimates ≥ 0, intervals include 0): +7.9% against Deep Hedging and +5.9% against Deep Hedging with the belief.
+- **Exploratory.**
+  - Stakes against averaging: +1.1% in CVaR5, and +2.2% [+0.4, +4.0] in CVaR50.
+  - The belief helps Deep Hedging in its training objective: CVaR50 +5.8% [+2.5, +8.5], CVaR5 +2.1% (not significant).
+  - proto_belief against proto_single: −2.3% (not significant).
+- **The larger finding.** Scored consistently, every learned hedger has far fatter test tails than the plain delta hedge: CVaR5 −0.104 (ProtoHedge), −0.106 (regime-aware) and −0.109/−0.115 (Deep Hedging), against −0.071 for delta. In CVaR50, their training objective, they match it (about −0.040).
+- **Reading.** On real options, the volatility regime has no decision value for these hedgers out of sample, as the calibration predicted. The paper's real-data section reports an honest negative for regime awareness, plus the finding that learned hedgers trained on CVaR50 have fat left tails relative to delta hedging.
+
+## 2026-10-24 — Study audit, test part, and A5 rerun on consistent outcomes (deferred until D3 was graded)
+
+- **Reproduction.** The paper's pooled table reproduces exactly (European mean-selected CVaR5 difference +0.0191). Individual test episodes reproduce to 6e-5, except four values in Asian QQQ and XLK (up to 4.3e-3), which is float noise at edge cases.
+- **Paper's headline, scored consistently** (ProtoHedge minus Deep Hedging, test CVaR5, pooled, the study's bootstrap):
+
+  | Selection | As published | Consistent, same models | Consistent, re-selected |
+  |---|---|---|---|
+  | European, mean-selected | +0.019 [0.009, 0.026] | +0.003 [−0.012, 0.015] | +0.004 [−0.009, 0.015] |
+  | European, CVaR-selected | +0.029 [0.021, 0.034] | +0.010 [−0.002, 0.019] | +0.017 [0.007, 0.024] |
+  | Asian | not significant | not significant | not significant |
+
+  - The mean-gain advantage over Deep Hedging survives everywhere and grows slightly; for example, European mean-selected goes from +0.0024 to +0.0041/+0.0047, significant.
+  - So the tail-risk headline shrinks by 40–90%: the mean-selected model's advantage disappears, and the CVaR-selected model keeps about half.
+- **A5 rerun** (pre-registered protocol unchanged; inputs are the consistent test outcomes of the consistent selection). ProtoHedge's tail edge over Deep Hedging, calm minus volatile contrast:
+  - European, mean-selected: −0.035 [−0.047, −0.008];
+  - European, CVaR-selected: −0.017 [−0.028, −0.005];
+  - Asian, mean-selected: −0.023 [−0.036, −0.004];
+  - Asian, CVaR-selected: −0.018 [−0.029, −0.005].
+  - All four now show clear regime dependence; originally only the two European ones did. The European mean-selected model is worse than Deep Hedging in volatile periods (−0.018).
+- **Reading.** The regime strongly affects *which* hedger wins (A5), yet giving ProtoHedge regime knowledge does not help it hedge (D3). A regime that changes relative performance is not the same as a regime with decision value; this is C2's point, on real data.
+- **For the researcher's empirical paper:** its tail-risk claims need the consistent scoring. Outputs: `results/study_audit/SUMMARY_test.md`, `results/i5_rescored/`.

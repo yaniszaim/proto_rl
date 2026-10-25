@@ -1,0 +1,16 @@
+{
+  "git_commit": "460790477a221fbfaedda1b72e26f2a8e874d604",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "I5",
+  "runs_dir": "a5_inputs_consistent",
+  "block": 20,
+  "n_boot": 2000,
+  "seed": 20261021,
+  "train": [
+    "2005-01-01",
+    "2018-12-31"
+  ],
+  "wall_seconds": 72.94955015182495
+}

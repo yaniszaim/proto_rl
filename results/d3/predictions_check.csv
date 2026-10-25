@@ -1,0 +1,5 @@
+id,pass,detail
+gate_reproduces_study_proto,True,"validation CVaR5 of proto_single vs the study's saved models: mean relative difference +0.0% (allowed within 10%); by underlying AAPL -0.7%, IWM +1.8%, NVDA -6.3%, QQQ -1.2%, SPY +9.7%, TLT +0.1%, XLE -3.2%, XLF +6.6%, XLK -6.6%, XLV -0.1%"
+H1_noninferior_to_proto_single,False,"test CVaR5 change -3.8% [-8.4%, -0.2%] (non-inferior if the lower bound exceeds -5%)"
+H2_at_least_as_good_as_dh_none,True,"test CVaR5 change +7.9% [-7.4%, +18.6%] (pass if the estimate is >= 0)"
+H2_at_least_as_good_as_dh_belief,True,"test CVaR5 change +5.9% [-8.8%, +15.4%] (pass if the estimate is >= 0)"

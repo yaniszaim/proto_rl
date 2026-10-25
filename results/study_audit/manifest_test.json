@@ -1,0 +1,12 @@
+{
+  "git_commit": "460790477a221fbfaedda1b72e26f2a8e874d604",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "study_audit_test",
+  "panel_seed": 20260828,
+  "block": 20,
+  "n_boot": 2000,
+  "reproduction_max_abs_test_offset_diff": 0.004332143813371658,
+  "wall_seconds": 126.12007212638855
+}
