@@ -1,0 +1,9 @@
+# X2 protocol (DRAFT for the smoke test; frozen in the decision log before the run).
+worlds: [BS, SV]
+world: {steps: 10, dt: 0.02}           # the simple world's defaults otherwise (vol 0.2, vol-of-vol 0.5, costs)
+sizes: {train: 10000, val: 4000, test: 20000}
+world_seeds: {train: 301, val: 302, test: 303}
+cases_per_library: 8                   # single libraries get 16
+epochs: 400
+seeds: [0, 1, 2]
+criteria: {noninferiority_margin: 0.05}

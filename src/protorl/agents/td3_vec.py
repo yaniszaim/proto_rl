@@ -89,9 +89,10 @@ class ProjectedCasePolicy(nn.Module):
     only the similarity is learned."""
 
     def __init__(self, cases: np.ndarray, a_max: float, tau: float = 1.0, mean=None, std=None, init_actions=None,
-                 latent: int = 32, hidden: int = 64, proj_state=None):
+                 latent: int = 32, hidden: int = 64, proj_state=None, A: int = 1):
         super().__init__()
         cases = np.asarray(cases, dtype=float)
+        self.A = int(A)
         d = cases.shape[1]
         self.register_buffer("cases", torch.as_tensor(cases, dtype=torch.float32))
         self.register_buffer("mean", torch.as_tensor(np.zeros(d) if mean is None else mean, dtype=torch.float32))
@@ -100,8 +101,9 @@ class ProjectedCasePolicy(nn.Module):
         if proj_state is not None:
             self.proj.load_state_dict(proj_state)
         self.a_max, self.tau, self.latent, self.hidden = float(a_max), float(tau), latent, hidden
-        init = np.zeros(len(cases)) if init_actions is None else np.clip(np.asarray(init_actions) / a_max, -0.995, 0.995)
-        self.theta = nn.Parameter(torch.as_tensor(np.arctanh(init), dtype=torch.float32))
+        init = np.zeros((len(cases), self.A)) if init_actions is None else \
+            np.clip(np.asarray(init_actions, dtype=float).reshape(len(cases), self.A) / a_max, -0.995, 0.995)
+        self.theta = nn.Parameter(torch.as_tensor(np.arctanh(init), dtype=torch.float32))      # (K, A)
 
     def weights(self, o):
         z = self.proj((o - self.mean) / self.std)
@@ -109,13 +111,13 @@ class ProjectedCasePolicy(nn.Module):
         return torch.softmax(-((z[:, None, :] - zc[None]) ** 2).sum(-1) / self.tau, dim=-1)
 
     def forward(self, o):
-        return (self.weights(o) * (self.a_max * torch.tanh(self.theta))[None]).sum(-1, keepdim=True)
+        return self.weights(o) @ (self.a_max * torch.tanh(self.theta))                         # (n, A)
 
     def rebuilt(self, cases: np.ndarray) -> "ProjectedCasePolicy":
         with torch.no_grad():
-            init = self(torch.as_tensor(cases, dtype=torch.float32))[:, 0].numpy()
+            init = self(torch.as_tensor(cases, dtype=torch.float32)).numpy()
         return ProjectedCasePolicy(cases, self.a_max, self.tau, self.mean.numpy(), self.std.numpy(), init,
-                                   self.latent, self.hidden, proj_state=self.proj.state_dict())
+                                   self.latent, self.hidden, proj_state=self.proj.state_dict(), A=self.A)
 
 
 def train_td3_vec(reset, observe, step, make_actor, A: int, a_max: float, cfg: VecTD3Config, seed: int,
