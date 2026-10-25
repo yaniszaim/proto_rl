@@ -1131,3 +1131,17 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Exploratory: each learner against MAP and the oracle.
 - **Expectation, written now.** X3's learners scored 3,036 and 2,961 on 20 episodes, with per-episode standard deviations of 500–700, so SIW is likely ahead by about 300. With 5 seeds whose libraries differ in quality, the intervals may still include 0. The result is reported either way. X3's prediction 1 stays failed as X3's result; X3d is a separate, adequately sized test.
 - **Compute.** About 4 hours on 3 workers, after X3c.
+
+## 2026-10-25 — X4 calibration (real data, before any learning run): market regimes have no out-of-sample decision value for allocation, so no X4 learning experiment on this design
+
+- **Why.** The researcher asked for more real-data evidence, and D3 (hedging on the option panel) found none. Allocation between the market and T-bills is where regime models are most often used. It is also where SIW's stakes rule has a closed-form meaning: for mean-variance utility, belief-weighted regret minimisation (P10) is the Bayes one-day allocation.
+- **Design** (`scripts/fetch_french_factors.py`, `scripts/x4_allocation_calibration.py`, `results/x4_calibration/`). Public Fama–French daily market excess returns.
+  - A two-state Gaussian HMM is fitted on 1927–1990 only. The causal belief, propagated one day, sets the next day's allocation. Regime-known allocations are mean-variance optimal, capped to [0, 1.5]; risk aversion is set so that the one-regime allocation is 1.
+  - Scored on 1991–2007 only. 2008 onward is untouched.
+- **Result.**
+  - Fitted regimes: calm +16.8%/yr at 9.5% volatility; volatile −33.9%/yr at 31.7%. Regime-known allocations are 1.5 and 0, and the belief is uncertain on 30% of days.
+  - Every regime rule loses to holding the market in certainty equivalent. Holding earns +5.46%/yr; averaging +3.84%, regret stakes +3.21%, curvature stakes +2.48%, MAP +1.96%. The timing rules do cut drawdowns (curvature stakes −36% against −54%).
+  - Regret stakes against averaging: −0.63 points [−3.29, +2.07] (block bootstrap).
+  - Three variants fixed in advance and all reported (weekly rebalancing, twice the risk aversion, 1 bp costs) give the same ordering: the static allocation is best and averaging is the least-bad timing rule.
+- **Reading.** As in D3, the volatility regimes an HMM finds in market returns do not change the best decision out of sample enough to pay for acting on them. A regime-aware method cannot improve where regimes carry no decision value, so this design is not pursued and 2008 onward stays unused.
+  - Real-data tests of SIW need a domain where regimes demonstrably change the right action. Candidates for the researcher: storage arbitrage on electricity prices with scarcity regimes, or demand regimes in retail inventory.
