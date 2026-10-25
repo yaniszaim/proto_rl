@@ -8,7 +8,7 @@
 \definecolor{muted}{HTML}{52616B}
 \definecolor{boxbg}{HTML}{F3F6F8}
 \hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink,
-  pdftitle={Why Averaging Fails: Propositions P1-P10},pdfauthor={Yanis Zaim}}
+  pdftitle={Why Averaging Fails: Propositions P1-P11},pdfauthor={Yanis Zaim}}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{muted}Theory draft (A3 / I3): why averaging fails}
@@ -55,12 +55,12 @@
 \begin{center}
 {\LARGE\bfseries\color{ink}Why Averaging Fails, and What Fixes It\par}
 \vspace{4pt}
-{\large\color{ink}Propositions P1--P10 for the theory section (draft for discussion)\par}
+{\large\color{ink}Propositions P1--P11 for the theory section (draft for discussion)\par}
 \vspace{6pt}
 {\small Yanis Zaim \quad\textbullet\quad October 2026 \quad\textbullet\quad experiment A3 / I3 of the experiment plan\par}
 \end{center}
 
-\textbf{Purpose.} Experiment A2 showed \emph{that} averaging the regime libraries fails in some worlds and not others. The statements below show that it \emph{must} fail whenever their assumptions hold, and identify what repairs it. There are two failure mechanisms. \emph{Stakes blindness} (P1): averaging ignores how costly a mistake is in each regime. \emph{Turn-off} (Lemma~1, P2, P5): blending opposite recommendations can produce an action that reveals nothing about the regime, and averaging can stay stuck there. P3 bounds how well \emph{any} rule that is linear in the belief can do. P4 says when the information half of SIW is irrelevant, and P6 gives the exact information weight at which SIW escapes the trap. Section~\ref{sec:state} (P7--P10) answers a different question: why the regime cannot simply be added to the state of an interpretable agent, and what SIW's stakes term means for general costs. Every statement is checked numerically against the frozen worlds of I1 and the runs of I2, B2 and D1 (Section~\ref{sec:checks}; scripts \texttt{scripts/check\_i3\_propositions.py} and \texttt{scripts/check\_state\_theory.py}).
+\textbf{Purpose.} Experiment A2 showed \emph{that} averaging the regime libraries fails in some worlds and not others. The statements below show that it \emph{must} fail whenever their assumptions hold, and identify what repairs it. There are two failure mechanisms. \emph{Stakes blindness} (P1): averaging ignores how costly a mistake is in each regime. \emph{Turn-off} (Lemma~1, P2, P5): blending opposite recommendations can produce an action that reveals nothing about the regime, and averaging can stay stuck there. P3 bounds how well \emph{any} rule that is linear in the belief can do. P4 says when the information half of SIW is irrelevant, and P6 gives the exact information weight at which SIW escapes the trap. Section~\ref{sec:state} (P7--P11) answers a different question: why the regime cannot simply be added to the state of an interpretable agent, and what SIW's stakes term means for general costs. Every statement is checked numerically against the frozen worlds of I1 and the runs of I2, B2, D1 and X3 (Section~\ref{sec:checks}; scripts \texttt{scripts/check\_i3\_propositions.py} and \texttt{scripts/check\_state\_theory.py}).
 
 \section{Setting and notation}
 \textbf{World.} A hidden regime $z_t\in\{0,\dots,R-1\}$ follows a Markov chain with transition matrix $T$. The state $x_t\in\R$ and the action $a_t\in[-\abar,\abar]$ evolve as
@@ -196,7 +196,7 @@ At $b=(\tfrac12,\tfrac12)$, $a(c)=(2c-1)\mu$ ranges over $[-|\mu|,|\mu|]$ and SI
 \numcheck{\PSIXSUMMARY}
 
 \section{Why a hidden regime is not just another state coordinate}\label{sec:state}
-A natural objection to per-regime libraries is that the regime could simply be added to the state, after which any policy class applies. The regime is not observed, so what can be added is the belief. This section makes precise what the belief changes. P7 says the belief is the right extra coordinate, and that actions can move it. P8 shows that along this coordinate the Bayes policy jumps, while every policy that is continuous in the belief has a belief at which it stops acting and stops learning. P9 shows that a case-based policy over the augmented state is such a policy, and that its blend has a fixed shape, between averaging and MAP, that ignores both stakes and information. P10 gives the general form of SIW's stakes term, and a remark measures how often the belief is uncertain.
+A natural objection to per-regime libraries is that the regime could simply be added to the state, after which any policy class applies. The regime is not observed, so what can be added is the belief. This section makes precise what the belief changes. P7 says the belief is the right extra coordinate, and that actions can move it. P8 shows that along this coordinate the Bayes policy jumps, while every policy that is continuous in the belief has a belief at which it stops acting and stops learning. P9 shows that a case-based policy over the augmented state is such a policy, and that its blend has a fixed shape, between averaging and MAP, that ignores both stakes and information. P10 gives the general form of SIW's stakes term. P11 shows that MAP, which can jump, has a trap of its own in states where its action reveals nothing. A remark measures how often the belief is uncertain.
 
 \begin{proposition}[Sufficiency, and the dual effect]\label{p:sufficient}
 \begin{enumerate}[label=(\alph*)]
@@ -262,13 +262,27 @@ Let each regime's action value $Q_i(a)$ be convex in a scalar action, with minim
 \inwords{In general, SIW's stakes term means ``minimize the expected regret over the regimes''. When each regime's cost is a parabola, this is exactly the curvature-weighted blend used in the LQ worlds. When costs are lopsided, as in inventory where a shortage costs nine times more than leftover stock, the curvature at each regime's best action is a poor summary of the cost, and the regret form is the one to use.}
 \numcheck{In D1 (inventory, exact libraries and belief), the regret form is within 0.06\% of the Bayes DP in all three worlds; the curvature form costs 6.8\% more than Bayes, and 4.6\% more than averaging, when shortages cost nine times holding.}
 
+\begin{proposition}[MAP holds its guess where nothing is revealed; SIW probes]\label{p:stall}
+Two regimes with symmetric switching, $T_{00}=T_{11}=s\in(\tfrac12,1)$, and a general (nonlinear) system. Call a state--action pair $(x,a)$ \emph{uninformative} if the next observation has the same law under both regimes. Suppose the system is in a set $S$ of states where MAP's action is uninformative and keeps the next state in $S$ (a stall).
+\begin{enumerate}[label=(\alph*)]
+\item While the system stays in $S$, the belief moves deterministically, $p_{t+1}-\tfrac12=(2s-1)(p_t-\tfrac12)$. It never crosses $\tfrac12$, so MAP keeps following the same regime's library, whatever the true regime is. After a switch during the stall, MAP's wrong guess confirms itself.
+\item Suppose that at $p=\tfrac12$, for every $x\in S$, SIW's objective is maximized by an informative blend, with a margin over the best uninformative blend that is bounded away from zero on $S$ (P6 gives the threshold on the information weight above which this holds in the mirror LQ world). If the objective is continuous in $p$ uniformly on $S$, the preference holds for $|p-\tfrac12|<\delta$. SIW then leaves the uninformative actions within $\big\lceil\log(|p_0-\tfrac12|/\delta)\big/\log\tfrac1{2s-1}\big\rceil$ steps of entering $S$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) An uninformative pair leaves the likelihood ratio equal to one, so the tracker only applies $T$: $p'=sp+(1-s)(1-p)$, which is the stated recursion. Since $0<2s-1<1$, $p_t-\tfrac12$ keeps its sign and shrinks geometrically, so $\argmax_ib_t(i)$ is constant.
+(b) The recursion gives $|p_t-\tfrac12|=(2s-1)^t\,|p_0-\tfrac12|$, which falls below $\delta$ after the stated number of steps. From then on SIW's maximizer is informative.
+\end{proof}
+\inwords{In a nonlinear system the agent can reach states where its current action teaches it nothing, such as a cheetah that has stalled. If the regime has just switched, MAP keeps acting on its old guess. Without new evidence the belief drifts toward 50/50 but never crosses it, so MAP never changes its mind. SIW values information, and the value of an informative action grows as the belief drifts toward 50/50, so it soon switches to an action that gets the system moving and reveals the regime. P8 shows that continuous blends get stuck at in-between beliefs. This statement shows that jumping like MAP is not enough either: what escapes both traps is weighing information explicitly.}
+\numcheck{In X3 (HalfCheetah with a hidden, switching direction; exploratory step-level diagnosis), MAP in steady running changed gait 0.1 times per episode and held a wrong belief for 103 steps per episode. SIW changed gait 1.9 times and held a wrong belief for 40 steps (the oracle's tracker: 15). Their return gaps to the oracle there were $-745$ and $-285$.}
+
 \begin{remark}[How often is the belief uncertain?]
 Under a fixed policy, suppose the log-odds of the belief drifts toward the true regime at $m$ nats per step while $p\in(\delta,1-\delta)$, and the regime switches with probability $\epsilon$ per step. Wald's identity gives about $2\log\frac{1-\delta}{\delta}/m$ steps in that band after each switch, so a share of about $2\epsilon\log\frac{1-\delta}{\delta}/m$ of all steps. Noise also pushes confident beliefs into the band, so this estimate is low.
 \end{remark}
 \numcheck{\POCCUPANCY\ The formula ranks the eight worlds correctly but falls short by a factor of 1.1--4.2, because of noise excursions. Uncertain beliefs are a minority of the data where acting identifies the regime quickly (about 14\% of steps in AO-E and AO-U), and the majority where identification is slow (AS-E and AS-U).}
 
 \subsection{What this means for the method}
-For a black-box policy, the belief is enough (P7(a)). In practice a network given the belief matched SIW within 5 points in every world (B2); the price is interpretability. For an interpretable, case-based policy, the belief is not enough. Its output is a continuous blend of the two regimes' cases along a fixed curve (P8(a), P9), which ranges from averaging, trapped in mirror worlds (P2), to MAP, which ignores stakes (P1(b)). Per-regime libraries place the cases where the data are, at confident beliefs, and leave the beliefs in between to a decision rule derived from the costs (stakes, P1 and P10) and from what actions reveal (information, with a threshold, P6). That rule can jump where the Bayes policy jumps (P8(b)); no fixed blend can.
+For a black-box policy, the belief is enough (P7(a)). In practice a network given the belief matched SIW within 5 points in every world (B2); the price is interpretability. For an interpretable, case-based policy, the belief is not enough. Its output is a continuous blend of the two regimes' cases along a fixed curve (P8(a), P9), which ranges from averaging, trapped in mirror worlds (P2), to MAP, which ignores stakes (P1(b)). Per-regime libraries place the cases where the data are, at confident beliefs, and leave the beliefs in between to a decision rule derived from the costs (stakes, P1 and P10) and from what actions reveal (information, with a threshold, P6). That rule can jump where the Bayes policy jumps (P8(b)); no fixed blend can. Jumping alone is not enough: MAP jumps, but holds a wrong guess wherever its action reveals nothing (P11). SIW's information term moves it out of such states.
 
 \section{Checks against the numbers}\label{sec:checks}
 \CHECKSTABLE
