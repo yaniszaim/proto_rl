@@ -1027,3 +1027,71 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - The belief hurt Deep Hedging's tails: −3.4%.
 - **Exploratory, Black–Scholes:** every agent lies within 3%; stakes against Deep Hedging +3.1% without the belief and +1.7% with it.
 - **Reading.** On ProtoHedge's own simulated benchmarks, the regime structure has no cost where there are no regimes. Where volatility varies, it lowers tail risk by closing about half of ProtoHedge's gap to Deep Hedging, which still has the thinnest tails there. This is the first improvement over ProtoHedge on its own benchmark; the others are D2's correlation market (+7%) and the LQ worlds.
+
+## 2026-10-25 — X3 outcome: 2 of 4 met; SIW is closest to the oracle and beats MAP, but the test was too noisy to separate it from the single library or averaging
+
+- **Gate: passed.** Direction-known case libraries against networks: forward 6,336 vs 7,294 (13% behind), backward 6,629 vs 6,464.
+- **Mean return** (5 seeds, 20 test episodes of 1000 steps): oracle 3,415; SIW 3,379 (gap +1.1%); ProtoSAC-style single library 3,036; belief network 2,961; averaging 2,915; MAP 2,632; history network 444; no control 0.
+- **Met:** SIW within 20% of the oracle (+1.1%).
+- **Not met:**
+  - SIW against the single library: +343 [−545, +1,231] (SIW ahead in 3 of 5 seeds).
+  - SIW against averaging: +464 [−130, +1,058] (4 of 5).
+  - Averaging below half of SIW: 2,915 against 3,379. The gaits are not mirror images, so averaging moves, as the expectation allowed.
+- **Exploratory:** SIW against MAP +747 [+50, +1,443] (5 of 5 seeds); against the belief network +418 [−402, +1,237]; against the history network +2,935 [+2,105, +3,765].
+- **Diagnosis** (exploratory; `scripts/diagnose_x3.py`, `results/x3_diagnosis/`):
+  - *The test was too small.* One episode's return varies with a standard deviation of 1,200–2,200 for the library agents (500–700 for the end-to-end learners). The dynamics are chaotic in the actions: averaging and the stakes blend at equal stakes differ only by floating-point rounding, yet scored 3,893 and 3,452 on the same 10 development episodes. A 20-episode mean has a standard error of about 350.
+  - *SIW's number is one draw of its recipe.* Refitting the velocity model (κ unchanged) lowered SIW in all 5 seeds, to 3,080 on average; SIW minus MAP becomes +448 [−424, +1,320].
+  - *Where the return is lost.*
+    - At running speed a switch is identified within a step, so the 50 steps after each switch cost every rule about the same (−21 to −32 against the oracle).
+    - The gap opens in steady running: SIW −285, averaging −440, MAP −745. When the cheetah slows or stalls, the direction signal carries no information and the belief drifts.
+    - MAP keeps its gait (0.1 gait changes per episode in steady running) and spends 103 steps per episode with a wrong belief, against SIW's 40 and 15 for the oracle's tracker. SIW changes gait 1.9 times per episode there and gets moving again, which re-identifies the direction.
+    - This is the information term's probing (P6–P8) at MuJoCo scale, not chattering, which I first suspected.
+  - The libraries were trained with the direction fixed, so even the oracle stalls after some reversals. The end-to-end learners, trained under switching, are steadier.
+- **Reading.** On HalfCheetah with equal stakes and fast identification, SIW is the best combination rule and the closest to the oracle. Its lead over MAP comes from probing in stalls. Whether it beats the end-to-end learners cannot be decided from 20 episodes. Follow-ups:
+  - larger test tapes (100 episodes);
+  - SIW averaged over velocity-model refits;
+  - the regime where theory places SIW's value, with slow identification and unequal stakes (X3b, X3c).
+
+## 2026-10-25 — X3b and X3c pre-registration: stakes asymmetry × identification speed on HalfCheetah, and SIW against end-to-end learners in the hard world, before either run
+
+- **Why.** Theory places SIW's distinctive value where beliefs stay uncertain and wrong guesses cost unequally (P1, P6, P10). X3 had neither: switches are identified within a step at running speed, and stakes were equal. X1b's edge over MAP grew with slower identification but was about 1% on Pendulum.
+- **X3b design** (`scripts/run_x3b_stakes_sweep.py`, no retraining):
+  - *Unequal stakes.* Running against regime i's direction costs w_i times more (`CheetahSwitch.wrong_way`). One direction gets w = λ ∈ {2, 4, 8}, the other 1; both orientations are run and averaged. λ = 1 is X3's world.
+  - *Identification speed.* The direction signal's noise is σ ∈ {1, 10}: X3's level (identified within a step at running speed) and a slow one (about ten steps).
+  - The regime-known best policies do not change (they run the right way), so X3's frozen libraries are reused.
+  - *Agents:*
+    - SIW with regret stakes k_i = 1 + w_i (P10: the per-unit-speed regret of running the wrong way instead of the right way, assuming equal speeds). Its stakes weight crosses one half exactly at the myopic Bayes threshold b_forward = (1 + w_1)/(2 + w_0 + w_1), e.g. 9/11 for w = (1, 8).
+    - SIW with equal stakes (X3's rule).
+    - MAP.
+    - Cost-sensitive MAP: the gait with the smaller belief-weighted regret, i.e. the same threshold without blending or information.
+    - Averaging, the stakes blend without information, and the oracle.
+  - *SIW's recipe.* The velocity model is refitted 3 times per seed (new data and initialisation). For each refit, κ is chosen as in X3 (smallest gap to the oracle on development episodes, symmetric world, at each σ) but on 30 episodes instead of 10, then held fixed across λ.
+  - *Scoring.* A new 100-episode test tape (seed 40101); seeds 0–4 (X3's libraries). SIW is averaged over refits within a seed, λ > 1 over orientations; 95% t-intervals across seeds.
+- **Development check** (seed 0's libraries, X3's 10 development episodes, one refit, λ = 8 averaged over orientations). Returns, which are this noisy (about ±350):
+
+  | σ | λ | oracle | SIW | SIW, equal stakes | cost-sensitive MAP | MAP | averaging |
+  |---|---|---|---|---|---|---|---|
+  | 1 | 1 | 3,774 | 3,892 | = SIW | 3,414 | 3,414 | 3,893 |
+  | 1 | 8 | 1,753 | 1,829 | 1,826 | 1,870 | 1,713 | 1,816 |
+  | 10 | 1 | 3,774 | 2,975 | = SIW | 2,803 | 2,803 | 2,793 |
+  | 10 | 8 | 1,753 | 1,563 | 822 | 1,353 | 308 | 581 |
+
+  At σ = 1 the stakes barely matter (beliefs are rarely uncertain at speed); at σ = 10 they dominate.
+- **X3b predictions (σ = 10):**
+  1. SIW beats MAP at λ = 8 (t-interval above 0).
+  2. SIW's advantage over MAP is larger at λ = 8 than at λ = 1.
+  3. SIW beats SIW with equal stakes at λ = 8 (the stakes term is the cause).
+  4. SIW beats averaging at λ = 8.
+  - Exploratory:
+    - SIW against cost-sensitive MAP. Theory does not order them: the Bayes policy here is close to a threshold rule, and SIW adds blending and the information term.
+    - The stakes blend; the σ = 1 panel; the refit spread.
+- **X3c design** (`scripts/run_x3c_end_to_end.py`).
+  - *Hard world:* σ = 10 and w = (1, 8), so running forward while the direction is backward costs 8 times more.
+  - *Learners:* X3's end-to-end learners, a belief network and a ProtoSAC-style library of 64 projected cases on (observation, belief). Each is trained with TD3 for 600k steps (the two libraries' budget) in the hard world itself, seeds 0–4, and scored on X3b's test tape.
+  - *Comparators:* SIW and the rules come from X3b in the same world and orientation, without retraining (SIW averaged over refits).
+- **X3c predictions:**
+  1. SIW beats the ProtoSAC-style single library.
+  2. SIW beats the belief network.
+  - Exploratory: each learner against MAP, cost-sensitive MAP, SIW with equal stakes, and the oracle.
+- **Expectation, written now.** The development check makes X3b's predictions 1, 3 and 4 likely. X3c is open: the learners train in the hard world for 600k steps while SIW's libraries never saw it, and B2's network matched SIW in the LQ worlds.
+- **Compute.** X3b about an hour on 3 workers. X3c about 4 hours on 3 workers, AC-gated and resumable, after X3b and alongside E2.

@@ -1,0 +1,9 @@
+id,pass,detail
+gate_case_libraries_learn,True,"direction-known case library within the tolerance of a direction-known network, both directions"
+siw_beats_single_library,False,"return difference +343 [-545, +1231]"
+siw_beats_avg,False,"return difference +464 [-130, +1058]"
+siw_gap_to_oracle,True,+1.1% (allowed up to 20%)
+avg_below_half_of_siw,False,averaging 2915 vs SIW 3379 (no control 0)
+exploratory_siw_vs_mlp_belief,,"+418 [-402, +1237]"
+exploratory_siw_vs_history,,"+2935 [+2105, +3765]"
+exploratory_siw_vs_map,,"+747 [+50, +1443]"

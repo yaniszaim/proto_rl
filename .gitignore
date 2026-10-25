@@ -37,3 +37,4 @@ docs/build/
 .DS_Store
 .vscode/*
 !.vscode/settings.json
+MUJOCO_LOG.TXT
