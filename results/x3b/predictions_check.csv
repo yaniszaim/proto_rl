@@ -1,0 +1,5 @@
+id,pass,detail
+slow_siw_beats_map_at_lambda_8,True,"sigma 10, lambda 8: SIW minus MAP +866 [+585, +1148]"
+slow_advantage_over_map_grows_with_lambda,True,sigma 10: 1: +6 -> 2: +108 -> 4: +377 -> 8: +866
+slow_stakes_term_is_the_cause,True,"sigma 10, lambda 8: SIW minus SIW with equal stakes +744 [+466, +1023]"
+slow_siw_beats_avg_at_lambda_8,True,"sigma 10, lambda 8: SIW minus averaging +743 [+455, +1030]"

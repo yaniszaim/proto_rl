@@ -38,3 +38,5 @@ docs/build/
 .vscode/*
 !.vscode/settings.json
 MUJOCO_LOG.TXT
+results/**/run.log
+results/e1_run.log

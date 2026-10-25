@@ -1095,3 +1095,26 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Exploratory: each learner against MAP, cost-sensitive MAP, SIW with equal stakes, and the oracle.
 - **Expectation, written now.** The development check makes X3b's predictions 1, 3 and 4 likely. X3c is open: the learners train in the hard world for 600k steps while SIW's libraries never saw it, and B2's network matched SIW in the LQ worlds.
 - **Compute.** X3b about an hour on 3 workers. X3c about 4 hours on 3 workers, AC-gated and resumable, after X3b and alongside E2.
+
+## 2026-10-25 — X3b outcome: 4 of 4 met; with slow identification, SIW's stakes term is worth up to 866 return per episode on HalfCheetah, and with fast identification its information term is what beats MAP
+
+- **Pre-registered (σ = 10, slow identification): all four hold.**
+  1. SIW beats MAP at λ = 8: +866 [+585, +1,148] per 1000-step episode (SIW 1,607, MAP 740, oracle 2,046).
+  2. The advantage grows with λ: +6 (λ = 1), +108 (2), +377 (4), +866 (8).
+  3. The stakes term is the cause: SIW beats SIW with equal stakes by +744 [+466, +1,023].
+  4. SIW beats averaging: +743 [+455, +1,030].
+  - At λ = 8, SIW beats MAP, equal-stakes SIW and averaging in all 10 seed × orientation cells.
+- **Exploratory, σ = 10, λ = 8:**
+  - SIW against cost-sensitive MAP: +265 [+97, +434]. Choosing the gait by belief-weighted regret gets most of the gain (1,341), but blending gets more, mostly in the orientation where running forward is the costly mistake (1,644 against 1,202).
+  - SIW against the stakes blend without information: −1 [−99, +96]. With slow identification, the information term adds nothing beyond stakes.
+- **Exploratory, σ = 1 (X3's world, now on 100 episodes with SIW averaged over 3 refits):**
+  - λ = 1: SIW 3,341, oracle 3,425 (gap 2.5%), averaging 3,122, MAP 2,792. SIW beats MAP (+549 [+49, +1,050]) and averaging (+219 [+9, +429]), each in 5 of 5 seeds. So X3's second prediction holds once the test is large enough, though only as a re-test.
+  - Unequal stakes barely matter here: SIW minus equal-stakes SIW is −25 to +9 at every λ, because at running speed the direction is identified within a step.
+  - SIW's lead over the stakes blend without information is +104 to +233, significant at λ = 2 (+162 [+77, +248]). This is the probing-in-stalls effect of X3's diagnosis and P11.
+- **Refits.** With 100 episodes, SIW's spread over velocity-model refits is small: within ±150 of the seed mean at σ = 1, except seed 2 at σ = 10. The κ chosen varies from 0.5 to 8 across refits without much effect. X3's apparent fragility was mostly 20-episode noise.
+- **Reading.**
+  - The two halves of SIW separate on HalfCheetah as the theory says:
+    - Stakes decide outcomes when beliefs stay uncertain and wrong guesses cost unequally (P1, P10). This is worth up to 866 over MAP and 744 over the same rule with equal stakes.
+    - Information decides outcomes when the system can stall in states that reveal nothing (P6, P11): 549 over MAP with fast identification.
+  - This is the large-scale counterpart of the LQ result in AO-U (MAP +14%, SIW +2.8%). It comes from the same frozen libraries, with no retraining: only k changes with the stakes.
+  - Whether this beats learners trained on the hard world itself is X3c (running).

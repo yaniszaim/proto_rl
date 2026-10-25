@@ -1,0 +1,25 @@
+{
+  "git_commit": "c60afa3ec07cfbf6769c12872e9b8d5109455371+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "X3b",
+  "smoke": false,
+  "noise": [
+    1.0,
+    10.0
+  ],
+  "lambdas": [
+    1.0,
+    2.0,
+    4.0,
+    8.0
+  ],
+  "refits": 3,
+  "test_tape": {
+    "n": 100,
+    "seed": 40101
+  },
+  "dev_n": 30,
+  "wall_seconds": 2938.894716978073
+}
