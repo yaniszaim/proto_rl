@@ -1202,3 +1202,21 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - X3's prediction 1 fails again with an adequate test tape. In the easy world SIW matches the end-to-end learners, as B2 found in the LQ worlds: interpretability at no measurable cost, but no improvement.
   - The improvement appears where the theory places it, with slow identification and unequal stakes (X3c: +1,144 to +1,226).
   - Limitation to state: SIW is bounded by its libraries. Per-direction libraries trained with the direction fixed vary by seed and stall after reversals (X3's diagnosis). Training libraries that see switches is the natural remedy and is untested.
+
+## 2026-10-25 — C1b's confirmation failure diagnosed, and C1c pre-registered: a cap rule that does not amplify estimation noise, before running it
+
+- **E2 flipped C1b** from met to not met. With the regime model fitted on the confirmation data seeds, SIW with learned libraries is 11.2% / 11.1% from Bayes in XO-E (supervised / unsupervised fit), against 3.4% with the exact tracker. In XO-U it is 8.3% / 8.0%, against 4.8%.
+- **Diagnosis** (post-hoc, ideal libraries, so learning plays no part):
+  - In the passive worlds the true gains are equal, so the fitted gain difference is pure estimation noise. It is 0.000–0.001 with the development data seeds, but 0.003 with the confirmation seeds ((0.345, 0.348) supervised, (0.346, 0.349) unsupervised).
+  - The information weight is capped at κ_max = 1000. At that weight, a spurious gain difference of 0.003 makes SIW probe for nothing: with ideal libraries, the confirmation-seed models cost 16.0% / 14.9% more than the true model, against 0.4% / 1.0% for the development-seed models.
+  - With the same confirmation-seed model (XO-E, supervised, E2 tape), caps of 3 and 10 cost +0.0%, 100 costs +0.5% and 1000 costs +16.1%.
+  - In development every cap from 3 to 1000 tied (worst development REC +2.3%). The pre-registered tie-break, "the largest cap, the least change to the rule", picked the one cap that is fragile.
+- **C1c rule, fixed now.** κ_max is the smallest cap tied in development that does not bind in any benchmark world with its true model. The largest ν·κ_crit there is 12 (AO 3.1, AS 10.7, XO and XS 12), so κ_max = 30.
+  - The rule leaves SIW unchanged wherever the gains are identified, and caps as tightly as development allows elsewhere.
+- **C1c design** (`scripts/run_c1b_kappa_cap.py --protocol configs/c1c/c1b_protocol.yaml`).
+  - C1b's learning runs in XO-E and XO-U (supervised and unsupervised fitted models) with κ_max = 30.
+  - Fresh data seeds (fit 207, validation 208, EM 200) and fresh training seeds (200–203).
+  - Scored on E2's evaluation tape (seed 20026), against E2's exact-tracker runs (B1b: XO-E +3.4%, XO-U +4.8%), with E2's Bayes references.
+- **Prediction (C1b's criterion):** with the cap, SIW with a fitted model is within 3 points of SIW with the exact tracker in XO-E and XO-U, for both trackers.
+- **Status of the claim.** C1b's E2 verdict stays "not met" and is reported as such. C1c tests the corrected rule on data it was not designed on. The cap of 30 was chosen after seeing that 1000 fails, but by a rule stated before any C1c number exists.
+- **Compute.** About an hour on 5 workers, after E2.

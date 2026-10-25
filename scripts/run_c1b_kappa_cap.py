@@ -11,6 +11,9 @@ Step 0 (development worlds only, ideal libraries): models fitted exactly as in C
 Step 1: C1's SIW learning runs in XO-E and XO-U with the capped weight (supervised and unsupervised trackers).
         AO-E and AO-U are unchanged by construction (their kappa is about 3, below every candidate cap).
 
+C1c (protocol configs/c1c/c1b_protocol.yaml) fixes the cap by its protocol's rule (kappa_max_fixed) and reruns step 1
+on fresh data and training seeds, reading E2's references (PROTORL_RESULTS=results/e2, PROTORL_EVAL_SEED=20026).
+
 Usage:  python scripts/run_c1b_kappa_cap.py [--workers 8]
 """
 from __future__ import annotations
@@ -96,7 +99,11 @@ def main() -> None:
 
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         # ---------------- step 0: the cap, on development worlds with ideal libraries ----------------
-        if confirmation():                                   # E2: the cap chosen in development is frozen
+        if "kappa_max_fixed" in proto:                       # C1c: the cap is set by the protocol's rule
+            cap_star = float(proto["kappa_max_fixed"])
+            worst = pd.Series({cap_star: float("nan")})
+            save_json({"kappa_max": cap_star, "fixed_by_protocol": True}, out / "cap_choice.json")
+        elif confirmation():                                 # E2: the cap chosen in development is frozen
             cap_star = float(json.loads((development_results() / "c1b" / "cap_choice.json").read_text())["kappa_max"])
             worst = pd.Series({cap_star: float("nan")})
             save_json({"kappa_max": cap_star, "frozen": True}, out / "cap_choice.json")
@@ -155,10 +162,12 @@ def main() -> None:
                        "detail": f"SIW with fitted model {v:+.1%} vs exact tracker {b1b[(w, 'siw')]:+.1%} (C1 uncapped {c1r.get((w, tr), np.nan):+.1%})"})
     checks = pd.DataFrame(checks)
     checks.to_csv(out / "predictions_check.csv", index=False)
-    save_json(run_manifest(experiment="C1b", kappa_max=cap_star, caps=caps, wall_seconds=time.time() - t0), out / "manifest.json")
-    lines = ["# C1b: capped information weight, passive key worlds", "",
-             f"Cap chosen on development worlds (ideal libraries, fitted models): kappa_max = {cap_star:g}; worst development REC by cap: "
-             + ", ".join(f"{c:g}: {v:+.1%}" for c, v in worst.items()) + ".", "",
+    name = proto.get("name", "C1b")
+    save_json(run_manifest(experiment=name, kappa_max=cap_star, caps=caps, wall_seconds=time.time() - t0), out / "manifest.json")
+    cap_line = (f"Cap fixed by the protocol's rule: kappa_max = {cap_star:g}." if "kappa_max_fixed" in proto else
+                f"Cap chosen on development worlds (ideal libraries, fitted models): kappa_max = {cap_star:g}; worst development "
+                "REC by cap: " + ", ".join(f"{c:g}: {v:+.1%}" for c, v in worst.items()) + ".")
+    lines = [f"# {name}: capped information weight, passive key worlds", "", cap_line, "",
              f"**Pre-registered success:** with the cap, SIW with a fitted model is within 3 points of SIW with the exact tracker "
              f"in XO-E and XO-U, for both trackers -> **{'MET' if checks['pass'].all() else 'NOT MET'}**.", "",
              "| Check | Pass | Detail |", "|---|---|---|"]

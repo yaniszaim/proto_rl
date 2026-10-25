@@ -1,0 +1,31 @@
+# C1c, written 2026-10-25 before any C1c run. E2's C1b failed with kappa_max = 1000, the largest of the caps tied
+# in development. Rule fixed here: the smallest cap tied in development (3-1000, worst development REC +2.3%)
+# that does not bind in any benchmark world with its true model (largest nu * kappa_crit there: 12) -> 30.
+name: C1c
+kappa_max_fixed: 30
+rule: kappa = min(nu * kappa_crit(fitted world), kappa_max), nu = 12 (as in B1b and C1)
+caps:
+- 3
+- 10
+- 30
+- 100
+- 1000
+- 1.0e12
+selection_worlds:
+- dev_E1-S
+- dev_E1-A
+- dev_E1-M
+- dev_X-S2
+- dev_X-O2
+selection: ideal libraries = the fitted world's regime-known controllers; models fitted as in C1 (100 exploratory
+  episodes, supervised); smallest worst-case development REC vs the true-model Bayes agent; ties within 0.1 points
+  -> the largest cap (the least change to the rule)
+rerun_worlds:
+- XO-E
+- XO-U
+rerun: C1's SIW learning runs (B1b recipe, supervised and unsupervised fitted models, seeds 0-4) with the capped
+  kappa
+predictions:
+- with the cap, SIW with a fitted model is within 3 points of SIW with the exact tracker (B1b) in XO-E and XO-U,
+  for both trackers
+c1_protocol: configs/c1c/c1_protocol.yaml
