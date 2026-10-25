@@ -967,3 +967,26 @@ Every choice that later results depend on is recorded here *before* the runs tha
   4. SIW is within 20% of the oracle.
   - Exploratory: SIW against MAP (expected about equal in a near-symmetric task, as MAP did in the mirror world AO-E), the belief network and the history network.
 - **Expectation, written now.** The black-box network may match SIW (as in B2). The forward and backward gaits are not exact mirror images, so averaging may move somewhat rather than be exactly trapped; prediction 3 is worded for that.
+
+## 2026-10-25 — X1 outcome: mostly not met; on Pendulum every belief-using agent ties, and the learned-projection single library is not trapped
+
+- **Gate: passed.** Case libraries match networks with the regime known (+0.1%, −0.2%, +0.0% for gains −1, −0.5, +1).
+- **Passed:** SIW beats averaging (P-E −47.1% [−49.4, −44.8]; P-U −36.7%).
+- **Not met:**
+  - Averaging is not trapped near no control: 296 and 374 against 548. It is still far behind, at +134% and +102% against the oracle.
+  - SIW does not beat the ProtoSAC-style single library: P-E +1.6% [+0.1, +3.2] (SIW slightly worse); P-U +0.9% [−0.1, +2.0].
+  - SIW's gap to the oracle is +23.5% and +27.8%, against an allowed 15%.
+  - In P-U, SIW does not beat MAP: +0.6% [+0.1, +1.2].
+- **Exploratory:**
+  - SIW against the belief network: +1.6% and +0.5%.
+  - SIW against MAP in P-E: +0.1%.
+  - SIW against the history network (no tracker): −48.7% and −36.3%.
+- **Reading.**
+  - All four agents that use the exact belief (SIW, MAP, the belief network, the projected single library) lie within about 2% of each other. Their common 21–28% gap to the oracle is the cost of detecting each switch.
+  - Swinging the pendulum reveals the polarity within a few steps, so uncertain beliefs are short-lived. SIW's stakes and information terms then add nothing over MAP. In the LQ world AO-U, where identification is slow and stakes differ, MAP cost +14% against SIW's +2.8% (A2).
+  - The learned projection lets the single library's weights depend on the belief steeply (MAP-like). P9's fixed-shape result therefore does not cover it, though P8's continuity argument still does: a steep continuous policy has only a narrow turn-off region, from which noise frees it.
+  - B2's single library, with raw-space similarity, lost by 13–25 points, consistent with P9; this one did not.
+- **Consequences for the paper's claims.**
+  - Restate the case-based baseline result as architecture-specific: fixed similarity is trapped, while a learned similarity can learn to behave like MAP.
+  - Locate SIW's advantage where theory puts it, with slow identification and unequal stakes. The LQ worlds show it; X1 does not test it.
+  - Interpretability per regime (exact decomposition into each regime's cases) remains a structural difference from a single library.

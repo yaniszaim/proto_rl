@@ -1,0 +1,82 @@
+{
+  "git_commit": "7d2f1451c889cfcb13fcbc1b44d461b544828a60",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "X1",
+  "smoke": false,
+  "protocol": {
+    "worlds": [
+      {
+        "name": "P-E",
+        "gains": [
+          1.0,
+          -1.0
+        ],
+        "stay": 0.98,
+        "sigma": 0.2
+      },
+      {
+        "name": "P-U",
+        "gains": [
+          1.0,
+          -0.5
+        ],
+        "stay": 0.98,
+        "sigma": 0.2
+      }
+    ],
+    "cases_per_regime": 16,
+    "tau": 1.0,
+    "nu": 12.0,
+    "history_window": 8,
+    "td3": {
+      "total_steps": 100000,
+      "n_env": 16,
+      "horizon": 200,
+      "warmup": 5000,
+      "batch": 256,
+      "lr_actor": 0.001,
+      "lr_critic": 0.001,
+      "gamma": 0.99,
+      "polyak": 0.005,
+      "expl_noise": 0.1,
+      "policy_noise": 0.2,
+      "noise_clip": 0.5,
+      "policy_delay": 2,
+      "hidden": 256,
+      "refresh_steps": [
+        25000,
+        50000,
+        75000
+      ],
+      "refresh_window": 20000,
+      "eval_every": 20000
+    },
+    "td3_end_to_end_steps": 200000,
+    "end_to_end": [
+      "mlp_belief",
+      "single_library",
+      "history"
+    ],
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "eval": {
+      "n": 1000,
+      "seed": 30001,
+      "gate_n": 500,
+      "gate_seed": 30002
+    },
+    "criteria": {
+      "gate_tolerance": 0.1,
+      "trap_fraction": 0.9,
+      "max_gap_to_oracle": 0.15
+    }
+  },
+  "wall_seconds": 20648.481508731842
+}
