@@ -1001,3 +1001,16 @@ Every choice that later results depend on is recorded here *before* the runs tha
   2. In P-U, SIW's advantage over MAP grows from σ_obs = 0 to 1.0.
   3. In P-E (equal stakes), SIW stays within 2% of MAP at every noise level.
   4. In P-E, stakes weighting without information (which equals averaging under equal stakes) is worse than SIW at σ_obs ≥ 0.5.
+
+## 2026-10-25 — X1b outcome: 3/4 checks hold; SIW's edge over MAP grows with slower identification, but is about 1% on Pendulum
+
+- **In P-U (unequal stakes), SIW minus MAP by tracker noise σ_obs:** +0.6% (0), −0.5% [−0.8, −0.3] (0.25), −1.0% [−1.8, −0.3] (0.5), −1.0% [−3.9, +1.8] (1.0).
+  - The advantage grows, as predicted, and is significant at moderate noise.
+  - The check at σ_obs = 1.0 misses, because its interval includes 0.
+- **In P-E (equal stakes), SIW stays within 1.1% of MAP at every level**, as predicted.
+- **Stakes weighting without the information term**, which equals averaging under equal stakes, costs 37–51% more than SIW in P-E, as predicted. This is the averaging trap; MAP avoids it through its tie-break.
+- **Reading.**
+  - On a nonlinear task SIW behaves as "MAP plus stakes". Its edge over MAP scales with stakes asymmetry and with how long beliefs stay uncertain.
+  - Pendulum's stakes ratio is about 2.1 (next-step torque curvature), so the edge is about 1% here, against 11 points in the LQ world AO-U.
+  - Against averaging-type rules, the information term is decisive.
+  - A large-scale test of SIW's distinctive value needs strongly unequal stakes under prolonged uncertainty. That is a design for a follow-up, not something X1 or X1b could show.

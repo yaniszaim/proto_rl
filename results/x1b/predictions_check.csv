@@ -1,0 +1,5 @@
+id,pass,detail
+P-U_siw_beats_map_when_noisy,False,"SIW minus MAP at sigma_obs 1.0: -1.0% [-3.9%, +1.8%]"
+P-U_advantage_grows_with_noise,True,"SIW minus MAP: sigma_obs 0 +0.6% [+0.1%, +1.2%] -> 1.0 -1.0% [-3.9%, +1.8%]"
+P-E_siw_close_to_map,True,"0: +0.1% [-0.7%, +0.8%]; 0.25: -0.1% [-0.7%, +0.5%]; 0.5: +1.1% [+0.8%, +1.5%]; 1: +0.8% [+0.1%, +1.6%]"
+P-E_stakes_worse_than_siw_when_noisy,True,"0.5: -49.0% [-50.1%, -47.9%]; 1: -37.3% [-38.7%, -36.0%]"

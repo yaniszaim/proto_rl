@@ -1,0 +1,14 @@
+{
+  "git_commit": "9b335d59cb2d28a67845ef328606bac486ec8c9c",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "X1b",
+  "sigma_obs": [
+    0.0,
+    0.25,
+    0.5,
+    1.0
+  ],
+  "wall_seconds": 801.4317300319672
+}
