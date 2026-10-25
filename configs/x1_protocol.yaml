@@ -1,0 +1,18 @@
+# X1 protocol: Pendulum with a hidden, switching actuator. Written 2026-10-24 BEFORE any X1 comparison run (only a
+# smoke test and the development learning check on seeds 100-101, which chose the projected case policy). Do not edit
+# after the run.
+worlds:
+  - {name: P-E, gains: [1.0, -1.0], stay: 0.98, sigma: 0.2}     # mirror world: the actuator's polarity flips
+  - {name: P-U, gains: [1.0, -0.5], stay: 0.98, sigma: 0.2}     # unequal stakes: the reversed actuator is half as strong
+cases_per_regime: 16           # similarity in a learned projection (ProtoHedge-style), chosen on dev seeds
+tau: 1.0
+nu: 12.0                       # kappa = nu * kappa_crit of the LQ-equivalent world (B1b's recipe)
+history_window: 8
+td3: {total_steps: 100000, n_env: 16, horizon: 200, warmup: 5000, batch: 256, lr_actor: 0.001, lr_critic: 0.001,
+      gamma: 0.99, polyak: 0.005, expl_noise: 0.1, policy_noise: 0.2, noise_clip: 0.5, policy_delay: 2, hidden: 256,
+      refresh_steps: [25000, 50000, 75000], refresh_window: 20000, eval_every: 20000}
+td3_end_to_end_steps: 200000   # end-to-end learners face the hidden regime, so they get twice a library's budget
+end_to_end: [mlp_belief, single_library, history]
+seeds: [0, 1, 2, 3, 4]
+eval: {n: 1000, seed: 30001, gate_n: 500, gate_seed: 30002}
+criteria: {gate_tolerance: 0.10, trap_fraction: 0.9, max_gap_to_oracle: 0.15}

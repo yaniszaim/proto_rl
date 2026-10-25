@@ -866,3 +866,30 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - A Wald-identity formula ranks the worlds correctly but falls short by 1.1–4.2×, because of noise excursions.
   - It is kept only as a remark. The data-scarcity argument holds only where identification is fast, and sample efficiency is left to experiments.
 - **Reading.** For black-box networks the belief suffices (B2's network matched SIW). For case-based, interpretable policies it does not. Per-regime libraries plus a decision rule that can jump are the case-based structure consistent with the Bayes policy.
+
+## 2026-10-24 — X1 pre-registration: Pendulum with a hidden, switching actuator (nonlinear benchmark), before any X1 run
+
+- **Why (researcher's request for larger benchmarks).** Gymnasium's Pendulum swing-up with a hidden actuator regime that switches (stay 0.98, about 4 switches per 200-step episode). It has process noise σ = 0.2 on the angular velocity and no speed clip, so the regime tracker is an exact filter.
+  - P-E: gains (1, −1). The polarity flips, which makes it an exact mirror world.
+  - P-U: gains (1, −0.5). The reversed actuator is half as strong, so the stakes are unequal.
+  - Code: `src/protorl/benchmarks/pendulum_switch.py`, `src/protorl/agents/td3_vec.py`, `scripts/run_x1_pendulum.py`. Protocol: `configs/x1_protocol.yaml`.
+- **Development (seeds 100–101, regime known, 100k steps).** A network reaches discounted cost 123.
+  - Case libraries with similarity on raw observations fail: 16 cases 512, 32 cases 362, 64 cases 241 (no control ≈ 525).
+  - Cases compared in a learned projection (ProtoHedge-style; the cases stay real states and actions stay exact sums of case actions) match the network: 16 cases 122, 32 cases 123–124.
+  - So: projected case libraries with 16 cases per regime, temperature 1, and case refresh at 25/50/75% of training.
+- **Agents.** Every learner is the same TD3 with one update per transition.
+  - Per-regime case libraries, each trained 100k steps with its regime known, are combined under the hidden regime through the exact belief by SIW, averaging and MAP; the oracle uses the true regime. SIW's stakes are the next-step cost curvature 0.1 g² + 0.001, and its information term is the LQ-equivalent world's, with κ = 12 κ_crit.
+  - End-to-end learners trained 200k steps (twice a library's budget) under the hidden regime:
+    - a network on (observation, belief);
+    - a ProtoSAC-style library of 32 projected cases on (observation, belief);
+    - a network on the last 8 observations and torques, with no tracker.
+  - Seeds 0–4; shared evaluation tape (seed 30001, 1000 episodes).
+- **Gate.** The projected case library, regime known, must be within 10% of a regime-known network for every gain.
+- **Predictions** (relative cost difference averaged over seeds, 95% t-interval across seeds):
+  1. Averaging is trapped in P-E: its cost is at least 90% of no control's.
+  2. SIW beats the ProtoSAC-style single library in both worlds (interval below 0).
+  3. SIW beats averaging in both worlds.
+  4. SIW is within 15% of the oracle in both worlds.
+  5. In P-U, SIW beats MAP.
+  - Exploratory: SIW against the belief network and the history network.
+- **Expectation, written now.** The black-box network on (observation, belief) may match or beat SIW, as in B2. The theory (P8–P9) predicts that the single library, which is continuous in the belief even with a learned projection, keeps turn-off beliefs. Whether they trap it is the test.
