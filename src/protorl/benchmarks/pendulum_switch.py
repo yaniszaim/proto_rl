@@ -8,6 +8,8 @@ angle^2 + 0.1 thetadot^2 + 0.001 u^2, 200 steps), with two changes:
         thetadot' = thetadot + (15 sin(theta) + 3 gain[z] u) dt + sigma * eps,   theta' = theta + thetadot' dt.
 The torque's effect on thetadot' is linear with regime gain g_z = 3 dt gain[z], so SIW's information term is that of an
 LQ world with gains g_z, zero drift and noise sigma: `lq_equivalent()` returns it.
+`sigma_obs` adds measurement noise to the tracker's reading of thetadot' (not to the dynamics): it slows
+identification without changing the control problem (X1b).
 """
 from __future__ import annotations
 
@@ -31,6 +33,12 @@ class PendulumSwitch:
     sigma: float = 0.2
     horizon: int = 200
     gamma: float = 0.99
+    sigma_obs: float = 0.0
+
+    @property
+    def sigma_track(self) -> float:
+        """Noise of the tracker's reading of the next angular velocity: process plus measurement noise."""
+        return float(np.hypot(self.sigma, self.sigma_obs))
 
     @property
     def R(self) -> int:
@@ -49,7 +57,7 @@ class PendulumSwitch:
     def lq_equivalent(self):
         """An LQ world with the same information structure (gains g_eff, zero drift, noise sigma, bound 2)."""
         from ..envs import SwitchingLQ
-        return SwitchingLQ(name=f"{self.name}-info", g=tuple(self.g_eff), d=(0.0, 0.0), sigma=self.sigma,
+        return SwitchingLQ(name=f"{self.name}-info", g=tuple(self.g_eff), d=(0.0, 0.0), sigma=self.sigma_track,
                            T=tuple(map(tuple, self.T_arr)), a_max=A_MAX, horizon=self.horizon, gamma=self.gamma)
 
     def replace(self, **changes) -> "PendulumSwitch":
@@ -69,9 +77,10 @@ class PendulumSwitch:
         return th + nthdot * DT, nthdot, cost
 
     def log_likelihoods(self, th, thdot, u, nthdot) -> np.ndarray:
-        """log N(thdot'; mean under regime i, sigma^2) for every regime, shape (N, R)."""
+        """log N(reading; mean under regime i, sigma_track^2) for every regime, shape (N, R)."""
         mu = np.stack([self.mean_thdot(th, thdot, u, np.full(len(th), i)) for i in range(self.R)], 1)
-        return -0.5 * ((nthdot[:, None] - mu) / self.sigma) ** 2 - np.log(self.sigma * np.sqrt(2 * np.pi))
+        s = self.sigma_track
+        return -0.5 * ((nthdot[:, None] - mu) / s) ** 2 - np.log(s * np.sqrt(2 * np.pi))
 
     @staticmethod
     def observe(th, thdot) -> np.ndarray:
@@ -84,6 +93,7 @@ class PendulumTape:
     thdot0: np.ndarray
     z: np.ndarray        # (H, N)
     eps: np.ndarray      # (H, N)
+    eta: np.ndarray | None = None    # (H, N) measurement noise of the tracker's reading (sigma_obs > 0)
 
     @property
     def n(self) -> int:
@@ -99,7 +109,9 @@ def make_pendulum_tape(env: PendulumSwitch, n: int, seed: int, regime: int | Non
     u = rng.random((env.horizon, n))
     for t in range(1, env.horizon):
         z[t] = z[t - 1] if regime is not None else np.where(u[t] < env.stay, z[t - 1], 1 - z[t - 1])
-    return PendulumTape(th0=th0, thdot0=thdot0, z=z, eps=rng.normal(0.0, 1.0, (env.horizon, n)))
+    eps = rng.normal(0.0, 1.0, (env.horizon, n))
+    eta = np.random.default_rng(seed + 7_919).normal(0.0, 1.0, (env.horizon, n))     # separate stream: tapes unchanged
+    return PendulumTape(th0=th0, thdot0=thdot0, z=z, eps=eps, eta=eta)
 
 
 def pendulum_filter_update(env: PendulumSwitch, b, th, thdot, u, nthdot) -> np.ndarray:
@@ -125,6 +137,7 @@ def pendulum_rollout(env: PendulumSwitch, tape: PendulumTape, policy, oracle: bo
         nth, nthdot, c = env.step(th, thdot, u, tape.z[t], tape.eps[t])
         cost += disc * c
         disc *= env.gamma
-        b = pendulum_filter_update(env, b, th, thdot, u, nthdot)
+        reading = nthdot + (env.sigma_obs * tape.eta[t] if env.sigma_obs > 0 else 0.0)
+        b = pendulum_filter_update(env, b, th, thdot, u, reading)
         th, thdot = nth, nthdot
     return cost

@@ -990,3 +990,14 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Restate the case-based baseline result as architecture-specific: fixed similarity is trapped, while a learned similarity can learn to behave like MAP.
   - Locate SIW's advantage where theory puts it, with slow identification and unequal stakes. The LQ worlds show it; X1 does not test it.
   - Interpretability per regime (exact decomposition into each regime's cases) remains a structural difference from a single library.
+
+## 2026-10-25 — X1b pre-registration: tracker-noise sweep on Pendulum, before running it
+
+- **Why.** X1 identified the regime within a few steps, so it could not test where the theory says SIW should beat MAP: slow identification combined with unequal stakes (P1, P6; in the LQ world AO-U, MAP cost +14% against SIW's +2.8%).
+- **Design** (`scripts/run_x1b_noise_sweep.py`, no retraining). X1's per-regime libraries (seeds 0–4) are frozen. The tracker reads the next angular velocity with extra measurement noise σ_obs ∈ {0, 0.25, 0.5, 1.0}, so its total noise is 0.20, 0.32, 0.54 and 1.02. The dynamics are unchanged (`PendulumSwitch.sigma_obs`). SIW's information term and κ = 12 κ_crit use the tracker's total noise.
+  - Rules: SIW, MAP, averaging, stakes weighting without the information term, and the oracle, on X1's tape.
+- **Predictions:**
+  1. In P-U (unequal stakes), SIW beats MAP at σ_obs = 1.0 (t-interval across seeds below 0).
+  2. In P-U, SIW's advantage over MAP grows from σ_obs = 0 to 1.0.
+  3. In P-E (equal stakes), SIW stays within 2% of MAP at every noise level.
+  4. In P-E, stakes weighting without information (which equals averaging under equal stakes) is worse than SIW at σ_obs ≥ 0.5.
