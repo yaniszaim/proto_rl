@@ -1,0 +1,69 @@
+#!/usr/bin/env python
+"""Summary figure for the hard HalfCheetah world (X3c, X3e): mean return per episode of SIW, the other combination
+rules over the same frozen libraries, and the end-to-end learners however trained.
+
+Reads results/x3c/per_seed.csv, results/x3e/per_seed.csv and results/x3e/zero_shot.csv; writes
+results/x3e/hard_world_summary.png.
+Usage:  python scripts/plot_hard_world.py
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main() -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    c = pd.read_csv(ROOT / "results" / "x3c" / "per_seed.csv").set_index("seed")
+    e = pd.read_csv(ROOT / "results" / "x3e" / "per_seed.csv").set_index("seed")
+    z = pd.read_csv(ROOT / "results" / "x3e" / "zero_shot.csv").pivot_table(index="seed", columns="agent", values="return")
+    blue, gray, orange, ink, ink2, grid, surface = "#2a78d6", "#9a9890", "#eb6834", "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
+    rows = [  # label, per-seed values, colour
+        ("SIW (frozen libraries, stakes changed)", c["siw"], blue),
+        ("Cost-sensitive MAP (same libraries)", c["map_stakes"], gray),
+        ("Averaging (same libraries)", c["avg"], gray),
+        ("MAP (same libraries)", c["map"], gray),
+        ("Prototype learner, trained in easy world (no retraining)", z["single_library_zero_shot"], orange),
+        ("Network learner, trained in easy world (no retraining)", z["mlp_belief_zero_shot"], orange),
+        ("Network learner, fine-tuned here (2x budget)", e["mlp_belief"], orange),
+        ("Prototype learner, fine-tuned here (2x budget)", e["single_library"], orange),
+        ("Network learner, trained here", c["mlp_belief"], orange),
+        ("Prototype learner (ProtoSAC-style), trained here", c["single_library"], orange),
+    ]
+    fig, ax = plt.subplots(figsize=(6.9, 2.05), facecolor=surface)
+    ax.set_facecolor(surface)
+    y = np.arange(len(rows))[::-1]
+    for yi, (label, vals, col) in zip(y, rows):
+        m = vals.mean()
+        ax.barh(yi, m, height=0.64, color=col, zorder=2)
+        ax.text(m + 22, yi, f"{m:,.0f}", va="center", ha="left", fontsize=7.5, color=ink)
+    oracle = c["oracle"].mean()
+    ax.axvline(oracle, color=ink2, lw=1, ls=(0, (4, 3)), zorder=1)
+    ax.text(oracle - 20, y[-1] - 0.05, f"oracle (knows the regime): {oracle:,.0f}", fontsize=7, color=ink2,
+            va="center", ha="right")
+    ax.set_yticks(y, [r[0] for r in rows], fontsize=7.5, color=ink)
+    ax.set_xlabel("return per 1000-step episode, mean over 5 seeds and 100 test episodes", fontsize=7.5, color=ink2)
+    ax.set_xlim(0, 2150)
+    ax.set_ylim(y[-1] - 0.6, y[0] + 0.6)
+    ax.grid(axis="x", color=grid, lw=0.7, zorder=0)
+    ax.tick_params(axis="x", colors=ink2, labelsize=7.5, length=0)
+    ax.tick_params(axis="y", length=0)
+    for sp in ("top", "right", "left"):
+        ax.spines[sp].set_visible(False)
+    ax.spines["bottom"].set_color(grid)
+    fig.tight_layout()
+    path = ROOT / "results" / "x3e" / "hard_world_summary.png"
+    fig.savefig(path, dpi=220, facecolor=surface)
+    plt.close(fig)
+    print(path)
+
+
+if __name__ == "__main__":
+    main()
