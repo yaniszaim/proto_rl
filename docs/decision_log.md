@@ -1256,3 +1256,19 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - the cap never binds where the gains are identified.
   - For the paper: C1 is confirmed for the action-revealed worlds (E2). In the passive worlds, the published rule is C1c's, with C1b's failure and its diagnosis reported.
   - A cleaner long-run remedy would size the information term by the gain estimate's precision. That is untested.
+
+## 2026-10-26 — E2 outcome: 7 of 9 verdicts confirmed on fresh seeds and a new tape; B3 flips to met, C1b to not met (repaired by C1c)
+
+- **Same verdict as in development (7):**
+  - I2 SUCCESS: SIW within 2.6% of Bayes in all eight worlds (AO-U +2.6%, AO-E +2.0%, the rest within ±0.1%); averaging in AO-E +239% (no control).
+  - B1b NOT MET, for the same reason as before: MAP loses clearly only in AO-U (+10.6 points). SIW is 2.7–4.8% from Bayes in the key worlds.
+  - B2 MET: SIW within 1.4 points of the best neural baseline everywhere. The ProtoSAC-style single library is 25 points behind in AO-U.
+  - C1 MET: fitted regime models keep 99.5–100.6% of SIW's gain over averaging; EM recovers the model in 5 of 5 starts.
+  - C2 MET in 5 of 5 seeds for every check.
+  - D1 MET; scope prediction CONFIRMED. Regret stakes within 0.05% of Bayes and better than averaging and MAP in all three worlds; curvature stakes 4.6% worse than averaging at p/h = 9.
+  - D2 MET: regime-aware ProtoHedge has less tail risk than single-library ProtoHedge (CVaR5 +0.0175 [+0.0158, +0.0191]) and than averaging (+0.0019 [+0.0011, +0.0026]), and is within 10% of Deep Hedging given the belief.
+- **Flips (2):**
+  - B3 NOT MET → MET. SIW's libraries are within 3.5–7.2% of the oracle in the key worlds; development's miss was XO-U at 10.1% against a 10% bound. The reconstruction error (2.4×10⁻⁷) and compactness (2.1–2.6 effective cases) are unchanged.
+  - C1b MET → NOT MET. Diagnosed (the tie-break chose the largest of the tied caps), and the rule corrected in advance in C1c, which is met on independent data (see the C1b diagnosis and C1c entries).
+- **Reading.** The development results replicate on new training seeds, data seeds and an evaluation tape. The paper reports the confirmation numbers. C1b is reported as a confirmation failure, together with its diagnosis and C1c.
+- **Runs.** On battery the launcher stopped E2 twice (17:10–19:08 and before 23:58), and D2 restarted from scratch each time. Completed experiments were skipped, so the verdicts are unaffected.

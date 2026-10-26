@@ -1,0 +1,32 @@
+{
+  "git_commit": "8dafad3f6470a3cee781209327de20304b29dd69",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "I2",
+  "quick": false,
+  "config": {
+    "n": 4000,
+    "fine": {
+      "nx": 301,
+      "n_belief": 81,
+      "na": 61,
+      "ne": 16
+    },
+    "base": {
+      "nx": 201,
+      "n_belief": 51,
+      "na": 41,
+      "ne": 12
+    }
+  },
+  "eval_seed": 20026,
+  "choice": {
+    "lambda": 1.0,
+    "lambda_worst_dev_rec": 0.023431913701328765,
+    "kappa": 1.0,
+    "kappa_worst_dev_rec": 0.021952314013425404,
+    "primary": "kappa"
+  },
+  "wall_seconds": 2829.0352458953857
+}

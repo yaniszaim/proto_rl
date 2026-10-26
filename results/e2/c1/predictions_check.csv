@@ -1,0 +1,4 @@
+id,pass,detail
+supervised_keeps_90pct,True,"AO-E keeps 100.1% of SIW's gain over averaging, AO-U keeps 99.5% of SIW's gain over averaging"
+unsupervised_keeps_80pct,True,"AO-E keeps 100.6% of SIW's gain over averaging, AO-U keeps 100.2% of SIW's gain over averaging"
+em_recovers_4_of_5,True,"AO-E 5/5, AO-U 5/5"

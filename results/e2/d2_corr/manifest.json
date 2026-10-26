@@ -1,0 +1,57 @@
+{
+  "git_commit": "99ca8b025951cd5ce3f3a8f9de417481059473a5",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "D2-corr",
+  "agents": [
+    "regime_stakes",
+    "regime_avg",
+    "regime_map",
+    "regime_oracle",
+    "proto_single",
+    "proto_belief",
+    "dh_none",
+    "dh_belief",
+    "dh_regime"
+  ],
+  "K": 16,
+  "smoke": false,
+  "world": {
+    "n_samples": 10000,
+    "steps": 20,
+    "dt": 0.003968253968253968,
+    "vol_e": 0.2,
+    "vol_h": [
+      0.1,
+      0.2
+    ],
+    "rho": [
+      0.8,
+      -0.6
+    ],
+    "stay": 0.98,
+    "strike": 1.0,
+    "cost_h": 0.0002,
+    "action_bound": 5.0,
+    "burn_in": 20,
+    "seed": 1234
+  },
+  "sizes": {
+    "train": 10000,
+    "val": 4000,
+    "test": 20000
+  },
+  "epochs": 800,
+  "seeds": [
+    100,
+    101,
+    102
+  ],
+  "world_seeds": {
+    "train": 101,
+    "val": 102,
+    "test": 103
+  },
+  "wall_seconds": 19882.466905117035
+}

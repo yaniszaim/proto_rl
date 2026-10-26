@@ -1,0 +1,6 @@
+id,pass,detail
+siw_near_bayes,True,"AO-E +2.7% (upper +4.0%), AO-U +3.0% (upper +4.3%), XO-E +3.4% (upper +4.1%), XO-U +4.8% (upper +5.6%)"
+avg_fails_opposite,True,"AO-E +100.1%, AO-U +102.3%"
+map_loses_unequal,False,"AO-U MAP-SIW +10.6%, XO-U MAP-SIW +0.3%, XS-U MAP-SIW -3.2%, AS-U MAP-SIW +0.8%"
+siw_robust_noise,True,AO-E noise x2: SIW +4.4%
+siw_controls,False,"AS-E +1.6%, AS-U +1.7%, XS-E +3.6%, XS-U +10.2%"

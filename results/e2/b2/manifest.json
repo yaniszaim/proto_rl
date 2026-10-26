@@ -1,0 +1,77 @@
+{
+  "git_commit": "0453b7a2c4c0d9f3cefd0bd045ea0b3060a676fc",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "B2",
+  "smoke": false,
+  "td3": {
+    "total_steps": 200000,
+    "warmup": 10000,
+    "batch": 256,
+    "lr_actor": 0.0003,
+    "lr_critic": 0.0003,
+    "gamma": 0.99,
+    "polyak": 0.005,
+    "policy_noise": 0.2,
+    "noise_clip": 0.5,
+    "expl_noise": 0.1,
+    "policy_delay": 2,
+    "hidden": 128,
+    "n_envs": 4,
+    "reward_scale": 1.0,
+    "eval_every": 20000,
+    "refresh_steps": [
+      40000,
+      80000,
+      120000
+    ],
+    "refresh_window": 20000
+  },
+  "tuning": {
+    "mlp_belief": {
+      "lr_actor": 0.0001,
+      "hidden": 64,
+      "worst_dev_rec": 0.038281036745532585,
+      "by_config": {
+        "lr 0.0001, hidden 64": 0.038281036745532585,
+        "lr 0.0001, hidden 128": 0.039139547239162534,
+        "lr 0.0003, hidden 64": 0.0535735116704992,
+        "lr 0.0003, hidden 128": 0.06262467956392721,
+        "lr 0.0003, hidden 256": 0.06591952693434383,
+        "lr 0.001, hidden 128": 0.052274133100211014,
+        "lr 0.001, hidden 256": 0.0596289451586117
+      }
+    },
+    "history": {
+      "lr_actor": 0.001,
+      "hidden": 128,
+      "worst_dev_rec": 0.8072859070692981,
+      "by_config": {
+        "lr 0.0001, hidden 64": 1.4495015747301827,
+        "lr 0.0001, hidden 128": 1.1429248875731242,
+        "lr 0.0003, hidden 64": 1.2535624393178026,
+        "lr 0.0003, hidden 128": 1.0343456303119773,
+        "lr 0.0003, hidden 256": 0.9569482326299581,
+        "lr 0.001, hidden 128": 0.8072859070692981,
+        "lr 0.001, hidden 256": 0.9729584621573589
+      }
+    }
+  },
+  "seeds": {
+    "key": [
+      100,
+      101,
+      102,
+      103,
+      104
+    ],
+    "control": [
+      100,
+      101,
+      102
+    ]
+  },
+  "history_window": 16,
+  "wall_seconds": 13484.93658709526
+}
