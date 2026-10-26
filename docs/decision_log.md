@@ -1243,3 +1243,16 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Fine-tuning does not teach the learners the stakes-aware commitment that SIW gets from k = (2, 9). It costs them 100–200 against their zero-shot scores, though it avoids the from-scratch collapse.
 - **Reading.** With twice SIW's training budget and a curriculum that starts from learners able to run both ways, the end-to-end learners still fall about 800–900 short of SIW in the hard world. X3c's result is not an exploration artefact. SIW's advantage is both that it needs no retraining and that it ends with the better policy.
 - **Note.** The run was stopped on battery from 17:10 to 19:07 and resumed; finished runs were kept.
+
+## 2026-10-25 — C1c outcome: met; with the cap rule fixed in advance (κ_max = 30), fitted regime models keep SIW within 3 points of the exact tracker on fresh data
+
+- **Pre-registered: met in both passive key worlds, for both trackers.** SIW with a fitted model, against the exact tracker (E2's B1b):
+  - XO-E: +3.6% (supervised) and +3.2% (unsupervised), against +3.4%;
+  - XO-U: +6.1% and +4.7%, against +4.8%.
+- **The fix was exercised.** The fresh data seeds produced spurious gain differences of 0.0017–0.0031, as large as E2's (0.0025–0.0030), against 0.0000–0.0004 in development.
+  - ν·κ_crit of the fitted models is 5×10⁴ to 1.3×10⁵, so the cap binds in every run. At 30 instead of 1000, it no longer turns estimation noise into pointless probing.
+- **Reading.** C1b's E2 failure came from its tie-break, not from learning regimes from data. The corrected rule, stated before any C1c number existed, holds on independent data:
+  - the information weight is capped at the smallest value tied in development;
+  - the cap never binds where the gains are identified.
+  - For the paper: C1 is confirmed for the action-revealed worlds (E2). In the passive worlds, the published rule is C1c's, with C1b's failure and its diagnosis reported.
+  - A cleaner long-run remedy would size the information term by the gain estimate's precision. That is untested.
