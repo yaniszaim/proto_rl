@@ -1,0 +1,318 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in,headheight=14pt,headsep=12pt,footskip=22pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath,microtype}
+\usepackage{amsmath,enumitem,xcolor,titlesec,fancyhdr,lastpage,hyperref,booktabs,tabularx,array,longtable}
+\definecolor{ink}{HTML}{18364A}
+\definecolor{muted}{HTML}{52616B}
+\definecolor{must}{HTML}{B03A2E}
+\definecolor{should}{HTML}{B9770E}
+\definecolor{could}{HTML}{1F6F8B}
+\definecolor{boxbg}{HTML}{F1F4F6}
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,pdftitle={ProtoRL: plan of work for a top-venue paper},pdfauthor={Yanis Zaim}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}ProtoRL: plan of work for a top-venue paper}
+\fancyhead[R]{\small\color{muted}26 October 2026}
+\fancyfoot[L]{\small\color{muted}Yanis Zaim}
+\fancyfoot[R]{\small\color{muted}\thepage\,/\,\pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{firstpage}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist{leftmargin=1.3em,itemsep=1.5pt,topsep=2pt,parsep=0pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\emergencystretch=1.5em
+\newcommand{\MUST}{\textcolor{must}{\textbf{[must]}}}
+\newcommand{\SHOULD}{\textcolor{should}{\textbf{[should]}}}
+\newcommand{\COULD}{\textcolor{could}{\textbf{[could]}}}
+\newenvironment{work}[3]{\par\smallskip\noindent\textbf{#1\quad #2}\enspace #3\par\vspace{-1pt}\begin{itemize}}{\end{itemize}}
+\newcommand{\keybox}[1]{\par\noindent\colorbox{boxbg}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small #1}}\par}
+
+\begin{document}
+\thispagestyle{firstpage}
+{\Large\bfseries\color{ink}ProtoRL: everything still needed for a top-venue paper\par}
+\vspace{2pt}
+{\small Yanis Zaim \quad\textbullet\quad 26 October 2026 \quad\textbullet\quad no timeline; each item has a purpose, a design, a success criterion, a priority and a rough compute cost\par}
+
+\section{The bar, and where we stand}
+A paper at ICML or NeurIPS needs:
+\begin{enumerate}[label=(\alph*)]
+\item a precisely stated new idea;
+\item at least one non-trivial theorem, or a striking result on benchmarks reviewers recognise;
+\item strong and fair baselines;
+\item breadth across domains;
+\item statistical rigour;
+\item honest positioning against prior work.
+\end{enumerate}
+Our current evidence against that bar:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{0.2\linewidth}p{0.33\linewidth}Y@{}}
+\toprule
+Area & What we have & What is missing\\
+\midrule
+Theory & P1--P11 with numerical checks: stakes, turn-off, information threshold, prototype policies over the belief, MAP's trap & Most proofs are short, and the stakes and information terms are classical (cautious and dual control). There is no quantitative separation or bound, and everything is stated for two regimes\\
+Exact-answer worlds & 8 LQ worlds with an exact Bayes agent; SIW within 2.6\%; confirmed on fresh seeds & Two regimes and scalar state only\\
+Learned libraries and regimes & Near-Bayes with TD3 libraries; fitted regime models keep $\sim$100\% of the gain; regime selection by decision value & Libraries need regime labels; MuJoCo uses an exact filter\\
+MuJoCo & One robot (HalfCheetah). Easy world: parity. Hard world: SIW beats ProtoSAC-style and belief-network learners by more than 700 per episode, under every training protocol & Hard world is hand-designed; no standard meta-RL baselines; 5 seeds; not confirmed on fresh seeds; libraries stall after reversals\\
+Finance & Simulated gains (+7\% correlation regimes, +3.7\% on ProtoHedge's SV benchmark) & Real-data tests found no regime value (options, allocation)\\
+Interpretability & Exact decomposition ($2\times10^{-7}$ error), 2--3 effective cases per decision & No evaluation of explanation quality or usefulness\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\keybox{\textbf{Target headline.} Interpretable policies under hidden regimes need decision-aware combination. Prototype policies given the belief provably get trapped. Per-regime case libraries combined by SIW come within a few percent of Bayes where the answer is known, match black-box learners in easy settings, and beat them by a wide margin when wrong guesses are costly and identification is slow. This must hold on standard benchmarks, with standard baselines, at least two robots and fresh-seed confirmation.}
+
+\section{Claims, the objections they must survive, and the work that answers them}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{0.22\linewidth}p{0.36\linewidth}Y@{}}
+\toprule
+Claim & Strongest objection & Answered by\\
+\midrule
+C1. Theory explains when and why SIW wins & ``Stakes = cautious control, information = dual control; the rest is elementary'' & T1, T2 (quantitative results), T3 (more regimes), explicit positioning\\
+C2. Better than end-to-end learners where it matters & ``Constructed world; weak or missing baselines; privileged regime labels; 5 seeds'' & A1--A7, the baselines of Section~\ref{sec:baselines}, M3, F1\\
+C3. Interpretable at no cost & ``Explanations not evaluated'' & D1--D4\\
+C4. Regimes can be learned & ``Exact filters at scale; labels at training time'' & M2, M3, E3\\
+C5. Real-world relevance & ``Real data showed nothing'' & R1 (a domain where regimes change the right action), honest reporting of the nulls\\
+C6. Robust and practical & ``Hyperparameters, misspecification, compute'' & E1, E2, E4, M5, M6\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Theory}
+\begin{work}{T1}{Quantitative separation (prototype policies over the belief vs SIW).}{\MUST}
+\item \emph{Statement to prove.} In two-regime mirror LQ worlds with persistence $s$ and noise $\sigma$, any policy that is $L$-Lipschitz in the belief pays an expected excess cost per regime switch bounded below by $c(L,s,\sigma)$. This class includes a prototype policy over $(x,b)$ with similarity width $h$, which has $L\propto 1/h^2$. The bound grows as the policy gets smoother, because it waits at its turn-off belief. SIW with $\kappa>\kappa_{\rm crit}$ pays at most the detection cost $C\,\sigma^2/(g^2\bar a^2)$ per switch.
+\item \emph{Why.} It turns P8 and P9 from qualitative facts into a rate, which is the single most important upgrade against the ``elementary'' objection.
+\item \emph{Route.} Use the escape-time analysis behind P5(c) (linearised log-odds with multiplier $1+\kappa_t\xi_t$) for the lower bound. Compare with a commit-and-test policy for the upper bound.
+\item \emph{Check.} B1.
+\end{work}
+\begin{work}{T2}{A bound on SIW's gap to Bayes.}{\MUST}
+\item \emph{Statement.} In the two-regime LQ family,
+\[
+\mathrm{REC}_{\rm SIW}\le f\big(\text{detection time},\,1-s,\,\text{stakes ratio}\big),
+\]
+for example by comparison with a policy that acts optimally after detection. Corollary: SIW is near-Bayes whenever regimes are long relative to detection.
+\item \emph{Why.} It is the ``not proved yet'' item of the theory note, and it supports claim (iii) directly.
+\item \emph{Check.} B2, the REC map over identification speed and stakes.
+\end{work}
+\begin{work}{T3}{More than two regimes.}{\MUST}
+\item Extend P1/P10 (stakes on the simplex), the turn-off lemma, the threshold of P6, P9 and P11 to $R>2$.
+\item State what changes. A continuous blend on the simplex still meets the uninformative set when the regimes' actions surround 0. The threshold becomes a condition on the belief-weighted Fisher information.
+\end{work}
+\begin{work}{T4}{Formal link to classical control.}{\MUST}
+\item State as propositions, with credit:
+\begin{itemize}
+\item stakes weighting is the cautious one-step Bayes action, and equals QMDP for quadratic values;
+\item SIW is explicit dual control restricted to blends of library actions;
+\item averaging is IMM-style probability blending, and cost-sensitive MAP is cautious switching.
+\end{itemize}
+\item \emph{Why.} It disarms the novelty objection by owning it, and makes clear which results are ours.
+\end{work}
+\begin{work}{T5}{Libraries learned with error.}{\SHOULD}
+\item \emph{Statement.} If each library is within $\varepsilon$ of its regime-known optimum (in action), SIW's excess cost rises by at most $O\big(\varepsilon\sum_ib_ik_i\big)$ plus a term from the information model's error.
+\item \emph{Why.} It connects the learned-library experiments (B1, B1b, X3) to the theory.
+\end{work}
+\begin{work}{T6}{Choosing regimes by decision value.}{\SHOULD}
+\item \emph{Statement.} Merging two regimes with equal optimal actions costs nothing. Merging regimes with opposite actions costs at least a constant fraction of the stakes. Likelihood criteria are blind to the difference.
+\item \emph{Why.} It formalises C2.
+\end{work}
+\begin{work}{T7}{Remaining assumptions.}{\COULD}
+\item Prove P8(b)'s uniqueness assumption for LQ mirror worlds (currently checked on a grid).
+\item P5(c) beyond linearisation (an escape probability).
+\end{work}
+\begin{work}{T8}{Robust SIW.}{\COULD}
+\item Stakes under an ambiguity set over the belief or the switching rates: minimax-regret blending, with a turn-off analysis.
+\item \emph{Why.} It connects to the supervisors' robust-optimisation expertise and to tail-risk objectives.
+\end{work}
+
+\section{Method extensions}
+\begin{work}{M1}{SIW for $R>2$ regimes.}{\MUST}
+\item Blend weights on the simplex. Search over the vertices, the stakes point, pairwise blends and a local refinement. Use a closed-form stakes optimum with a first-order information correction as a fast path.
+\item \emph{Success:} decisions within 1\% of a fine-grid optimum at under 1\,ms per decision for $R\le4$.
+\end{work}
+\begin{work}{M2}{An information term without a hand-built model.}{\MUST}
+\item Learn the regime-conditioned observation model $p(y'\mid x,a,z)$ from data (in X3 this was a hand-chosen velocity model). Estimate the mutual information by the Gaussian-mixture formula or by sampling.
+\item Ablate the model's quality to show how much accuracy SIW needs.
+\end{work}
+\begin{work}{M3}{Libraries without regime labels.}{\MUST}
+\item Alternate: fit a switching model to trajectories (EM, as in C1); train each library on transitions weighted by the smoothed regime posterior; refit.
+\item Test on the LQ worlds, where the exact answer is known, and on HalfCheetah.
+\item \emph{Success:} within 5 points of labelled libraries in REC (LQ) and within the seed spread on HalfCheetah.
+\item \emph{Why.} It removes the privileged-information objection.
+\end{work}
+\begin{work}{M4}{Libraries trained under switching.}{\SHOULD}
+\item Train each library in the switching environment with the regime known: each library acts in its own regime, with regime-indexed critics. Libraries then learn to recover from reversals; in X3 even the oracle stalled.
+\item \emph{Success:} the oracle's and SIW's returns rise and their seed variance falls.
+\end{work}
+\begin{work}{M5}{A precision-aware information weight.}{\SHOULD}
+\item Scale the information term by the precision of the fitted gain difference, which replaces C1c's ad hoc cap.
+\item Add a noise-adaptive tracker (E1 showed misspecified noise is the costly shift).
+\end{work}
+\begin{work}{M6}{Efficient implementation.}{\SHOULD}
+\item Vectorised SIW, and wall-clock reporting against baselines (E4).
+\end{work}
+
+\section{Experiments}
+Every item below is pre-registered in the decision log before it runs. Headline items use 10 seeds and 100 test episodes, and are reported with paired intervals and \texttt{rliable}-style aggregates (F1).
+
+\subsection{Standard benchmarks and breadth (C2)}
+\begin{work}{A1}{Switching HalfCheetah on the literature's protocol.}{\MUST}
+\item Within-episode direction switching as in TIMRL's Cheetah-Nonstat-Dir; the reward itself reveals the direction, with no added signal.
+\item Variants: equal and unequal stakes, fast and slow switching.
+\item Agents: SIW; the baselines of Section~\ref{sec:baselines}; and the rules over the same libraries (MAP, cost-sensitive MAP, averaging).
+\item \emph{Success:} SIW at least ties the best baseline in the easy variants and beats every baseline in the unequal-stakes, slow-identification variant (paired interval above 0).
+\item \emph{Cost:} about 200 CPU-hours.
+\end{work}
+\begin{work}{A2}{A second robot, with more than two regimes.}{\MUST}
+\item Ant with a hidden goal direction: 2 directions first, then 4 (uses M1). The 4-direction version tests stakes and turn-off for $R=4$.
+\item Same agents, success criteria and protocol as A1.
+\item \emph{Cost:} about 600 CPU-hours; Ant needs roughly 3$\times$ HalfCheetah's training.
+\end{work}
+\begin{work}{A3}{A control experiment where SIW should not help.}{\SHOULD}
+\item Switching target velocities in the same direction (Cheetah-Vel). Theory predicts averaging is fine and all belief-using agents tie.
+\item \emph{Success:} SIW within the seed spread of the best agent. This shows we do not over-claim.
+\end{work}
+\begin{work}{A4}{Regimes in the dynamics, not the reward.}{\SHOULD}
+\item HalfCheetah with a hidden actuator reversal ($a\mapsto -a$). This is an exact mirror world in which averaging outputs zero torque and learns nothing (P2 at scale). Also a hidden mass or friction change.
+\item \emph{Success:} averaging trapped; SIW near the oracle; the ProtoSAC-style library's turn-off measured.
+\end{work}
+\begin{work}{A5}{Fresh-seed confirmation of the MuJoCo headline.}{\MUST}
+\item Repeat X3b, X3c and X3e with new library seeds, learner seeds and test tape, every setting frozen (as E2 did for the LQ stages).
+\end{work}
+\begin{work}{A6}{Fairness controls for end-to-end learners.}{\MUST}
+\item (i) 3$\times$ and convergence-length budgets.
+\item (ii) Learners given the regime labels at training time: an auxiliary regime-prediction loss, or a regime-conditioned network deployed with the belief.
+\item (iii) Network libraries combined by SIW, which separates the case-based part from the combination rule.
+\item (iv) Hyperparameters tuned for the baselines on development seeds with the same budget.
+\end{work}
+\begin{work}{A7}{Naturally unequal stakes.}{\COULD}
+\item A task where the asymmetry is physical, not a reward multiplier, e.g.\ a regime in which falling is likely, or a fragile-payload regime.
+\end{work}
+
+\subsection{Experiments that check the theory (C1)}
+\begin{work}{B1}{Separation curve.}{\MUST}
+\item Sweep the similarity width $h$ of a prototype policy over $(x,b)$ and measure the cost per switch against SIW. Do this in LQ, where the exact answer is known, and on HalfCheetah.
+\item \emph{Success:} matches T1's predicted growth.
+\end{work}
+\begin{work}{B2}{REC map.}{\MUST}
+\item REC of SIW, MAP and averaging over a grid of identification speed $\times$ stakes ratio in LQ worlds, against T2's bound.
+\item Extend to 3 regimes, where the Bayes DP on a simplex-by-state grid is still feasible.
+\end{work}
+\begin{work}{B3}{Three-regime exact-answer worlds.}{\MUST}
+\item Build 3-regime LQ worlds with an exact Bayes agent. Test M1, and T3's predictions about turn-off and the threshold.
+\end{work}
+
+\subsection{Learning the regime (C4)}
+\begin{work}{E3}{Learned trackers at scale.}{\MUST}
+\item Replace the exact filter on HalfCheetah and Ant by a regime model fitted from exploratory data (switching regression or HMM on rewards and velocities), as C1 did in LQ.
+\item \emph{Success:} SIW keeps $\ge$90\% of its gain over averaging.
+\end{work}
+
+\subsection{Real data (C5)}
+\begin{work}{R1}{A domain where regimes change the right action.}{\SHOULD}
+\item Battery arbitrage on public 5-minute electricity prices (AEMO, South Australia), with regimes such as normal, negative-price and spike.
+\item Per-regime case libraries combined by SIW, against a single library, a belief network, MPC with price forecasts, and rule-based arbitrage.
+\item Out-of-sample years; revenue and CVaR.
+\item \emph{Gate before learning:} a calibration showing regime-known policies differ and regimes are identifiable out of sample, as D3's and X4's calibrations did.
+\end{work}
+\begin{work}{R2}{Cross-hedging with correlation regimes on real data.}{\COULD}
+\item The mechanism that worked in simulation (D2), on real asset pairs with stronger cross-hedges than SPY/TLT.
+\end{work}
+\begin{work}{R3}{Inventory with real demand regimes.}{\COULD}
+\item For example, promotion regimes in public retail data.
+\end{work}
+
+\subsection{Interpretability (C3)}
+\begin{work}{D1}{Faithfulness and compactness at scale.}{\MUST}
+\item Exact-decomposition error, effective cases per decision, and deletion and insertion tests (remove the top cases: does the action change as attributed?). Report on HalfCheetah and Ant, against ProtoSAC-style and PW-Net explanations.
+\end{work}
+\begin{work}{D2}{Regime playbooks and switch traces.}{\MUST}
+\item For each regime, the cases that drive decisions. SIW's blend weight and belief around a switch, including MAP's stall versus SIW's probing on HalfCheetah.
+\end{work}
+\begin{work}{D3}{Explanation stability.}{\SHOULD}
+\item Similar states should give similar explanations. Measure the overlap of top cases for nearby states, and across seeds.
+\end{work}
+\begin{work}{D4}{Small user study (simulatability).}{\COULD}
+\item Participants predict the agent's next action, or whether it is about to switch, from (a) SIW's per-regime cases, (b) single-library prototypes, or (c) a network with saliency. Requires ethics approval.
+\end{work}
+
+\subsection{Robustness and practicality (C6)}
+\begin{work}{E1}{Learned-library sensitivity.}{\MUST}
+\item Cases per library, temperature, latent size, the $\kappa$ grid, velocity-model refits (HalfCheetah). This completes the learned-library part of E1.
+\end{work}
+\begin{work}{E2}{Misspecified regime models at scale.}{\SHOULD}
+\item Wrong switching rates, wrong noise, wrong number of regimes, semi-Markov durations, slowly drifting regime parameters.
+\end{work}
+\begin{work}{E4}{Compute.}{\SHOULD}
+\item Decision time against $R$, action dimension and candidate-set size. Training cost against end-to-end baselines.
+\end{work}
+
+\section{Baselines to add}\label{sec:baselines}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{0.26\linewidth}Y@{}}
+\toprule
+Baseline & Why it is needed\\
+\midrule
+VariBAD & The standard Bayes-adaptive deep RL method; learns its own belief\\
+A non-stationary method: TIGR, TIMRL or DynaMITE-RL & Designed for within-episode switches; DynaMITE-RL shows VariBAD degrading with frequent switches\\
+RL$^2$-style recurrent policy & History-based meta-RL, the stronger version of our history network\\
+ProtoSAC, from its own code if released & The closest prototype method (ICML 2026); currently approximated by our ProtoSAC-style library\\
+PW-Net, SMoSE & Other interpretable-by-design actors (prototype wrapper; interpretable mixture of experts)\\
+Responsibility-weighted mixture (MOSAIC/IMM style) & The classical way to combine per-mode controllers (= averaging, made explicit)\\
+QMDP + entropy (dual-mode) and cautious switching & Classical POMDP and control heuristics closest to SIW\\
+Belief network with exact filter; network libraries + SIW & Upper bounds on belief quality; separates case-based actors from the rule\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Code availability for VariBAD, PEARL, PW-Net and SMoSE is believed public. Check it for TIGR, TIMRL, DynaMITE-RL and ProtoSAC; re-implement from the papers if needed, and say so.
+
+\section{Statistics, reporting and release}
+\begin{work}{F1}{Statistical standard.}{\MUST}
+\item 10 seeds for headline results and 100+ test episodes (X3 showed 20 are too few).
+\item Paired comparisons on shared tapes; \texttt{rliable}-style IQM and probability of improvement across tasks; multiplicity control across the benchmark suite.
+\end{work}
+\begin{work}{F2}{Pre-registration and confirmation.}{\MUST}
+\item Continue the decision log. Every headline claim confirmed on fresh seeds (A5).
+\item Report all pre-registered checks, including failures, in an appendix.
+\end{work}
+\begin{work}{F3}{Release.}{\MUST}
+\item Code, configs, seeds and scripts for the public data.
+\item Licensed WRDS results stay as aggregates only, with instructions for licensed users.
+\end{work}
+
+\section{Definition of done, dependencies and risks}
+\textbf{Done when:}
+\begin{enumerate}[label=(\arabic*)]
+\item T1 or T2 is proved, and T3 and T4 are stated;
+\item A1, A2, A5 and A6 are complete, with the baselines of Section~\ref{sec:baselines};
+\item M3 and E3 show the method works without labels and without an exact filter on at least one robot;
+\item D1 and D2 provide explanation evidence;
+\item the real-data story is either a positive R1 or an honest, well-explained null;
+\item every claim is backed by at least two independent experiments.
+\end{enumerate}
+
+\textbf{Dependencies:}
+\begin{itemize}
+\item M1 $\to$ A2 (4 directions) and B3.
+\item M2 $\to$ A1, A2 and E3 (no hand-built model).
+\item M3 $\to$ label-free versions of A1 and A2.
+\item T1 $\to$ B1, and T2 $\to$ B2.
+\item A5 waits for the final configuration of A1 and A2.
+\item R1 waits for its calibration gate.
+\end{itemize}
+
+\textbf{Compute.} Roughly 1{,}000--2{,}000 CPU-hours in total, dominated by A1, A2 and A6 with 10 seeds. At about 5 parallel workers on the laptop that is 8--17 days of running. GPU or cluster access would cut this several-fold and is worth arranging.
+
+\textbf{Main risks:}
+\begin{itemize}
+\item Meta-RL baselines may match SIW in more settings than ours do. The fallback is to report parity plus interpretability, and keep the hard-setting advantage as the claim.
+\item SIW's search may be slow or brittle for $R=4$. The fallback is the M1 fast path, and reporting $R\le3$.
+\item Label-free libraries may lose much of the gain. The fallback is to report labelled and fitted-label results separately, as C1 did.
+\item Real data may again show no regime value. In that case, report it as a scope result.
+\end{itemize}
+\end{document}
