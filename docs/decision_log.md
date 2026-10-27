@@ -1447,3 +1447,22 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - P12 is now in `docs/theory/propositions.tex`. Its numbers come from `scripts/check_separation_theory.py` through `numbers_sep.tex`.
   - P1's check now records TC2: MAP's relative loss rises with the stakes ratio at every noise level, but not as identification slows.
   - The per-episode exit times (`results/p12_separation/done/`) are not committed; the aggregates are.
+
+## 2026-10-27 — Baselines, development step 1: a recurrent TD3 (RL²-style) agent on switching HalfCheetah, before running it
+
+- **Why.** The plan's baselines (VariBAD; a method built for within-episode switches; an RL²-style recurrent policy) are the main gap for A1. This step builds the recurrent agent and checks, on a development seed, that it learns. It is development, not a test.
+- **Agent** (`src/protorl/agents/rtd3.py`): recurrent TD3 in the style of Ni et al. (2022).
+  - Separate GRUs (128 units) for actor and critic.
+  - Inputs: the observation, the previous action, the previous velocity and the previous direction signal. This is the raw information the exact filter uses. The agent gets no belief and no observation model.
+  - Replay of whole episodes; each update uses 32 windows of 64 steps, after a 64-step burn-in.
+  - TD3 settings and the 600k-step budget are those of X3's end-to-end learners.
+- **Runs** (`scripts/run_baselines_cheetah.py`).
+  - Seed 0 (a development seed of X3), in the easy world (X3d's) and the hard world (X3c's).
+  - Two update ratios. u1 is one update per vector step of 8 transitions, the same number of transitions per gradient as X3's TD3. u2 is two updates.
+  - Scored on X3b's 100-episode test tape, with a 10-episode learning curve every 100k steps.
+- **Selection rule, fixed now.** u2 is kept only if it beats u1 by more than 100 in both worlds; otherwise u1 (half the compute). The chosen variant is frozen for the comparison on fresh seeds, which will be pre-registered separately.
+- **Reference points** (seed 0, same tape; X3d / X3c):
+  - belief network 3153 / 627;
+  - single library 2882 / 739;
+  - SIW 4048 / 1910.
+- **Compute.** About 2–4 CPU-hours per run, 4 runs, at low priority beside A5.

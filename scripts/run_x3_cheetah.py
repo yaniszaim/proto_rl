@@ -48,7 +48,9 @@ A = 6
 
 # ------------------------------------------------------------------ environments as TD3 callables
 def env_callables(cfg: CheetahSwitch, n: int, mode: str, W: int = 8):
-    """mode: 'regime0' / 'regime1' (direction known and fixed), 'belief' (obs + P(forward)), 'history'."""
+    """mode: 'regime0' / 'regime1' (direction known and fixed), 'belief' (obs + P(forward)), 'history' (obs + the last
+    W (velocity, signal) pairs), 'raw' (obs + the previous step's velocity and signal: what the tracker sees, for
+    agents that keep their own memory)."""
     batch = CheetahBatch(cfg, n)
 
     def reset(n_, rng):
@@ -61,6 +63,8 @@ def env_callables(cfg: CheetahSwitch, n: int, mode: str, W: int = 8):
             return batch.obs.copy()
         if mode == "belief":
             return np.c_[batch.obs, batch.b[:, :1]]
+        if mode == "raw":
+            return np.c_[batch.obs, s["hist"][:, -1]]
         return np.c_[batch.obs, s["hist"].reshape(n, -1)]
 
     def step(s, a, rng):
