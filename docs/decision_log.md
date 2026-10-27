@@ -1477,3 +1477,27 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Runs.** Seed 0, easy and hard worlds, update ratios w16 (one update per vector step) and w16u2 (two). Same tape and learning curve as step 1.
 - **Selection rule, fixed now.** w16u2 is kept only if it beats w16 by more than 100 in both worlds.
 - **Compute.** About 2–4 CPU-hours per run, 4 runs. Starts automatically when step 1 finishes, at low priority beside A5.
+
+## 2026-10-27 — A2, development step 1: Ant with four hidden goal directions (seed 0), before running it
+
+- **Why.** Plan item A2 (a second robot, with more than two regimes). This step builds the benchmark and checks the pipeline on one development seed. It is development, not a test: a frozen protocol with fresh seeds will be pre-registered before any confirmatory run.
+- **Benchmark** (`src/protorl/benchmarks/ant_dir.py`).
+  - Ant-v5 without contact forces in the observation (27 dimensions) and without termination when the ant flips.
+  - Ant-v5's survival, control and contact terms are kept. Its forward term is replaced by progress along a hidden goal direction among +x, −x, +y, −y.
+  - The direction stays with probability 0.995, otherwise it moves to another direction uniformly.
+  - The agent sees a noisy direction signal y = u_z·v + σε, with σ = 1. The exact filter runs over 4 regimes.
+  - Running along x separates +x from −x and both from the y directions, but not +y from −y. So which regimes an action tells apart depends on the action.
+- **SIW for R regimes and vector actions** (`actors.rules.siw_vector`).
+  - The blend is searched over a simplex grid (84 blends for R = 4) plus the stakes blend.
+  - The regret term uses stakes k_i = 1 + wrong_way_i.
+  - The information term is the Gauss–Hermite mutual information of the next signal, with each blend's signal means taken from a learned next-velocity model.
+  - Checks before running: at R = 2 it reproduces X3's HalfCheetah SIW to 4×10⁻¹⁶ on random inputs; with κ = 0 it returns the stakes blend; its mutual information equals the LQ routine's exactly.
+- **Development run** (`scripts/run_a2_ant.py`, `configs/a2_ant_protocol.yaml`).
+  - One case library per direction, as in X3: 32 projected cases, TD3, 1M steps, with X3's gate against a direction-known network.
+  - Then the rules: SIW (κ chosen on development episodes from X3's grid), MAP, cost-sensitive MAP, averaging, stakes blend, oracle and no control, on a 20-episode tape.
+- **What is looked at.**
+  - Do the case libraries pass the gate (within 15% of the network) at 1M steps?
+  - Does the velocity model predict both coordinates (held-out R²)?
+  - How far are MAP, averaging and SIW from the oracle with four regimes?
+  - These decide the budget, the case count and the grid for the frozen protocol.
+- **Compute.** About 20 CPU-hours (8 TD3 runs of 1M steps). Queued after A5.

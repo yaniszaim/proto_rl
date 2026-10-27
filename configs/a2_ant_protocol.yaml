@@ -1,0 +1,18 @@
+# A2 development draft: Ant with a hidden goal direction among 4 (+x, -x, +y, -y). For development on seed 0 only;
+# a frozen copy with fresh seeds and tapes will be pre-registered before any confirmatory run.
+# Library design and TD3 settings follow X3 (configs/x3_protocol.yaml); Ant gets 1M steps per direction library
+# (plan: Ant needs about 3x HalfCheetah's training).
+world: {name: Ant-Dir4, R: 4, stay: 0.995, sigma: 1.0, horizon: 1000, gamma: 0.99, wrong_way: [1.0, 1.0, 1.0, 1.0]}
+cases_per_regime: 32
+tau: 1.0
+latent: 32
+proj_hidden: 128
+td3: {total_steps: 1000000, n_env: 8, horizon: 1000, warmup: 10000, batch: 256, lr_actor: 0.0003, lr_critic: 0.0003,
+      gamma: 0.99, polyak: 0.005, expl_noise: 0.1, policy_noise: 0.2, noise_clip: 0.5, policy_delay: 2, hidden: 256,
+      refresh_steps: [250000, 500000, 750000], refresh_window: 50000, eval_every: 250000}
+gate: true
+velocity_model: {episodes: 30, iterations: 4000}
+kappa_grid: [0.5, 1.0, 2.0, 4.0, 8.0]
+siw_grid: 6
+seeds: [0]
+eval: {n: 20, seed: 60001, gate_n: 10, gate_seed: 60002, dev_n: 10, dev_seed: 61000}
