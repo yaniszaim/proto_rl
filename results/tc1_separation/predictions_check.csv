@@ -1,0 +1,4 @@
+id,pass,detail
+AO-E_cost_rises_with_smoothness,True,"Spearman(hp, REC) = 1.00; widest kernel REC +235% (needs >= 0.9 and >= +200%)"
+AO-U_no_width_matches_siw,True,best kernel REC +19.9% (hp 0.02) vs SIW +1.7%: gap +18.2 points (needs >= +5)
+AO-E_waiting_at_half_rises_with_smoothness,True,"Spearman(hp, share of steps near 50/50) = 0.98; SIW 1.67% vs kernels with hp >= 0.1 60.15%-100.00%"

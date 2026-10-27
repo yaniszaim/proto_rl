@@ -1426,3 +1426,24 @@ Every choice that later results depend on is recorded here *before* the runs tha
   3. Absorption where Λ < 0: for averaging and h_p ∈ {0.6, 1}, at most 1% of episodes ever leave the band from any start with δ ≤ 10⁻⁸. The linearised walk's Lundberg bound is about 0.1% for averaging at δ = 10⁻⁸.
   - Exploratory: the marginal width h_p = 0.4, and the share that leaves from δ = 0.004. For averaging the linearised bound there is only about 9%, so no prediction is made.
 - **Compute.** A few CPU-minutes.
+
+## 2026-10-27 — P12 check outcome: the exit time grows as log(1/δ)/Λ to within 1%, but check 1 fails on its every-episode clause (2 of 3 met)
+
+- **Met:**
+  - SIW and MAP do not wait. Their slope is 0.000 steps per nat: they leave the band after 2.6 and 2.5 steps on average from every start, δ = 10⁻⁴ to 10⁻¹².
+  - Absorption where Λ < 0. From every start with δ ≤ 10⁻⁸, no episode leaves the band under averaging, h_p = 0.6 or h_p = 1.
+- **Not met: check 1, on its second clause.**
+  - The slope part holds closely. Measured slopes, with the predicted 1/Λ in brackets: 0.182 (0.184), 0.279 (0.278), 0.528 (0.529), 0.877 (0.873) and 2.073 (2.087) steps per nat for h_p = 0.02, 0.05, 0.12, 0.18, 0.27. R² ≥ 0.997.
+  - The clause "every episode leaves the band" fails. At h_p = 0.27 and δ = 10⁻¹², 3 of 2,000 episodes (0.15%) had not left within the 200-step episode; the mean exit time there is 62 steps.
+  - P12 predicts the mean exit time, not a bound on the slowest episode, so the clause was stricter than the theory. It stays recorded as a failure.
+- **Exploratory:**
+  - At the marginal width h_p = 0.4 (Λ = −0.008), the share of episodes that leave falls as the start approaches 50/50: 57% from δ = 0.004, 37.5% from 10⁻⁴, 1.7% from 10⁻¹². This is what a nearly driftless walk predicts.
+  - From TC1's perturbed start (p = 0.501):
+    - every episode leaves for h_p ≤ 0.27;
+    - 57% leave for h_p = 0.4, 0.1% for 0.6, and none for 1;
+    - 3.8% leave under averaging, below the 9% linearised bound.
+  - This matches TC1's perturbed-start costs: +3%, +8%, +32%, +184%, +235%.
+- **Theory note.**
+  - P12 is now in `docs/theory/propositions.tex`. Its numbers come from `scripts/check_separation_theory.py` through `numbers_sep.tex`.
+  - P1's check now records TC2: MAP's relative loss rises with the stakes ratio at every noise level, but not as identification slows.
+  - The per-episode exit times (`results/p12_separation/done/`) are not committed; the aggregates are.

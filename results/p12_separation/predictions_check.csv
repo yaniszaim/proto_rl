@@ -1,0 +1,4 @@
+id,pass,detail
+exit_time_slope_is_one_over_lambda,False,"hp 0.02: 0.182 vs 0.184, hp 0.05: 0.279 vs 0.278, hp 0.12: 0.528 vs 0.529, hp 0.18: 0.877 vs 0.873, hp 0.27: 2.073 vs 2.087 steps per nat (needs within 25%)"
+siw_and_map_do_not_wait,True,"siw +0.000, map +0.000 steps per nat (needs |slope| <= 0.05)"
+absorbed_when_lambda_negative,True,"hp=0.6 0.00%, hp=1 0.00%, avg 0.00% of episodes leave the band, worst start with delta <= 1e-8 (needs <= 1%)"

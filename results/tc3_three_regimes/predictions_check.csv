@@ -1,0 +1,5 @@
+id,pass,detail
+siw_within_5pct_of_bayes,False,"M3-E +1.3%, M3-U +1.7%, G3-E +5.9%, G3-U +13.8%"
+averaging_trapped_mirror_plus_inert,True,"M3-E +92%, M3-U +169% (needs >= +50%)"
+map_loses_with_unequal_stakes,False,"M3-U: MAP +141.1% vs SIW +1.7%, G3-U: MAP +5.1% vs SIW +13.8% (needs a 5-point gap)"
+simplex_grid_accurate,True,M3-U Bayes cost 28.8803 (20 divisions) vs 28.8865 (30 divisions): -0.02% (needs within 1%)

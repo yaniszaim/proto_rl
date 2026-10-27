@@ -261,24 +261,29 @@ def main() -> None:
               df.pivot(index="policy", columns="delta", values="mean_tau").round(2).to_string(), "```"]
     (out / "SUMMARY.md").write_text("\n".join(lines) + "\n")
 
-    lam_txt = ", ".join(f"$h_p={hp:g}$: {fmt_signed(lam[hp])}" for hp in HP)
-    sl_txt = ", ".join(f"$h_p={r.hp:g}$: {r.slope:.2f} ({r.predicted_slope:.2f})" for r in kf.itertuples())
+    lam_txt = ", ".join(f"{fmt_signed(lam[hp])} ($h_p={hp:g}$)" for hp in HP)
+    sl_txt = ", ".join(f"{r.slope:.2f} ({r.predicted_slope:.2f}) for $h_p={r.hp:g}$" for r in kf.itertuples())
+    first = df[df.delta == DELTAS[0]].set_index("policy")
+    last = df[df.delta == DELTAS[-1]].set_index("policy")
+    k27 = "kernel hp=0.27"
     m = [r"% written by scripts/check_separation_theory.py",
-         r"\newcommand{\PTWELVEF}{By quadrature, $f$ decreases to its minimum " + f"{q['f_min']:.3f}" + r" at $\kappa=" + f"{q['k_min']:.2f}"
-         + r"$, increases afterwards, returns to zero at $\kappa_0=" + f"{q['k0']:.3f}" + r"$, and reaches $-\log(1-2\epsilon)="
-         + f"{q['target']:.4f}" + r"$ (AO-E) at $\kappa^\dagger=" + f"{q['k_dag']:.3f}" + r"$; $f(10)$ exceeds $\log10-c_0$ by "
-         + f"{q['gap_at_10']:.4f}" + ".}",
-         r"\newcommand{\PTWELVELAMBDA}{In AO-E, $\Lambda$ for P9's policy is " + lam_txt + r"; for averaging " + fmt_signed(q["avg_lambda"]["avg"])
-         + r". The sufficient slopes of (b) correspond to widths $h_p>" + f"{q['kernel_hp_lo']:.2f}" + r"$ (absorbed) and $h_p<"
-         + f"{q['kernel_hp_hi']:.2f}" + r"$ (leaves); numerically $\Lambda$ changes sign once, at $h_p=" + f"{q['kernel_hp_star']:.3f}" + r"$.}",
-         r"\newcommand{\PTWELVESIM}{Simulated exit times (2{,}000 episodes, starts $\delta=10^{-4},\dots,10^{-12}$, band $p\in(0.1,0.9)$): "
-         r"the mean exit time is linear in $\log(1/\delta)$ with slope, in steps per nat (predicted $1/\Lambda$), " + sl_txt
-         + r"; SIW " + f"{jump.set_index('policy').loc['siw', 'slope']:+.3f}".replace("-", "$-$") + r" and MAP "
-         + f"{jump.set_index('policy').loc['map', 'slope']:+.3f}".replace("-", "$-$")
-         + r". From $p_0=0.501$, the share of episodes that ever leave the band is "
-         + ", ".join(f"{tc1.loc[n, 'share_left'] * 100:.1f}\\%" for n in [f"kernel hp={hp:g}" for hp in HP])
-         + r" for the eight widths, " + f"{tc1.loc['avg', 'share_left'] * 100:.1f}" + r"\% for averaging, and "
-         + f"{tc1.loc['siw', 'share_left'] * 100:.0f}" + r"\% for SIW and " + f"{tc1.loc['map', 'share_left'] * 100:.0f}" + r"\% for MAP.}"]
+         r"\newcommand{\PTWELVEF}{By quadrature, $f$ decreases to its minimum " + fmt_signed(q["f_min"], 3) + r" at $\kappa="
+         + f"{q['k_min']:.2f}" + r"$, increases afterwards, returns to zero at $\kappa_0=" + f"{q['k0']:.3f}"
+         + r"$, and reaches $-\log(1-2\epsilon)=" + f"{q['target']:.4f}" + r"$ (AO-E) at $\kappa^\dagger=" + f"{q['k_dag']:.3f}"
+         + r"$; $f(10)$ exceeds $\log10-c_0$ by " + f"{q['gap_at_10']:.4f}" + ".}",
+         r"\newcommand{\PTWELVELAMBDA}{In AO-E, $\Lambda$ for P9's policy is " + lam_txt + r", and " + fmt_signed(q["avg_lambda"]["avg"])
+         + r" for averaging (P5). The sufficient slopes of (b) translate into widths: $\Lambda<0$ for $h_p>" + f"{q['kernel_hp_lo']:.2f}"
+         + r"$ and $\Lambda>0$ for $h_p<" + f"{q['kernel_hp_hi']:.2f}" + r"$. Numerically, $\Lambda$ changes sign once, at $h_p="
+         + f"{q['kernel_hp_star']:.3f}" + r"$.}",
+         r"\newcommand{\PTWELVESIM}{Simulated exit times from the band $p\in(0.1,0.9)$ (2{,}000 episodes, starts $\delta=10^{-4},\dots,10^{-12}$): "
+         r"the mean exit time is linear in $\log(1/\delta)$, with slopes in steps per nat (prediction $1/\Lambda$ in brackets) of " + sl_txt
+         + f". At $h_p=0.27$ and $\delta=10^{{-12}}$, {(1 - last.loc[k27, 'share_left']) * 100:.2f}" + r"\% of episodes had not left by the end of the episode."
+         + f" SIW and MAP leave after {first.loc['siw', 'mean_tau']:.1f} and {first.loc['map', 'mean_tau']:.1f} steps on average, whatever $\delta$ (slope 0.000)."
+         + f" Where $\Lambda<0$ ($h_p=0.6$, $h_p=1$, averaging) no episode leaves from $\delta\le10^{{-8}}$. At the marginal width $h_p=0.4$ the share that leaves falls"
+         + f" from {first.loc['kernel hp=0.4', 'share_left'] * 100:.1f}\\% ($\delta=10^{{-4}}$) to {last.loc['kernel hp=0.4', 'share_left'] * 100:.1f}\\% ($\delta=10^{{-12}}$)."
+         + f" From TC1's perturbed start $p_0=0.501$, every episode leaves for $h_p\le0.27$, {tc1.loc['kernel hp=0.4', 'share_left'] * 100:.0f}\\% for $h_p=0.4$"
+         + f", {tc1.loc['kernel hp=0.6', 'share_left'] * 100:.1f}\\% for $h_p=0.6$,"
+         + f" {tc1.loc['kernel hp=1', 'share_left'] * 100:.0f}\\% for $h_p=1$, and {tc1.loc['avg', 'share_left'] * 100:.1f}\\% for averaging.}}"]
     (ROOT / "docs" / "theory" / "numbers_sep.tex").write_text("\n".join(m) + "\n")
     save_json(run_manifest(experiment="P12 check", hp=HP, hx=HX, deltas=DELTAS, delta_tc1=DELTA_TC1, lstar=LSTAR, n=N, seed=SEED,
                            wall_seconds=time.time() - t0), out / "manifest.json")

@@ -1,0 +1,5 @@
+id,pass,detail
+siw_within_5pct_everywhere,False,SIW REC max +6.1% over the 16 worlds (needs <= +5%)
+map_loss_grows_with_stakes,True,MAP's REC rises with the stakes ratio (Spearman >= 0.8) at 4 of 4 noise levels (needs >= 3)
+map_loss_grows_with_slower_identification,False,"at stakes ratio 10, Spearman(sigma, MAP REC) = -0.80 (needs >= 0.8)"
+siw_advantage_largest_when_slow_and_unequal,True,"MAP minus SIW: +18.0 points at (sigma 0.75, ratio 10) vs +3.0 at (0.125, 1) (needs a difference >= 5 points)"
