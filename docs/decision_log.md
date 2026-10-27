@@ -1621,3 +1621,15 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - An inert regime does not turn off with another regime at an interior belief. It creates a slow region instead: near certainty in the inert regime, the stakes action's information vanishes. SIW probes beyond it once the active regime's probability exceeds about 2σ²/(κ g_i² μ_i²), so a larger κ escapes earlier.
   - Including inert pairs in κ_crit, as TC3b did, therefore sets the probing rate near inert beliefs; it is not a threshold.
 - **Next (exploratory, development worlds only).** Sweep κ in new development worlds built like Tb (a weak regime next to an inert one), to see whether its κ was too large or too small. Any revised rule gets fresh test worlds (TC3c) before it is claimed.
+
+## 2026-10-27 — Exploratory κ sweep in new development worlds built like Tb, before running it
+
+- **Why.** Diagnose TC3b's miss in Tb without touching TC3b's test worlds.
+- **What** (`scripts/explore_tc3_inert_kappa.py`).
+  - Four new development worlds, each with a strong regime, a weak regime of opposite sign, and an inert regime:
+    - E1: gains (0.45, −0.2, 0), h (1, 2, 1);
+    - E2: (0.5, −0.3, 0), h (1, 1, 1);
+    - E3: (0.4, −0.25, 0), h (2, 1, 1);
+    - E4: (0.6, −0.2, 0), h (1, 3, 1), σ 0.3.
+  - SIW's REC against the exact three-regime Bayes agent for κ ∈ {0.25, …, 16}, plus TC3b's rule (4 × the largest threshold over pairs that can turn off, inert pairs included) and the opposite-sign-only alternative.
+- **Exploratory, no verdict.** If the best κ in these worlds is far from TC3b's rule, a revised rule will be chosen on development worlds and tested on fresh worlds (TC3c) before any claim.
