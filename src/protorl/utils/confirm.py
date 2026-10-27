@@ -31,3 +31,8 @@ def development_results() -> Path:
 def confirmation() -> bool:
     """True inside an E2 confirmation run."""
     return "PROTORL_RESULTS" in os.environ
+
+
+def protocol_path(default: str, env: str = "PROTORL_X3_PROTOCOL") -> Path:
+    """Protocol file for a script family; an environment variable points confirmation runs (e.g. A5) at their copy."""
+    return Path(os.environ.get(env, ROOT / "configs" / default))

@@ -1272,3 +1272,20 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - C1b MET → NOT MET. Diagnosed (the tie-break chose the largest of the tied caps), and the rule corrected in advance in C1c, which is met on independent data (see the C1b diagnosis and C1c entries).
 - **Reading.** The development results replicate on new training seeds, data seeds and an evaluation tape. The paper reports the confirmation numbers. C1b is reported as a confirmation failure, together with its diagnosis and C1c.
 - **Runs.** On battery the launcher stopped E2 twice (17:10–19:08 and before 23:58), and D2 restarted from scratch each time. Completed experiments were skipped, so the verdicts are unaffected.
+
+## 2026-10-26 — A5 pre-registration: fresh-seed confirmation of the HalfCheetah results on ten new seeds, before any A5 run
+
+- **Why.** X3b–X3e rest on one set of five library seeds (0–4). The top-venue plan (`proposal/top_venue_plan.pdf`, items A5 and F1) requires headline results on 10 seeds and an independent replication. E2 did this for the LQ stages; A5 does it for HalfCheetah.
+- **What changes:** only seeds and tapes (`configs/a5/x3_protocol.yaml`).
+  - Library and learner seeds 110–119 (ten). They were never used on HalfCheetah; the development learning check used seed 100.
+  - Gate tape 50002; development tapes 51000 + seed; test tape seed 50101 (100 episodes).
+- **What stays frozen:**
+  - X3's library recipe and its gate.
+  - X3b: stakes λ ∈ {1, 2, 4, 8} × signal noise σ ∈ {1, 10}, 3 velocity-model refits, κ chosen on 30 development episodes, k_i = 1 + w_i.
+  - X3c and X3d: TD3 for 600k steps, the belief network and the 64-case library, in the hard world and in X3's world.
+  - X3e: fine-tuning from X3d's actors, with the critic alone for the first 100k steps; zero-shot scores.
+- **Mechanism.** The scripts read `PROTORL_RESULTS` (here `results/a5`) and `PROTORL_X3_PROTOCOL`. The defaults reproduce development exactly. A tiny-settings test of the whole pipeline in a scratch results tree passed, including resuming finished runs.
+- **What counts as confirmed:** each experiment's own pre-registered checks, re-graded on the ten new seeds (`results/a5/SUMMARY.md`, beside the development verdicts).
+  - Development verdicts: library gate passed; X3b 4/4; X3c 2/2; X3d 0/2; X3e 2/2.
+  - A verdict that flips is reported as such; the paper reports the confirmation numbers.
+- **Compute.** About 90 CPU-hours (about 20 hours at 5 workers). It runs as the first batch of the new experiment queue (`scripts/experiment_queue.py`, `configs/queue/jobs.yaml`), started as a login agent (`scripts/queue_agent.sh`) that pauses on battery and survives restarts.

@@ -26,6 +26,7 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB
     os.environ.setdefault(_v, "1")
 
 import argparse
+import json
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -40,7 +41,7 @@ import pandas as pd
 import yaml
 
 from protorl.benchmarks.cheetah_switch import CheetahBatch, CheetahSwitch, cheetah_rollout, make_cheetah_tape
-from protorl.utils import run_manifest, save_json
+from protorl.utils import protocol_path, results_root, run_manifest, save_json
 
 A = 6
 
@@ -110,6 +111,8 @@ def task_library(regime: int, seed: int, proto: dict, out: str) -> dict:
         row[f"{kind}_secs"] = info["secs"]
         if kind == "cases":
             torch.save(actor, Path(out) / "models" / f"lib_r{regime}_s{seed}.pt")
+    (Path(out) / "done").mkdir(exist_ok=True)
+    (Path(out) / "done" / f"lib_r{regime}_s{seed}.json").write_text(json.dumps(row))       # resumable library runs
     return row
 
 
@@ -276,9 +279,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--parts", choices=["all", "libraries"], default="all",
+                    help="libraries: only the per-direction libraries and their learning check (used by A5)")
     args = ap.parse_args()
-    proto = yaml.safe_load((ROOT / "configs" / "x3_protocol.yaml").read_text())
-    out = ROOT / "results" / ("x3_smoke" if args.smoke else "x3")
+    proto = yaml.safe_load(protocol_path("x3_protocol.yaml").read_text())
+    out = results_root() / ("x3_smoke" if args.smoke else "x3")
     if args.smoke:
         proto["td3"].update(total_steps=3_000, warmup=1_000, n_env=4, refresh_steps=[2_000], eval_every=10**9)
         proto["td3_end_to_end_steps"] = 3_000
@@ -287,9 +292,12 @@ def main() -> None:
         proto["world"]["horizon"] = 100
         proto["velocity_model"].update(episodes=2, iterations=50)
         proto["kappa_grid"] = proto["kappa_grid"][:2]
-    for d in ("models", "episodes"):
+    for d in ("models", "episodes", "done"):
         (out / d).mkdir(parents=True, exist_ok=True)
     t0 = time.time()
+    if args.parts == "libraries":
+        libraries_only(proto, out, args, t0)
+        return
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         libs = [pool.submit(task_library, r, s, proto, str(out)) for s in proto["seeds"] for r in (0, 1)]
         e2e = [pool.submit(task_end_to_end, a, s, proto, str(out)) for a in proto["end_to_end"] for s in proto["seeds"]]
@@ -312,6 +320,32 @@ def main() -> None:
     save_json(run_manifest(experiment="X3", smoke=args.smoke, protocol=proto, wall_seconds=time.time() - t0), out / "manifest.json")
     write_summary(out, proto, lib, runs, args.smoke)
     print(f"done in {time.time() - t0:.0f}s -> {out}")
+
+
+def libraries_only(proto, out, args, t0) -> None:
+    """Train (or reuse finished) per-direction libraries and grade the learning check; resumable per library."""
+    done = {p.stem: json.loads(p.read_text()) for p in (out / "done").glob("lib_r*_s*.json")}
+    todo = [(r, s) for s in proto["seeds"] for r in (0, 1) if f"lib_r{r}_s{s}" not in done]
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+        futs = {pool.submit(task_library, r, s, proto, str(out)): (r, s) for r, s in todo}
+        for f in as_completed(futs):
+            row = f.result()
+            done[f"lib_r{row['regime']}_s{row['seed']}"] = row
+            print(f"[{time.time() - t0:5.0f}s] library regime {row['regime']} seed {row['seed']}: "
+                  f"cases {row['cases_return']:.0f}  network {row['mlp_return']:.0f}", flush=True)
+    lib = pd.DataFrame(list(done.values())).sort_values(["seed", "regime"])
+    lib.to_csv(out / "libraries.csv", index=False)
+    tol = proto["criteria"]["gate_tolerance"]
+    gate = bool(all(g.cases_return.mean() >= g.mlp_return.mean() - tol * abs(g.mlp_return.mean())
+                    for _, g in lib.groupby("regime")))
+    lines = ["# X3 libraries (per-direction case libraries and the learning check)", "",
+             f"Seeds {proto['seeds']}. Learning check (direction known), case library vs network, mean over seeds: "
+             + ", ".join(f"regime {g}: {x.cases_return.mean():.0f} vs {x.mlp_return.mean():.0f}" for g, x in lib.groupby("regime")),
+             "", f"**Gate (case libraries within {tol:.0%} of networks, both directions): {'PASS' if gate else 'FAIL'}**"]
+    (out / "SUMMARY.md").write_text("\n".join(lines) + "\n")
+    save_json(run_manifest(experiment="X3 libraries", smoke=args.smoke, protocol=proto, gate=gate,
+                           wall_seconds=time.time() - t0), out / "manifest.json")
+    print("\n".join(lines))
 
 
 def write_summary(out, proto, lib, runs, smoke):

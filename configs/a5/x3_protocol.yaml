@@ -1,0 +1,21 @@
+# A5: fresh-seed confirmation of the HalfCheetah results (X3 libraries, X3b, X3c, X3d, X3e). Written 2026-10-26
+# before any A5 run. A copy of configs/x3_protocol.yaml with ONLY seeds and tapes changed: library and learner seeds
+# 110-119 (never used on HalfCheetah; development used 100), new gate, development and test tapes. X3b's own settings
+# (3 velocity-model refits, kappa on 30 development episodes, 100-episode test tape) are kept. Do not edit after the run.
+world: {name: C-Dir, stay: 0.995, sigma: 1.0, horizon: 1000, gamma: 0.99, ctrl_cost: 0.1}
+cases_per_regime: 32
+tau: 1.0
+latent: 32
+proj_hidden: 128
+history_window: 8
+td3: {total_steps: 300000, n_env: 8, horizon: 1000, warmup: 10000, batch: 256, lr_actor: 0.0003, lr_critic: 0.0003,
+      gamma: 0.99, polyak: 0.005, expl_noise: 0.1, policy_noise: 0.2, noise_clip: 0.5, policy_delay: 2, hidden: 256,
+      refresh_steps: [75000, 150000, 225000], refresh_window: 50000, eval_every: 100000}
+td3_end_to_end_steps: 600000
+end_to_end: [mlp_belief, single_library, history]
+velocity_model: {episodes: 30, iterations: 4000}
+kappa_grid: [0.5, 1.0, 2.0, 4.0, 8.0]
+seeds: [110, 111, 112, 113, 114, 115, 116, 117, 118, 119]
+eval: {n: 20, seed: 50001, gate_n: 10, gate_seed: 50002, dev_n: 10, dev_seed: 51000}
+criteria: {gate_tolerance: 0.15, max_gap_to_oracle: 0.20, avg_fraction_of_siw: 0.5}
+x3b: {test_tape: {n: 100, seed: 50101}, dev_n: 30}

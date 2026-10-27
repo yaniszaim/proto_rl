@@ -41,3 +41,4 @@ MUJOCO_LOG.TXT
 results/**/run.log
 results/e1_run.log
 data_public/
+results/queue/

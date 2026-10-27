@@ -44,7 +44,7 @@ import yaml
 from scipy import stats
 
 from protorl.benchmarks.cheetah_switch import cheetah_rollout
-from protorl.utils import run_manifest, save_json
+from protorl.utils import protocol_path, results_root, run_manifest, save_json
 
 HARD = {"sigma": 10.0, "wrong_way": (1.0, 8.0)}
 EASY = {"sigma": 1.0, "wrong_way": (1.0, 1.0)}          # X3's world (X3d: X3's comparison on X3b's 100-episode tape)
@@ -156,11 +156,11 @@ def main() -> None:
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--world", choices=list(WORLDS), default="hard")
     args = ap.parse_args()
-    proto = yaml.safe_load((ROOT / "configs" / "x3_protocol.yaml").read_text())
+    proto = yaml.safe_load(protocol_path("x3_protocol.yaml").read_text())
     world, name = WORLDS[args.world]
-    init_from = str(ROOT / "results" / ("x3d_smoke" if args.smoke else "x3d") / "models") if args.world == "hard_ft" else None
-    OUT = ROOT / "results" / (f"{name}_smoke" if args.smoke else name)
-    x3b_dir = ROOT / "results" / ("x3b_smoke" if args.smoke else "x3b")
+    init_from = str(results_root() / ("x3d_smoke" if args.smoke else "x3d") / "models") if args.world == "hard_ft" else None
+    OUT = results_root() / (f"{name}_smoke" if args.smoke else name)
+    x3b_dir = results_root() / ("x3b_smoke" if args.smoke else "x3b")
     if args.smoke:
         proto["td3"].update(warmup=500, n_env=2, eval_every=10**9)
         proto["td3_end_to_end_steps"] = 1_500

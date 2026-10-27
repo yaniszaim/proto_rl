@@ -28,9 +28,10 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB
     os.environ.setdefault(_v, "1")
 
 import argparse
+import json
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +44,7 @@ import yaml
 from scipy import stats
 
 from protorl.benchmarks.cheetah_switch import CheetahSwitch, cheetah_rollout, make_cheetah_tape
-from protorl.utils import run_manifest, save_json
+from protorl.utils import protocol_path, results_root, run_manifest, save_json
 
 NOISE = [1.0, 10.0]
 LAMBDAS = [1.0, 2.0, 4.0, 8.0]
@@ -82,7 +83,7 @@ def task(seed: int, refit: int, proto: dict, tape_kind: str) -> list[dict]:
     import torch
     from run_x3_cheetah import fit_velocity_model, load_libraries, siw_policy
     torch.set_num_threads(1)
-    libs = load_libraries(seed, str(ROOT / "results" / "x3"))
+    libs = load_libraries(seed, str(results_root() / "x3"))
     ev = proto["eval"]
     dev = make_cheetah_tape(cfg_of(proto, 1.0, (1, 1)), proto.get("x3b", {}).get("dev_n", DEV_N), seed=ev["dev_seed"] + seed)
     tape = dev if tape_kind == "dev" else test_tape(proto)
@@ -161,7 +162,7 @@ def main() -> None:
     ap.add_argument("--dev-check", action="store_true")
     ap.add_argument("--smoke", action="store_true")
     args = ap.parse_args()
-    proto = yaml.safe_load((ROOT / "configs" / "x3_protocol.yaml").read_text())
+    proto = yaml.safe_load(protocol_path("x3_protocol.yaml").read_text())
     refits = REFITS
     if args.smoke:
         proto["x3b"] = {"dev_n": 2, "test_tape": {"n": 3, "seed": TEST_TAPE["seed"]}}
@@ -178,11 +179,18 @@ def main() -> None:
         print(runs[runs.refit >= 0].groupby("sigma").kappa.first().to_string())
         print(f"done in {time.time() - t0:.0f}s")
         return
-    out = ROOT / "results" / ("x3b_smoke" if args.smoke else "x3b")
+    out = results_root() / ("x3b_smoke" if args.smoke else "x3b")
     out.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        futs = [pool.submit(task, s, r, proto, "test") for s in proto["seeds"] for r in range(-1, refits)]
-        rows = [r for f in futs for r in f.result()]
+        (out / "done").mkdir(exist_ok=True)
+        cached = {(s, r): out / "done" / f"s{s}_r{r}.json" for s in proto["seeds"] for r in range(-1, refits)}
+        futs = {}
+        for (s, r), path in cached.items():
+            if not path.exists():
+                futs[pool.submit(task, s, r, proto, "test")] = (s, r)
+        for f in as_completed(futs):                       # resumable: each finished (seed, refit) task is kept
+            cached[futs[f]].write_text(json.dumps(f.result()))
+        rows = [r for path in cached.values() for r in json.loads(path.read_text())]
     runs = pd.DataFrame(rows)
     runs.to_csv(out / "runs.csv", index=False)
     piv = per_seed(runs)

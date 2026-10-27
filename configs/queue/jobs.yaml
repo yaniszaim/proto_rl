@@ -1,0 +1,45 @@
+# Experiment queue for scripts/experiment_queue.py. Jobs run top to bottom once their dependencies ("after") are done.
+# A job is done when it exits 0 and its marker exists. Every job is resumable. {workers} and {python} are filled in
+# by the runner. Add jobs only after their pre-registration is committed to docs/decision_log.md.
+jobs:
+  # ------------------------------------------------------------------ A5: fresh-seed confirmation, HalfCheetah
+  - id: a5_libraries
+    title: A5 per-direction libraries + learning check, seeds 110-119
+    cmd: ["{python}", "scripts/run_x3_cheetah.py", "--parts", "libraries", "--workers", "{workers}"]
+    env: {PROTORL_RESULTS: results/a5, PROTORL_X3_PROTOCOL: configs/a5/x3_protocol.yaml}
+    marker: results/a5/x3/SUMMARY.md
+    cpu_hours: 20
+  - id: a5_x3b
+    title: A5 X3b stakes x identification-speed sweep (rules, frozen libraries)
+    after: [a5_libraries]
+    cmd: ["{python}", "scripts/run_x3b_stakes_sweep.py", "--workers", "{workers}"]
+    env: {PROTORL_RESULTS: results/a5, PROTORL_X3_PROTOCOL: configs/a5/x3_protocol.yaml}
+    marker: results/a5/x3b/SUMMARY.md
+    cpu_hours: 6
+  - id: a5_x3d
+    title: A5 X3d end-to-end learners in X3's world
+    after: [a5_x3b]
+    cmd: ["{python}", "scripts/run_x3c_end_to_end.py", "--world", "easy", "--workers", "{workers}"]
+    env: {PROTORL_RESULTS: results/a5, PROTORL_X3_PROTOCOL: configs/a5/x3_protocol.yaml}
+    marker: results/a5/x3d/SUMMARY.md
+    cpu_hours: 22
+  - id: a5_x3c
+    title: A5 X3c end-to-end learners in the hard world
+    after: [a5_x3b]
+    cmd: ["{python}", "scripts/run_x3c_end_to_end.py", "--world", "hard", "--workers", "{workers}"]
+    env: {PROTORL_RESULTS: results/a5, PROTORL_X3_PROTOCOL: configs/a5/x3_protocol.yaml}
+    marker: results/a5/x3c/SUMMARY.md
+    cpu_hours: 22
+  - id: a5_x3e
+    title: A5 X3e fine-tuned and zero-shot learners in the hard world
+    after: [a5_x3d, a5_x3b]
+    cmd: ["{python}", "scripts/run_x3c_end_to_end.py", "--world", "hard_ft", "--workers", "{workers}"]
+    env: {PROTORL_RESULTS: results/a5, PROTORL_X3_PROTOCOL: configs/a5/x3_protocol.yaml}
+    marker: results/a5/x3e/SUMMARY.md
+    cpu_hours: 23
+  - id: a5_summary
+    title: A5 confirmation scorecard
+    after: [a5_x3b, a5_x3c, a5_x3d, a5_x3e]
+    cmd: ["{python}", "scripts/run_a5_summary.py"]
+    marker: results/a5/SUMMARY.md
+    cpu_hours: 0
