@@ -1501,3 +1501,20 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - How far are MAP, averaging and SIW from the oracle with four regimes?
   - These decide the budget, the case count and the grid for the frozen protocol.
 - **Compute.** About 20 CPU-hours (8 TD3 runs of 1M steps). Queued after A5.
+
+## 2026-10-27 — P13 check pre-registration: what SIW pays for information, before running it
+
+- **Why.** Theory item T2 (SIW's gap to the Bayes agent). A candidate proposition (P13), for switching LQ without an action bound and SIW with a constant information weight λ:
+  - (a) Exact decomposition, for any policy: excess cost over the regime-known oracle = E Σ_t γ^t Σ_i b_t(i) D_i (a_t − μ_i)². This is the performance-difference identity, conditioned on the history.
+  - (b) Every policy carries the belief risk Σ_t γ^t L*_t, where L*_t = min_a Σ_i b_t(i) D_i (a − μ_i)², attained by the stakes rule.
+  - (c) SIW's excess is at most its belief risk plus λ times the information it gathers. That information is at most the entropy of the regime path, log R + (T − 1)h(ε).
+  - (d) Hence SIW's gap to the Bayes agent is at most the difference in carried belief risk, plus λ(log R + (T − 1)h).
+- **Check** (`scripts/check_information_price.py`).
+  - AO-E and AO-U with the action bound lifted to 50, so the quadratic action values are exact.
+  - Ideal unclipped libraries, exact tracker, 4,000 episodes (tape 20002).
+  - Policies: SIW with λ ∈ {0.5, 2} (AO-E's λ_crit is 0.208), averaging and MAP.
+- **Predictions:**
+  1. (a) holds within Monte Carlo error for every policy and world: |mean difference| ≤ 3 standard errors. The oracle's value comes from the Riccati solution, so the identity is compared with V*₀ directly.
+  2. At every step, SIW's probing cost K̄(a − a_stakes)² is at most λI_t, up to rounding (≤ 10⁻⁹).
+  3. SIW's information per episode is at most log 2 + 199·h(0.02) = 20.2 nats.
+- **Compute.** A few CPU-minutes.
