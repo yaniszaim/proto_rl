@@ -1401,3 +1401,28 @@ Every choice that later results depend on is recorded here *before* the runs tha
   3. In the mirror-plus-inert world Ta, averaging is trapped (REC ≥ +50%).
   - Exploratory: TC3's four worlds under the chosen rule, reported as seen.
 - **Compute.** About 3–4 CPU-hours. Queued to run after A5's libraries.
+
+## 2026-10-27 — P12 check pre-registration: how long a belief-continuous policy waits at 50/50, before running it
+
+- **Why.** TC1 showed the separation curve; the perturbed start showed that the steep kernels' cost came from the exactly symmetric start. A candidate proposition (P12) makes this quantitative. Any policy whose action is at most L·|p − ½| needs a waiting time that grows like log(1/δ) to leave a start at log-odds distance δ from 50/50 (a bound for the exact belief recursion). For a blend with slope β at ½, the linearised rate is the Lyapunov exponent Λ(β) of P8(c), and the waiting time is ≈ log(1/δ)/Λ. SIW and MAP jump, so their exit time does not depend on δ.
+- **Quadrature already computed** (theory, not data; `scripts/check_separation_theory.py --quadrature-only`).
+  - f(κ) = E log|1 + κξ| is minimal at κ = 0.765 (−0.245), returns to zero at κ₀ = 1.556, and reaches −log 0.96 at κ† = 1.656.
+  - In AO-E, Λ for P9's kernel policy (cases at the certain beliefs, h_x = 0.25) is:
+
+    | h_p | 0.02 | 0.05 | 0.12 | 0.18 | 0.27 | 0.4 | 0.6 | 1 |
+    |---|---|---|---|---|---|---|---|---|
+    | Λ | +5.42 | +3.60 | +1.89 | +1.15 | +0.48 | −0.008 | −0.21 | −0.08 |
+
+  - Averaging: Λ = −0.147, the value already in P5's check.
+  - Sign change at h_p = 0.396. The TC1 outcome entry quoted +0.03 at h_p = 0.4; that was a rougher calculation with a typical action size, so h_p = 0.4 is marginal, not positive.
+- **Simulation.**
+  - AO-E, ideal libraries, exact tracker, 2,000 episodes (tape 20001), initial state drawn from the uncontrolled stationary law.
+  - Each run starts from log-odds δ = 10⁻⁴, …, 10⁻¹² (nine starts) and from 0.004 (TC1's perturbed start, p = 0.501).
+  - Measured: the number of steps until the belief leaves p ∈ (0.1, 0.9).
+  - Policies: the eight kernel widths, SIW (ν = 12), MAP, averaging.
+- **Predictions:**
+  1. For h_p ∈ {0.02, 0.05, 0.12, 0.18, 0.27}, the mean exit time rises linearly in log(1/δ). Its slope is within 25% of 1/Λ (predicted 0.18, 0.28, 0.53, 0.87, 2.09 steps per nat), and every episode leaves the band.
+  2. SIW and MAP do not wait: their slope is at most 0.05 steps per nat in absolute value.
+  3. Absorption where Λ < 0: for averaging and h_p ∈ {0.6, 1}, at most 1% of episodes ever leave the band from any start with δ ≤ 10⁻⁸. The linearised walk's Lundberg bound is about 0.1% for averaging at δ = 10⁻⁸.
+  - Exploratory: the marginal width h_p = 0.4, and the share that leaves from δ = 0.004. For averaging the linearised bound there is only about 9%, so no prediction is made.
+- **Compute.** A few CPU-minutes.
