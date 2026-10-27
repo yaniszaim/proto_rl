@@ -2,6 +2,17 @@
 # A job is done when it exits 0 and its marker exists. Every job is resumable. {workers} and {python} are filled in
 # by the runner. Add jobs only after their pre-registration is committed to docs/decision_log.md.
 jobs:
+  # ------------------------------------------------------------------ theory checks (ideal libraries, exact Bayes)
+  - id: tc1_separation
+    title: TC1 separation curve, prototype policy over the belief vs SIW
+    cmd: ["{python}", "scripts/run_tc_separation.py", "--workers", "2"]
+    marker: results/tc1_separation/SUMMARY.md
+    cpu_hours: 1
+  - id: tc2_recmap
+    title: TC2 REC map over identification speed x stakes
+    cmd: ["{python}", "scripts/run_tc_recmap.py", "--workers", "{workers}"]
+    marker: results/tc2_recmap/SUMMARY.md
+    cpu_hours: 3
   # ------------------------------------------------------------------ A5: fresh-seed confirmation, HalfCheetah
   - id: a5_libraries
     title: A5 per-direction libraries + learning check, seeds 110-119

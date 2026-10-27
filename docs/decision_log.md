@@ -1289,3 +1289,27 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Development verdicts: library gate passed; X3b 4/4; X3c 2/2; X3d 0/2; X3e 2/2.
   - A verdict that flips is reported as such; the paper reports the confirmation numbers.
 - **Compute.** About 90 CPU-hours (about 20 hours at 5 workers). It runs as the first batch of the new experiment queue (`scripts/experiment_queue.py`, `configs/queue/jobs.yaml`), started as a login agent (`scripts/queue_agent.sh`) that pauses on battery and survives restarts.
+
+## 2026-10-26 — TC1 and TC2 pre-registration: theory checks for the separation result and for where SIW's advantage comes from, before either run
+
+- **Why.** Plan items B1 and B2 (renamed TC1 and TC2 to avoid clashing with stage B). They are the numerical side of the theorems the paper needs: T1, a quantitative separation between prototype policies over the belief and SIW, and T2, a bound on SIW's gap to Bayes.
+  - Both use ideal libraries and the exact Bayes agent in the LQ worlds, so learning noise plays no part.
+  - A tiny-grid code test showed the expected direction. It is not reported as evidence.
+- **TC1, the separation curve** (`scripts/run_tc_separation.py`).
+  - P9's prototype policy over (state, belief): cases at the certain beliefs carry the regimes' ideal actions on a 25-point state grid, with similarity widths h_x = 0.25 and h_p ∈ {0.02, 0.03, 0.05, 0.08, 0.12, 0.18, 0.27, 0.4, 0.6, 1.0}.
+  - It is compared with SIW (ν = 12), MAP, averaging, stakes and no control, in AO-E and AO-U, on 4,000 episodes (tape 10001).
+  - Measured: REC, excess cost per regime switch, share of steps with the belief in (0.4, 0.6), and mean |action| there.
+- **TC1 predictions:**
+  1. In AO-E, REC rises with h_p (Spearman ≥ 0.9), and the widest kernel is trapped (REC ≥ +200%).
+  2. In AO-U, no width matches SIW: the best kernel's REC exceeds SIW's by ≥ 5 points.
+  3. Mechanism: in AO-E, the share of steps near 50/50 rises with h_p (Spearman ≥ 0.9), and SIW spends less time there than every kernel with h_p ≥ 0.1.
+  - Exploratory: how the excess cost per switch scales with h_p, for T1.
+- **TC2, the REC map** (`scripts/run_tc_recmap.py`).
+  - The AO world with noise σ ∈ {0.125, 0.25, 0.5, 0.75} (slower identification as σ grows) × stakes ratio h_1/h_0 ∈ {1, 2, 5.22, 10}: 16 worlds, each with its own exact Bayes agent.
+  - Rules: SIW (κ = 12 κ_crit), MAP, averaging, stakes.
+- **TC2 predictions:**
+  1. SIW within 5% of Bayes in all 16 worlds.
+  2. MAP's REC rises with the stakes ratio (Spearman ≥ 0.8) at ≥ 3 of the 4 noise levels.
+  3. At stakes ratio 10, MAP's REC rises with σ (Spearman ≥ 0.8).
+  4. The gap between MAP and SIW is at least 5 points larger at (σ 0.75, ratio 10) than at (σ 0.125, ratio 1).
+- **Compute.** About 1 and 3 CPU-hours. Queued ahead of A5.
