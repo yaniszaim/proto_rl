@@ -40,7 +40,11 @@ import yaml
 from protorl.benchmarks.cheetah_switch import SIGNS, CheetahBatch, make_cheetah_tape
 from protorl.utils import protocol_path, run_manifest, save_json
 
-WORLDS = {"easy": {"sigma": 1.0, "wrong_way": (1.0, 1.0)}, "hard": {"sigma": 10.0, "wrong_way": (1.0, 8.0)}}
+WORLDS = {"easy": {"sigma": 1.0, "wrong_way": (1.0, 1.0)}, "hard": {"sigma": 10.0, "wrong_way": (1.0, 8.0)},
+          # A1: the literature's protocol (the reward reveals the direction at once), with equal and unequal stakes,
+          # and slow identification with equal stakes
+          "lit": {"sigma": 0.1, "wrong_way": (1.0, 1.0)}, "lit_u": {"sigma": 0.1, "wrong_way": (1.0, 8.0)},
+          "slow": {"sigma": 10.0, "wrong_way": (1.0, 1.0)}}
 VARIANTS = {                                        # development settings (config overrides), per agent
     "rnn_td3": {"u1": {"updates_per_step": 1}, "u2": {"updates_per_step": 2}},
     "varibad": {"w16": {"window": 16}, "w16u2": {"window": 16, "updates_per_step": 2}},

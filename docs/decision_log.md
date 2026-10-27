@@ -1588,3 +1588,14 @@ Every choice that later results depend on is recorded here *before* the runs tha
   2. SIW's excess is at most the summed right-hand side, for every ε and world.
   - Exploratory: how the excess grows with ε.
 - **Compute.** A few CPU-minutes.
+
+## 2026-10-27 — P14 check outcome: 2 of 2 met
+
+- **Met:**
+  - The step inequality holds at every step, for every ε and world. The largest value of L − bound is −6.8×10⁻¹⁴ at ε = 0 and −1.8×10⁻³ at ε = 0.4.
+  - SIW's excess is within the summed bound everywhere: AO-E 2.99 ≤ 5.41 at ε = 0 up to 4.46 ≤ 12.88 at ε = 0.4; AO-U 7.03 ≤ 9.51 up to 10.32 ≤ 22.91.
+- **Exploratory.** The excess grows quadratically in ε. In AO-E the increments are 0.03, 0.10, 0.37 and 1.47 as ε doubles from 0.05 to 0.4, about 4× per doubling, as the K̄ε² term predicts.
+- **Theory note.**
+  - P14 added after P13; its numbers are in `numbers_liberr.tex`.
+  - Section 1 gains a paragraph naming the rules' classical counterparts (plan T4): cautious control / QMDP, IMM probability blending, certainty equivalence and cautious switching, dual control. It also says the note's contribution is the failure analysis, not the rules.
+- **A1 preparation (code only, no run).** `scripts/run_a1_literature.py` now exists and the baseline runner has A1's worlds: 'lit' (signal noise 0.1, the literature's protocol), 'lit_u', 'slow'. A1 will be pre-registered after the baseline development picks its variants.
