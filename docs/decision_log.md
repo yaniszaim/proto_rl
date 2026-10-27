@@ -1648,3 +1648,28 @@ Every choice that later results depend on is recorded here *before* the runs tha
 
 - **Secondary (not a pre-registered check): weaker than in development.** With fast identification (σ = 1, λ = 1), SIW minus averaging is +55 [−56, +166], not significant; development had +219, significant. SIW minus MAP is +208 [+78, +339], against +549. The paper should say that SIW's edge with fast identification comes mostly over MAP, is modest over averaging, and was smaller on fresh seeds.
 - **Next.** A5's end-to-end parts (X3d, X3c, X3e) run next, then the scorecard (`results/a5/SUMMARY.md`).
+
+## 2026-10-27 — Exploratory sweep outcome, and TC3c pre-registration: separate information-weight scales for turn-offs and inert regimes, before running it
+
+- **Sweep outcome** (exploratory; development worlds E1–E4, built like Tb).
+  - The best κ is 2–4 in all four worlds: E1 4 (+1.7%), E2 2 (+1.3%), E3 4 (+0.5%), E4 4 (+4.3%).
+  - TC3b's rule over-probes: κ 5.6–18, giving E1 +10.5%, E2 +2.1%, E3 +1.1%, E4 +19.5%.
+  - Counting only opposite-sign pairs under-probes: κ 0.8–1.2, giving +4.4% to +11.7%.
+  - Reading (P6(b)): with κ = ν·κ_inert, SIW jumps to the active regime's action once that regime's probability exceeds about 1/ν. The best κ corresponds to ν ≈ 1–2, while genuine turn-offs need a margin (TC3b chose ν = 4). One multiplier cannot serve both.
+- **TC3c rule** (`scripts/run_tc3c_three_regimes.py`).
+  - κ = max(ν_t·κ_opp, ν_s·κ_inert).
+  - κ_opp is the largest two-regime threshold over opposite-sign pairs. κ_inert = max over active regimes of 2σ²/(g_i² ā²), when there is an inert regime.
+  - If neither exists, κ = 1.
+- **(ν_t, ν_s) are chosen on eight development worlds** (TC3b's D1–D4 and the sweep's E1–E4), from ν_t ∈ {2, 4, 8} × ν_s ∈ {0.5, 1, 2}. The rule: smallest worst-case REC, with ties within 0.25 points broken by the smallest mean REC.
+- **Fresh test worlds** (same dynamics; stay 0.98; exact three-regime Bayes; 4,000 episodes):
+  - Te: gains (0.4, −0.2, 0), h (1, 1, 2);
+  - Tf: (0.3, −0.3, 0), h (2, 1, 1), σ 0.3;
+  - Tg: (0.5, −0.35, 0.25), h (1, 2, 1), no inert regime;
+  - Th: (0.55, −0.15, 0), h (1, 1, 1).
+  - Before running, TC3b's rule would give κ 12.5, 8.0, 1.39 and 22.2 in these worlds.
+- **Predictions (fresh worlds):**
+  1. SIW within 5% of Bayes in all four.
+  2. In the weak-plus-inert worlds Te and Th, TC3b's rule is at least 2 points worse than the new rule.
+  3. In the worlds with an inert regime (Te, Tf, Th), MAP's REC exceeds SIW's by at least 5 points.
+  - Exploratory: TC3's and TC3b's eight worlds under the new rule, reported as seen.
+- **Compute.** About 1–2 CPU-hours, at low priority beside A5.
