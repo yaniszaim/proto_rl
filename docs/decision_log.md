@@ -1673,3 +1673,22 @@ Every choice that later results depend on is recorded here *before* the runs tha
   3. In the worlds with an inert regime (Te, Tf, Th), MAP's REC exceeds SIW's by at least 5 points.
   - Exploratory: TC3's and TC3b's eight worlds under the new rule, reported as seen.
 - **Compute.** About 1–2 CPU-hours, at low priority beside A5.
+
+## 2026-10-27 — Baselines, development step 1 outcome: recurrent TD3 keeps u1, under the rule fixed in advance
+
+- **Results** (seed 0, 600k steps, X3b's 100-episode tape):
+
+  | World | u1 | u2 |
+  |---|---|---|
+  | Easy | 892 (curve 105 → 950, still rising) | 2,019 |
+  | Hard | 685 | 341 |
+
+- **Rule** (fixed before the run): keep u2 only if it beats u1 by more than 100 in both worlds. u2 wins the easy world by +1,127 and loses the hard world by −344, so **u1 is kept**.
+- **Reference points on the same seed and tape:**
+  - Easy: belief network 3,153; single library 2,882; SIW 4,048.
+  - Hard: belief network 627; single library 739; SIW 1,910.
+- **Reading.**
+  - In the hard world, the recurrent agent (u1) is in line with the other end-to-end learners. All of them stay below SIW.
+  - In the easy world it is undertrained at this budget: u2 doubles its return and the u1 curve is still rising.
+  - The A1 pre-registration will therefore add the 3×-budget control for the recurrent agent (A6(i)), so that a weak baseline in easy worlds is not read as SIW's advantage.
+- **Next.** Development step 2 (VariBAD-style) starts now, as chained.

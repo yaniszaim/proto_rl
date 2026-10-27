@@ -1,0 +1,33 @@
+{
+  "git_commit": "5a9e9154a1fdb25569d825a747901b0f22afb5b3",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "baselines (cheetah)",
+  "variants": {
+    "u1": {
+      "updates_per_step": 1
+    },
+    "u2": {
+      "updates_per_step": 2
+    }
+  },
+  "worlds": {
+    "easy": {
+      "sigma": 1.0,
+      "wrong_way": [
+        1.0,
+        1.0
+      ]
+    },
+    "hard": {
+      "sigma": 10.0,
+      "wrong_way": [
+        1.0,
+        8.0
+      ]
+    }
+  },
+  "runs": 4,
+  "wall_seconds": 41777.02358031273
+}
