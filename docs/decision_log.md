@@ -1692,3 +1692,18 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - In the easy world it is undertrained at this budget: u2 doubles its return and the u1 curve is still rising.
   - The A1 pre-registration will therefore add the 3×-budget control for the recurrent agent (A6(i)), so that a weak baseline in easy worlds is not read as SIW's advantage.
 - **Next.** Development step 2 (VariBAD-style) starts now, as chained.
+
+## 2026-10-27 — TC3c outcome: 2 of 3 met. With separate scales for turn-offs and inert regimes, SIW is within 5.4% of Bayes in all twelve three-regime worlds
+
+- **Chosen on the eight development worlds:** ν_t = 8, ν_s = 1.
+  - The worst-case development REC is 4.4% for every ν_t with ν_s = 1, against 6.1–9.3% otherwise.
+  - Among those ties, ν_t = 8 has the smallest mean, 2.3%.
+- **Met:**
+  - In the weak-plus-inert worlds, the new rule beats TC3b's by at least 2 points: Te 0.7% against 3.5%, Th 5.4% against 29.5%.
+  - MAP is trapped by the inert regime: Te +40.2%, Tf +82.7%, Th +57.4%, against SIW's +0.7%, +1.0%, +5.4%.
+- **Not met (narrowly):** SIW within 5% in all four fresh worlds. It is Te +0.7%, Tf +1.0%, Tg +1.5%, Th **+5.4%**. Th has a very weak regime (gain −0.15) next to an inert one, so κ_inert = 5.56. Th was not swept: it is a test world.
+- **Seen worlds under the new rule:** M3-E 1.2%, M3-U 1.6%, G3-E 4.5%, G3-U 4.2%, Ta 0.5%, Tb 2.6% (TC3b: 7.2%), Tc 3.8%, Td 2.2%.
+- **Over all twelve worlds:**
+  - The new rule's worst case is 5.4% and its mean is 2.4%. TC3b's rule has a worst case of 29.5% (Th).
+  - The price of ν_t = 8 is a slightly larger κ, and slightly higher REC, in worlds with only turn-offs (G3-E 4.5% against 3.2%).
+- **Decision.** Stop iterating on the three-regime rule: further tuning against these worlds would overfit them. The paper states the rule (P6(b): margins for turn-offs, a probing rate for inert regimes), with multipliers chosen on development worlds, and reports TC3c's fresh-world result, including the 5.4% miss.

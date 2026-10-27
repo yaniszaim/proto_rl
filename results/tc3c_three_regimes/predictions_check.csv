@@ -1,0 +1,4 @@
+id,pass,detail
+siw_within_5pct_fresh_worlds,False,"Te +0.7%, Tf +1.0%, Tg +1.5%, Th +5.4%"
+new_rule_beats_tc3b_rule_weak_inert,True,"Te: TC3b rule +3.5% vs new +0.7%, Th: TC3b rule +29.5% vs new +5.4% (needs a 2-point gap)"
+map_trapped_by_inert_regime,True,"Te: MAP +40.2% vs SIW +0.7%, Tf: MAP +82.7% vs SIW +1.0%, Th: MAP +57.4% vs SIW +5.4% (needs a 5-point gap)"
