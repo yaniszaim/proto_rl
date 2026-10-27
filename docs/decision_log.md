@@ -1313,3 +1313,23 @@ Every choice that later results depend on is recorded here *before* the runs tha
   3. At stakes ratio 10, MAP's REC rises with σ (Spearman ≥ 0.8).
   4. The gap between MAP and SIW is at least 5 points larger at (σ 0.75, ratio 10) than at (σ 0.125, ratio 1).
 - **Compute.** About 1 and 3 CPU-hours. Queued ahead of A5.
+
+## 2026-10-26 — TC3 pre-registration: three regimes, with SIW extended to R > 2 and an exact three-regime Bayes agent, before running it
+
+- **Why.** Plan items B3 and M1, and theory T3. Every result so far is for two regimes.
+- **New code.**
+  - `combine_siw_multi` (SIW for R ≥ 2 with a scalar action). It searches the interval of blended actions, plus the stakes point. With two regimes it reproduces the existing SIW to 2×10⁻¹⁶, and two-regime experiments keep the old code path.
+  - `references/belief_dp3.py` (exact Bayes DP over the state and a triangular grid on the belief simplex).
+  - Validation: embedding AO-E as a three-regime world whose third regime is unreachable reproduces the two-regime DP's value exactly (5.7448 vs 5.7448). The greedy policies' costs agree within noise on 3,000 episodes (+0.008% ± 0.67%); they differ only at exact ties.
+- **Worlds** (`scripts/run_tc3_three_regimes.py`). AO's dynamics; the regime stays with probability 0.98, otherwise moves to either other regime equally.
+  - M3-E: gains (+0.35, −0.35, 0), a mirror pair plus an inert regime, equal stakes.
+  - M3-U: as M3-E with h = (1, 5.22, 1).
+  - G3-E: gains (+0.35, −0.35, +0.7), equal stakes.
+  - G3-U: as G3-E with h = (1, 5.22, 2).
+  - Ideal libraries and the exact tracker. κ = 12 κ_crit, with κ_crit the largest two-regime threshold over pairs of regimes (1.02 here). 4,000 episodes (tape 10001).
+- **Predictions:**
+  1. SIW within 5% of Bayes in all four worlds.
+  2. Averaging is trapped in the mirror-plus-inert worlds (REC ≥ +50% in M3-E and M3-U).
+  3. With unequal stakes (M3-U, G3-U), MAP's REC exceeds SIW's by ≥ 5 points.
+  4. Grid accuracy: refining the simplex grid from 20 to 30 divisions changes the Bayes cost in M3-U by ≤ 1%.
+- **Compute.** About 1–2 CPU-hours. Queued after TC2.

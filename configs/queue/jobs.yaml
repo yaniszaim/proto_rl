@@ -13,6 +13,11 @@ jobs:
     cmd: ["{python}", "scripts/run_tc_recmap.py", "--workers", "{workers}"]
     marker: results/tc2_recmap/SUMMARY.md
     cpu_hours: 3
+  - id: tc3_three_regimes
+    title: TC3 three regimes, SIW for R > 2 vs exact three-regime Bayes
+    cmd: ["{python}", "scripts/run_tc3_three_regimes.py", "--workers", "{workers}"]
+    marker: results/tc3_three_regimes/SUMMARY.md
+    cpu_hours: 2
   # ------------------------------------------------------------------ A5: fresh-seed confirmation, HalfCheetah
   - id: a5_libraries
     title: A5 per-direction libraries + learning check, seeds 110-119

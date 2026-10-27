@@ -112,6 +112,31 @@ def combine_siw(mu: np.ndarray, b: np.ndarray, k: np.ndarray, env, lam: float = 
     return c * mu[:, 0] + (1.0 - c) * mu[:, 1]
 
 
+def combine_siw_multi(mu: np.ndarray, b: np.ndarray, k: np.ndarray, env, lam: float = 0.0,
+                      kappa: float | None = None, n_grid: int = 65, nodes: int = 16) -> np.ndarray:
+    """SIW for R >= 2 regimes with a scalar action (used when R > 2; two regimes keep combine_siw).
+
+    Every blend sum_i c_i mu_i of the proposals is an action in [min_i mu_i, max_i mu_i], and the objective depends on
+    the blend only through that action, so the search runs over the interval (plus the stakes point). The chosen action
+    is an exact convex combination of the two proposals that bracket it. The information weight generalises the
+    two-regime scale with the proposals' range: lam = kappa * sum_i b_i k_i * (max mu - min mu)^2.
+    """
+    N = len(mu)
+    k = np.broadcast_to(k, b.shape)
+    bk = b * k
+    a_stk = (bk * mu).sum(axis=1) / bk.sum(axis=1)
+    lo, hi = mu.min(axis=1), mu.max(axis=1)
+    a = np.concatenate([lo[:, None] + (hi - lo)[:, None] * np.linspace(0.0, 1.0, n_grid)[None], a_stk[:, None]], axis=1)
+    score = -(bk[:, None, :] * (a[:, :, None] - mu[:, None, :]) ** 2).sum(axis=-1)
+    lam_eff = kappa * bk.sum(axis=1) * (hi - lo) ** 2 if kappa is not None else np.full(N, float(lam))
+    if np.any(lam_eff > 0):
+        score = score + lam_eff[:, None] * mutual_information(env, a, b, nodes=nodes)
+    target = mu[np.arange(N), np.argmax(b, axis=1)]                   # ties: toward the most likely regime's proposal
+    scale = 1e-12 * (1.0 + np.abs(score).max(axis=1, keepdims=True))
+    score = score - scale * np.abs(a - target[:, None])
+    return a[np.arange(N), np.argmax(score, axis=1)]
+
+
 class FrozenLibraryPolicy:
     """A combination rule applied to *ideal* libraries: the regime-known optimal controllers.
 
@@ -144,7 +169,8 @@ class FrozenLibraryPolicy:
         if rule == "thompson":
             return combine_thompson(mu, b, self.rng)
         if rule == "siw":
-            return combine_siw(mu, b, sol.D[t], sol.env, lam=self.lam, kappa=self.kappa, n_grid=self.n_grid)
+            siw = combine_siw if mu.shape[1] == 2 else combine_siw_multi
+            return siw(mu, b, sol.D[t], sol.env, lam=self.lam, kappa=self.kappa, n_grid=self.n_grid)
         raise AssertionError(rule)
 
 
