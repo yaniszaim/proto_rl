@@ -64,6 +64,12 @@ jobs:
     cmd: ["{python}", "scripts/run_a5_summary.py"]
     marker: results/a5/SUMMARY.md
     cpu_hours: 0
+  # ------------------------------------------------------------------ M3: label-free libraries (development)
+  - id: m3_dev
+    title: M3 development, HalfCheetah libraries learned without direction labels, seeds 0-2
+    cmd: ["{python}", "scripts/run_m3_label_free.py", "--seeds", "0", "1", "2", "--workers", "3", "--out", "results/m3_dev"]
+    marker: results/m3_dev/SUMMARY.md
+    cpu_hours: 9
   # ------------------------------------------------------------------ A2: Ant, four hidden directions (development)
   - id: a2_dev_libraries
     title: A2 development, Ant per-direction libraries + gate networks, seed 0

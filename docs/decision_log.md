@@ -1538,3 +1538,20 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Probing is a small part of SIW's excess, far below the bound λ(log 2 + 199h). Most of SIW's actions are informative at no extra cost.
   - The bound in (c) is loose. Its value is structural: probing cost scales with the regime path's entropy, not with the horizon.
 - **Theory note.** P13 added as Section 9 of `docs/theory/propositions.tex`, with numbers in `numbers_price.tex`. The "not proved" list now says what remains open for T2: the carried-risk comparison with the Bayes agent, clipped actions, and the dimensionless weight.
+
+## 2026-10-27 — M3, development step 1: HalfCheetah libraries learned without direction labels (seeds 0–2), before running it
+
+- **Why.** Plan items M3 (no privileged regime labels) and M4 (libraries trained under switching).
+  - In LQ, labels were never used: B1's libraries were learned with the regime hidden, and C1 replaced the exact tracker with an EM fit.
+  - On HalfCheetah, X3 trained each direction's library with the direction known and fixed.
+- **Method** (`src/protorl/agents/routed.py`, `scripts/run_m3_label_free.py`).
+  - Two case libraries are trained together in the switching world, with the direction hidden.
+  - Each step is routed to the library of the direction the exact filter believes more likely. Only that library acts and receives the actor gradient; the critic sees the observation and the belief.
+  - Same design (32 projected cases per library, case refresh at 25/50/75%) and the same total budget (600k TD3 steps) as X3's two libraries.
+  - The libraries are trained in the easy world. They are then scored exactly as X3b scored X3's libraries, in the easy and hard worlds on X3b's 100-episode test tape: velocity-model fit, κ on development episodes per noise level, SIW with regret stakes, MAP, cost-sensitive MAP, averaging, oracle.
+- **What is looked at (development, no verdict).** For each seed:
+  - label-free against labelled SIW (X3b's numbers for the same seed);
+  - the label-free libraries' oracle return (library quality);
+  - whether training under switching removes the stalls after reversals that X3's oracle showed.
+- **Decides** whether a pre-registered confirmation on seeds 110–119 is worth its compute, and whether to add training in the hard world.
+- **Compute.** About 9 CPU-hours (3 runs in parallel). Queued after A5, ahead of A2's development.

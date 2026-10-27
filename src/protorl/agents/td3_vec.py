@@ -162,13 +162,16 @@ def train_td3_vec(reset, observe, step, make_actor, A: int, a_max: float, cfg: V
             opt_c = torch.optim.Adam(critic.parameters(), lr=cfg.lr_critic)
         if actor is None:
             continue
-        if refresh and ptr >= refresh[0] and isinstance(actor, (CasePolicy, ProjectedCasePolicy)):
+        if refresh and ptr >= refresh[0] and (isinstance(actor, (CasePolicy, ProjectedCasePolicy)) or hasattr(actor, "refresh_cases")):
             refresh.pop(0)
             from ..actors import extract_medoids
             recent = O[max(0, ptr - cfg.refresh_window):ptr].astype(float)
-            z = (recent - recent.mean(0)) / (recent.std(0) + 1e-8)
-            K = actor.lib.states.shape[1] if isinstance(actor, CasePolicy) else len(actor.cases)
-            actor = actor.rebuilt(recent[extract_medoids(z, K, seed=seed + ptr)])
+            if hasattr(actor, "refresh_cases"):                     # several libraries, each refreshed on its own data
+                actor = actor.refresh_cases(recent, seed + ptr, extract_medoids)
+            else:
+                z = (recent - recent.mean(0)) / (recent.std(0) + 1e-8)
+                K = actor.lib.states.shape[1] if isinstance(actor, CasePolicy) else len(actor.cases)
+                actor = actor.rebuilt(recent[extract_medoids(z, K, seed=seed + ptr)])
             actor_t = copy.deepcopy(actor)
             opt_a = torch.optim.Adam(actor.parameters(), lr=cfg.lr_actor)
         for _ in range(n):                                         # one update per transition
