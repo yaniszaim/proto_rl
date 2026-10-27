@@ -1633,3 +1633,18 @@ Every choice that later results depend on is recorded here *before* the runs tha
     - E4: (0.6, −0.2, 0), h (1, 3, 1), σ 0.3.
   - SIW's REC against the exact three-regime Bayes agent for κ ∈ {0.25, …, 16}, plus TC3b's rule (4 × the largest threshold over pairs that can turn off, inert pairs included) and the opposite-sign-only alternative.
 - **Exploratory, no verdict.** If the best κ in these worlds is far from TC3b's rule, a revised rule will be chosen on development worlds and tested on fresh worlds (TC3c) before any claim.
+
+## 2026-10-27 — A5, first part: X3b confirmed on fresh seeds, 4 of 4
+
+- **Run.** A5's X3b, on fresh library seeds 110–119 (10 seeds, against 5 in development), a new 100-episode test tape, and every setting frozen. A5's libraries passed the gate: case libraries against networks, 5,905 vs 6,729 and 6,856 vs 6,749.
+- **Pre-registered checks (σ = 10): all four hold again.**
+
+  | Check | Confirmation | Development |
+  |---|---|---|
+  | SIW minus MAP, λ = 8 | +689 [+518, +860] | +866 |
+  | SIW's edge over MAP grows with λ (1, 2, 4, 8) | +75, +109, +245, +689 | grew |
+  | SIW minus equal-stakes SIW, λ = 8 | +585 [+478, +693] | +744 |
+  | SIW minus averaging, λ = 8 | +647 [+523, +771] | +743 |
+
+- **Secondary (not a pre-registered check): weaker than in development.** With fast identification (σ = 1, λ = 1), SIW minus averaging is +55 [−56, +166], not significant; development had +219, significant. SIW minus MAP is +208 [+78, +339], against +549. The paper should say that SIW's edge with fast identification comes mostly over MAP, is modest over averaging, and was smaller on fresh seeds.
+- **Next.** A5's end-to-end parts (X3d, X3c, X3e) run next, then the scorecard (`results/a5/SUMMARY.md`).
