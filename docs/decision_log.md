@@ -1466,3 +1466,14 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - single library 2882 / 739;
   - SIW 4048 / 1910.
 - **Compute.** About 2–4 CPU-hours per run, 4 runs, at low priority beside A5.
+
+## 2026-10-27 — Baselines, development step 2: a VariBAD-style belief agent, before running it
+
+- **Agent** (`src/protorl/agents/varibad_td3.py`).
+  - VariBAD's belief: a GRU encoder (128 units) over the same raw inputs as the recurrent agent gives a Gaussian posterior over a 5-dimensional task latent.
+  - The encoder is trained only by the ELBO. A decoder predicts the direction signal from (observation, action, velocity, latent), and the KL term is taken to the previous step's posterior.
+  - The controller is off-policy TD3 on (observation, posterior mean, posterior log-variance), as in BOReL, with X3's TD3 settings and the 600k-step budget. The posteriors of replayed steps are recomputed with the current encoder (sequence replay with burn-in).
+  - **Departure from VariBAD, stated in the paper.** The direction switches within the episode, so decoding the whole episode from one latent is misspecified. The decoder reconstructs only the signals within ±16 steps of each time step.
+- **Runs.** Seed 0, easy and hard worlds, update ratios w16 (one update per vector step) and w16u2 (two). Same tape and learning curve as step 1.
+- **Selection rule, fixed now.** w16u2 is kept only if it beats w16 by more than 100 in both worlds.
+- **Compute.** About 2–4 CPU-hours per run, 4 runs. Starts automatically when step 1 finishes, at low priority beside A5.
