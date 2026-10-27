@@ -18,6 +18,11 @@ jobs:
     cmd: ["{python}", "scripts/run_tc3_three_regimes.py", "--workers", "{workers}"]
     marker: results/tc3_three_regimes/SUMMARY.md
     cpu_hours: 2
+  - id: tc3b_three_regimes
+    title: TC3b three regimes, turn-off-pair information weight (dev-chosen nu, fresh test worlds)
+    cmd: ["{python}", "scripts/run_tc3b_three_regimes.py", "--workers", "{workers}"]
+    marker: results/tc3b_three_regimes/SUMMARY.md
+    cpu_hours: 4
   # ------------------------------------------------------------------ A5: fresh-seed confirmation, HalfCheetah
   - id: a5_libraries
     title: A5 per-direction libraries + learning check, seeds 110-119

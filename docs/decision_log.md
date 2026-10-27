@@ -1379,3 +1379,25 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - The three-regime threshold has to come from theory (T3), with ν chosen on separate development worlds and tested on fresh worlds.
   - Because this sweep looked at TC3's worlds, those worlds are no longer clean tests for the three-regime rule.
 
+
+## 2026-10-26 — TC3b pre-registration: three regimes with a turn-off-pair information weight, chosen on development worlds and tested on fresh worlds, before running it
+
+- **Why.** TC3's three-regime information weight over-probed where two regimes push the same way. The exploratory sweep located the problem but used TC3's own worlds, so the corrected rule needs a clean test, as C1c did for C1b.
+- **Rule** (`scripts/run_tc3b_three_regimes.py`). κ = ν · κ_crit,turnoff, where κ_crit,turnoff is the largest two-regime threshold over the pairs whose blends can turn off: gains of opposite sign, or one gain zero (an inert regime, whose own proposal reveals nothing; P6, P8, P11). Same-direction pairs no longer count.
+- **ν chosen on four development worlds** (none used before), from {1, 2, 4, 8, 12}: smallest worst-case REC, with ties within 0.25 points broken by the smallest mean REC.
+  - D1: gains (0.3, −0.4, 0), h (1, 3, 1).
+  - D2: gains (0.4, −0.3, 0.6), h (2, 1, 1).
+  - D3: gains (0.35, −0.5, −0.2), h (1, 1, 4).
+  - D4: gains (0.25, −0.25, 0.5), h (1, 6, 1), σ 0.35.
+- **Tested on four fresh worlds:**
+  - Ta: gains (0.35, −0.35, 0), h (1, 1, 3).
+  - Tb: gains (0.5, −0.25, 0), h (1, 2, 1).
+  - Tc: gains (0.35, 0.7, −0.5), h (1, 1, 2).
+  - Td: gains (0.3, −0.3, −0.6), h (2, 1, 1), σ 0.35.
+  - All share AO's dynamics; the regime stays with probability 0.98, otherwise moves to either other regime equally. Exact three-regime Bayes, ideal libraries, 4,000 episodes (tape 10001).
+- **Predictions (fresh worlds):**
+  1. SIW within 5% of Bayes in all four.
+  2. In the worlds with an inert regime (Ta, Tb), MAP's REC exceeds SIW's by ≥ 5 points (P11's trap).
+  3. In the mirror-plus-inert world Ta, averaging is trapped (REC ≥ +50%).
+  - Exploratory: TC3's four worlds under the chosen rule, reported as seen.
+- **Compute.** About 3–4 CPU-hours. Queued to run after A5's libraries.
