@@ -166,10 +166,11 @@ def fit_velocity_model(cfg, libs, seed: int, proto: dict):
     return model, float(r2)
 
 
-def siw_policy(libs, vmodel, cfg, kappa: float, k=(1.0, 1.0), n_grid: int = 21):
+def siw_policy(libs, vmodel, cfg, kappa: float, k=(1.0, 1.0), n_grid: int = 21, info_env=None):
+    """info_env: the signal model behind the information term (default: the true one; E3 passes a fitted one)."""
     import torch
     from protorl.actors.rules import mutual_information
-    info_env, k = cfg.info_equivalent(), np.asarray(k, dtype=float)
+    info_env, k = info_env or cfg.info_equivalent(), np.asarray(k, dtype=float)
     grid = np.linspace(0, 1, n_grid)
 
     def pol(o, b):

@@ -64,6 +64,12 @@ jobs:
     cmd: ["{python}", "scripts/run_a5_summary.py"]
     marker: results/a5/SUMMARY.md
     cpu_hours: 0
+  # ------------------------------------------------------------------ E3: fitted tracker on HalfCheetah
+  - id: e3_fitted_tracker
+    title: E3 HalfCheetah with an EM-fitted direction tracker (X3 libraries, seeds 0-4)
+    cmd: ["{python}", "scripts/run_e3_fitted_tracker.py", "--seeds", "0", "1", "2", "3", "4", "--workers", "{workers}", "--out", "results/e3"]
+    marker: results/e3/SUMMARY.md
+    cpu_hours: 5
   # ------------------------------------------------------------------ M3: label-free libraries (development)
   - id: m3_dev
     title: M3 development, HalfCheetah libraries learned without direction labels, seeds 0-2

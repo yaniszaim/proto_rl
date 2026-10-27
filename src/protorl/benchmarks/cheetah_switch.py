@@ -59,6 +59,17 @@ def filter_update(cfg: CheetahSwitch, b: np.ndarray, v: np.ndarray, y: np.ndarra
     return q @ cfg.T_arr
 
 
+def fitted_update(tracker, b: np.ndarray, v: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """The filter under a fitted signal model: y | regime i ~ N(g_i v + d_i, sigma_i^2), switching matrix T."""
+    g, d, s, T = (np.asarray(tracker[k], dtype=float) for k in ("g", "d", "sigma", "T"))
+    ll = -0.5 * ((y[:, None] - g[None] * v[:, None] - d[None]) / s) ** 2 - np.log(s) * np.ones_like(g)[None]
+    logq = np.log(np.clip(b, 1e-300, None)) + ll
+    logq -= logq.max(1, keepdims=True)
+    q = np.exp(logq)
+    q /= q.sum(1, keepdims=True)
+    return q @ T
+
+
 class CheetahBatch:
     """n parallel HalfCheetah-v5 environments with the hidden direction and the exact tracker."""
 
@@ -69,6 +80,7 @@ class CheetahBatch:
         self.obs = np.zeros((n, 17))
         self.z = np.zeros(n, dtype=np.int64)
         self.b = np.full((n, 2), 0.5)
+        self.tracker = None           # a fitted model (g, d, sigma, T) replaces the exact filter when set (E3)
 
     def reset(self, seeds, z0, b0=None):
         self.obs = np.stack([e.reset(seed=int(s))[0] for e, s in zip(self.envs, seeds)])
@@ -85,7 +97,7 @@ class CheetahBatch:
         progress = np.where(progress >= 0, progress, np.asarray(self.cfg.wrong_way)[self.z] * progress)
         reward = progress - self.cfg.ctrl_cost * (a ** 2).sum(1)
         y = SIGNS[self.z] * v + self.cfg.sigma * eps
-        self.b = filter_update(self.cfg, self.b, v, y)
+        self.b = filter_update(self.cfg, self.b, v, y) if self.tracker is None else fitted_update(self.tracker, self.b, v, y)
         if not fixed and switch_u is not None:
             self.z = np.where(switch_u < self.cfg.stay, self.z, 1 - self.z)
         return reward, v
@@ -113,10 +125,13 @@ def make_cheetah_tape(cfg: CheetahSwitch, n: int, seed: int, regime: int | None 
     return CheetahTape(reset_seeds=rng.integers(0, 2**31 - 1, n), z=z, eps=rng.normal(0, 1, (cfg.horizon, n)))
 
 
-def cheetah_rollout(cfg: CheetahSwitch, tape: CheetahTape, policy, oracle: bool = False, batch: CheetahBatch | None = None):
+def cheetah_rollout(cfg: CheetahSwitch, tape: CheetahTape, policy, oracle: bool = False, batch: CheetahBatch | None = None,
+                    tracker=None):
     """Undiscounted return per episode (the usual MuJoCo score). policy(obs, b) -> torques (n, 6), or
-    policy(obs, b, z) with oracle=True. The belief starts at 50/50."""
+    policy(obs, b, z) with oracle=True. The belief starts at 50/50. `tracker`: a fitted signal model (g, d, sigma, T)
+    used instead of the exact filter (E3)."""
     batch = batch or CheetahBatch(cfg, tape.n)
+    batch.tracker = tracker
     obs = batch.reset(tape.reset_seeds, tape.z[0])
     ret = np.zeros(tape.n)
     for t in range(cfg.horizon):

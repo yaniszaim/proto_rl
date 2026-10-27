@@ -92,10 +92,12 @@ class SwitchingRegression:
 
     @classmethod
     def fit_em(cls, X, Aa, Xn, R: int = 2, n_init: int = 5, seed: int = 0, max_iter: int = 200, tol: float = 1e-6,
-               X_val=None, A_val=None, Xn_val=None, shared_sigma: bool = True) -> tuple["SwitchingRegression", list[dict]]:
+               X_val=None, A_val=None, Xn_val=None, shared_sigma: bool = True,
+               fix_A: float | None = None) -> tuple["SwitchingRegression", list[dict]]:
         """EM from `n_init` random starts; keeps the best held-out log-likelihood (or training, without held-out data).
         With `shared_sigma=False` each regime has its own noise level (the M-step for A, g, d then weights regime i's
-        residuals by 1 / sigma_i^2). Returns (model, per-start records)."""
+        residuals by 1 / sigma_i^2). `fix_A` keeps A fixed instead of estimating it (e.g. 0 for a signal that does not
+        depend on a state, as in the HalfCheetah benchmarks). Returns (model, per-start records)."""
         if R == 1:                                                  # one regime: ordinary least squares
             x, a, xn = X.ravel(), Aa.ravel(), Xn.ravel()
             M = np.stack([x, a, np.ones_like(x)], 1)
@@ -108,7 +110,7 @@ class SwitchingRegression:
                         "g": m.g.tolist(), "d": m.d.tolist(), "sigma": m.sigma, "T": m.T.tolist()}]
         rng = np.random.default_rng(seed)
         x, a, xn = X.ravel(), Aa.ravel(), Xn.ravel()
-        A0 = float(np.polyfit(x, xn, 1)[0])
+        A0 = float(fix_A) if fix_A is not None else float(np.polyfit(x, xn, 1)[0])
         s0 = float(np.std(xn - A0 * x))
         records, best, best_score = [], None, -np.inf
         for k in range(n_init):
@@ -140,7 +142,12 @@ class SwitchingRegression:
                     design[rows, 1 + i] = sw * a
                     design[rows, 1 + R + i] = sw
                     target[rows] = sw * xn
-                coef, *_ = np.linalg.lstsq(design, target, rcond=None)
+                if fix_A is not None:                                  # A known: regress the rest on (g, d) only
+                    target = target - float(fix_A) * design[:, 0]
+                    coef, *_ = np.linalg.lstsq(design[:, 1:], target, rcond=None)
+                    coef = np.r_[float(fix_A), coef]
+                else:
+                    coef, *_ = np.linalg.lstsq(design, target, rcond=None)
                 m.A, m.g, m.d = float(coef[0]), coef[1:1 + R].copy(), coef[1 + R:1 + 2 * R].copy()
                 if shared_sigma:
                     resid2 = sum(Wt[:, i] * (xn - (m.A * x + m.g[i] * a + m.d[i])) ** 2 for i in range(R))

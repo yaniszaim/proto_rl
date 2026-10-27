@@ -1555,3 +1555,21 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - whether training under switching removes the stalls after reversals that X3's oracle showed.
 - **Decides** whether a pre-registered confirmation on seeds 110–119 is worth its compute, and whether to add training in the hard world.
 - **Compute.** About 9 CPU-hours (3 runs in parallel). Queued after A5, ahead of A2's development.
+
+## 2026-10-27 — E3 pre-registration: HalfCheetah with a fitted direction tracker (X3's libraries, seeds 0–4), before running it
+
+- **Why.** Plan item E3. Every HalfCheetah result so far used the exact filter, which knows the signal model. Here the tracker is fitted from exploratory data without labels, as C1 did in LQ.
+- **Method** (`scripts/run_e3_fitted_tracker.py`). For each seed and world (easy: σ 1, equal stakes; hard: σ 10, wrong way 8× when backward):
+  - Explore: 40 episodes in the switching world with random blends of X3's two libraries; record velocities and direction signals.
+  - Fit: a two-regime switching regression y | z = i ~ N(g_i v + d_i, σ²), by EM from 5 starts (`fix_A = 0`), with the start chosen by held-out likelihood on the last 10 episodes. Direction labels are used only to align the fitted regimes for reporting.
+  - Score: with the exact tracker and with the fitted one (which also replaces the signal model in SIW's information term). κ is chosen on development episodes with each tracker. Then SIW (regret stakes), MAP, cost-sensitive MAP and averaging run on X3b's 100-episode test tape, with one velocity-model fit per seed shared by both trackers.
+- **Code checks before running.**
+  - With the true parameters, the fitted-tracker update reproduces the exact filter to 2×10⁻¹⁶.
+  - On simulated signals the fixed-A EM recovers gains ±1.00, noise 3.03 (true 3) and stay probability 0.989 (true 0.99).
+  - C1's default path is unchanged.
+- **Predictions** (means over the 5 seeds; G = SIW minus averaging under the same tracker):
+  1. Hard world: G_fitted ≥ 0.9 G_exact.
+  2. Easy world: G_fitted ≥ 0.9 G_exact.
+  3. The fit recovers the model in every seed and world: both |g_i| within 10% of 1, σ within 10% of the true value, and both stay probabilities within 0.005 of 0.995.
+  - Exploratory: SIW with the fitted tracker minus SIW with the exact one (paired interval).
+- **Compute.** About 5 CPU-hours. Queued right after A5.
