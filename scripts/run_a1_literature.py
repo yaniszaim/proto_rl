@@ -13,6 +13,8 @@ Agents:
   end-to-end   mlp_belief (network on observation + exact belief), single_library (ProtoSAC-style library on
                observation + belief), rnn_td3 (RL^2-style recurrent agent), varibad (VariBAD-style belief agent); the
                last two see only raw signals. All get 600k TD3 steps, trained in the world they are scored in.
+               Fairness control (A6(ii)): mlp_label, the belief network trained with the true direction in place of
+               the belief (our libraries' label access), deployed with the belief.
 In 'hard', A5's own runs are reused: rules from results/a5/x3b and mlp_belief / single_library from results/a5/x3c.
 Scored on A5's 100-episode test tape.
 
@@ -44,7 +46,7 @@ from scipy import stats
 from protorl.utils import protocol_path, results_root, run_manifest, save_json
 from run_baselines_cheetah import WORLDS
 
-E2E = ["mlp_belief", "single_library", "rnn_td3", "varibad"]
+E2E = ["mlp_belief", "single_library", "rnn_td3", "varibad", "mlp_label"]      # mlp_label: fairness control A6(ii)
 REFITS = 3
 
 
@@ -131,7 +133,7 @@ def collect(worlds, proto, out: Path, variants: dict) -> pd.DataFrame:
                 for p in (out / w / "done").glob(f"{agent}_s*.json"):
                     r = json.loads(p.read_text())
                     rows.append({"seed": r["seed"], "world": w, "agent": agent, "return": r["return"]})
-        for agent in ("rnn_td3", "varibad"):
+        for agent in ("rnn_td3", "varibad", "mlp_label"):
             for p in (out / w / "done").glob(f"{agent}_{w}_{variants[agent]}_s*.json"):
                 r = json.loads(p.read_text())
                 rows.append({"seed": r["seed"], "world": w, "agent": agent, "return": r["return"]})
@@ -183,7 +185,7 @@ def main() -> None:
         proto["seeds"] = proto["seeds"][:1]
         global REFITS
         REFITS = 1
-    variants = {"rnn_td3": args.rnn_variant, "varibad": args.varibad_variant}
+    variants = {"rnn_td3": args.rnn_variant, "varibad": args.varibad_variant, "mlp_label": "td3"}
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()

@@ -50,7 +50,8 @@ A = 6
 def env_callables(cfg: CheetahSwitch, n: int, mode: str, W: int = 8):
     """mode: 'regime0' / 'regime1' (direction known and fixed), 'belief' (obs + P(forward)), 'history' (obs + the last
     W (velocity, signal) pairs), 'raw' (obs + the previous step's velocity and signal: what the tracker sees, for
-    agents that keep their own memory)."""
+    agents that keep their own memory), 'label' (obs + the TRUE direction as P(forward) in {0, 1}: privileged
+    training input for a network later deployed with the belief, plan A6(ii))."""
     batch = CheetahBatch(cfg, n)
 
     def reset(n_, rng):
@@ -65,6 +66,8 @@ def env_callables(cfg: CheetahSwitch, n: int, mode: str, W: int = 8):
             return np.c_[batch.obs, batch.b[:, :1]]
         if mode == "raw":
             return np.c_[batch.obs, s["hist"][:, -1]]
+        if mode == "label":
+            return np.c_[batch.obs, (batch.z == 0).astype(float)]
         return np.c_[batch.obs, s["hist"].reshape(n, -1)]
 
     def step(s, a, rng):
@@ -115,6 +118,8 @@ def task_library(regime: int, seed: int, proto: dict, out: str) -> dict:
         row[f"{kind}_secs"] = info["secs"]
         if kind == "cases":
             torch.save(actor, Path(out) / "models" / f"lib_r{regime}_s{seed}.pt")
+        else:                                                       # the gate network, kept for plan A6(iii)
+            torch.save(actor, Path(out) / "models" / f"net_r{regime}_s{seed}.pt")
     (Path(out) / "done").mkdir(exist_ok=True)
     (Path(out) / "done" / f"lib_r{regime}_s{seed}.json").write_text(json.dumps(row))       # resumable library runs
     return row

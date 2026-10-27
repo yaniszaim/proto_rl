@@ -4,6 +4,8 @@
 Agents (same 600k-step budget and the same raw information as X3's end-to-end learners; none sees the exact belief):
   rnn_td3   recurrent TD3 (RL^2-style history agent, Ni et al. 2022): GRUs over (observation, previous action,
             previous velocity, previous direction signal); agents/rtd3.py
+  mlp_label a network on (observation, P(forward)) trained with the TRUE direction in place of the belief (the label
+            access our libraries have), deployed with the exact belief (plan A6(ii))
   varibad   VariBAD-style belief agent (Zintgraf et al. 2020): a GRU encoder trained as a VAE gives a Gaussian posterior
             over a task latent; an off-policy TD3 controller acts on (observation, posterior), as in BOReL. The decoder
             reconstructs the signal within +-window steps, since the direction switches within the episode;
@@ -48,6 +50,7 @@ WORLDS = {"easy": {"sigma": 1.0, "wrong_way": (1.0, 1.0)}, "hard": {"sigma": 10.
 VARIANTS = {                                        # development settings (config overrides), per agent
     "rnn_td3": {"u1": {"updates_per_step": 1}, "u2": {"updates_per_step": 2}},
     "varibad": {"w16": {"window": 16}, "w16u2": {"window": 16, "updates_per_step": 2}},
+    "mlp_label": {"td3": {}},                       # X3's TD3 settings, as for mlp_belief
 }
 CURVE_TAPE = {"n": 10, "seed": 52001}
 
@@ -88,6 +91,22 @@ def task(agent: str, world: str, variant: str, seed: int, proto: dict, out: str,
                   policy_delay=td3["policy_delay"], hidden=td3["hidden"])
     curve_tape = make_cheetah_tape(cfg, CURVE_TAPE["n"], seed=CURVE_TAPE["seed"])
     curve = lambda act: recurrent_rollout(cfg, curve_tape, act).mean()
+    if agent == "mlp_label":
+        from protorl.agents.td3_vec import MLPPolicy, VecTD3Config, train_td3_vec
+        from run_x3_cheetah import as_policy
+        from protorl.benchmarks.cheetah_switch import cheetah_rollout
+        vc = VecTD3Config(**{**proto["td3"], "total_steps": steps, "refresh_steps": ()})
+        make = lambda O: MLPPolicy(O.shape[1], 6, 1.0, mean=O.mean(0), std=O.std(0) + 1e-6)
+        actor, info = train_td3_vec(*env_callables(cfg, vc.n_env, "label"), make, 6, 1.0, vc, seed)
+        out = Path(out)
+        key = f"{agent}_{world}_{variant}_s{seed}"
+        torch.save(actor, out / "models" / f"{key}.pt")
+        ret = cheetah_rollout(cfg, test_tape(proto), as_policy(actor, extra=lambda o, b: b[:, :1]))    # deployed with the belief
+        np.save(out / "episodes" / f"{key}.npy", ret)
+        row = {"agent": agent, "world": world, "variant": variant, "seed": seed, "steps": steps, "return": float(ret.mean()),
+               "secs": info["secs"], "updates": info["updates"], "curve": [], "vae": []}
+        (out / "done" / f"{key}.json").write_text(json.dumps(row))
+        return row
     if agent == "rnn_td3":
         rc = replace(RecTD3Config(**shared), **VARIANTS[agent][variant])
         actor, info = train_rtd3(*env_callables(cfg, rc.n_env, "raw"), 6, 1.0, rc, seed, eval_fn=curve)
