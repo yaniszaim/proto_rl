@@ -1333,3 +1333,49 @@ Every choice that later results depend on is recorded here *before* the runs tha
   3. With unequal stakes (M3-U, G3-U), MAP's REC exceeds SIW's by ≥ 5 points.
   4. Grid accuracy: refining the simplex grid from 20 to 30 divisions changes the Bayes cost in M3-U by ≤ 1%.
 - **Compute.** About 1–2 CPU-hours. Queued after TC2.
+
+## 2026-10-26 — TC1, TC2 and TC3 outcomes: the separation curve holds in full; with three regimes and in REC terms, two expectations fail
+
+- **TC1, separation curve: 3 of 3 met.**
+  - AO-E: REC rises with the similarity width h_p (Spearman 1.00), from +157% at h_p = 0.02 to +235% (identical to never acting) for h_p ≥ 0.4.
+    - The steep kernels' high REC in AO-E is mostly a consequence of the *exactly* symmetric start: a mirror-symmetric blend acts exactly zero at b = (0.5, 0.5) and leaves only when rounding breaks the tie (55% of steps near 50/50 at h_p = 0.02). This is P2(b) made visible. MAP and SIW never stall (1.6%, 1.7% of steps).
+    - Exploratory re-run from the start belief (0.501, 0.499), same tape and Bayes reference:
+      - steep kernels are close to MAP: h_p 0.02 +3%, 0.12 +8%;
+      - intermediate widths degrade: 0.27 +32%;
+      - smooth kernels stay trapped: 0.4 +184%, 0.6 +235%;
+      - MAP +1.6%, SIW +1.7%.
+    - This matches the linearised log-odds analysis (a candidate P12). Near 50/50 the log-odds multiplies by (2s − 1)|1 + κξ| per step, with κ proportional to the blend's slope at 1/2. The predicted Lyapunov exponent turns negative (absorption at 50/50) between h_p = 0.4 (+0.03, near marginal) and 0.6 (−0.21), and steep kernels escape within a few steps.
+  - AO-U: the best width (h_p = 0.02) is +19.9%, against SIW's +1.7% (gap 18 points). Wider kernels are worse. No fixed width does what SIW does.
+  - Excess cost per switch: SIW 0.046 and MAP 0.043 in AO-E, against 4.1–6.2 for the kernels.
+- **TC2, REC map: 2 of 4 met.**
+  - SIW within 5% of Bayes in 15 of 16 worlds. The miss is the fast-identification, high-stakes corner (σ 0.125, ratio 10) at +6.1%, where MAP is +41.4%.
+  - Met: MAP's REC rises with the stakes ratio at all 4 noise levels, and the MAP-over-SIW gap is far larger with unequal stakes (+18.0 points at σ 0.75, ratio 10, against +3.0 at σ 0.125, ratio 1).
+  - Not met: at ratio 10, MAP's REC *falls* as identification slows (41.4%, 21.0%, 17.8%, 19.3%; Spearman −0.80). Noise inflates the Bayes cost, which dilutes MAP's relative loss.
+  - Reading: in the LQ worlds, SIW's relative advantage is largest with unequal stakes and *fast* identification (MAP minus SIW: +35 points at σ 0.125, ratio 10). The expectation carried over from X1b and X3b, that slow identification widens it, does not hold in REC terms here. The paper must state the dependence on identification speed carefully: it holds in absolute terms on HalfCheetah, not in relative terms in LQ.
+- **TC3, three regimes: 2 of 4 met.**
+  - Met:
+    - Averaging is trapped in the mirror-plus-inert worlds: +92% and +169%.
+    - The simplex grid is accurate: −0.02% between 20 and 30 divisions.
+  - In the mirror-plus-inert worlds SIW is +1.3% and +1.7%, while MAP is +66% and +141%. When the inert regime is the most likely, MAP applies no action and never learns otherwise: P11's trap with three regimes.
+  - Not met:
+    - SIW is +5.9% (G3-E) and +13.8% (G3-U), where the third regime pushes the same way as the first, harder.
+    - In G3-U, MAP (+5.1%) beats SIW (+13.8%).
+  - Diagnosis, to be tested (exploratory). The pre-registered κ_crit for R > 2 took the largest two-regime threshold over *all* pairs. In G3 that is the same-direction pair (gains 0.35 and 0.7), whose blends never pass through an uninformative action, so it cannot turn off. That made κ 4 times larger than AO's, so SIW over-probes.
+  - Theory (P8, P6) points to a different rule: take the threshold only over pairs whose blend passes through an uninformative action (opposite signs, or one action zero). That gives κ_crit 0.255 in G3 (AO's value) and keeps 1.02 in M3.
+
+## 2026-10-26 — TC3 follow-up (exploratory): SIW's information weight with three regimes
+
+- **What was run.** SIW's REC against κ in G3-E, G3-U and M3-U: same tape, exact Bayes, ideal libraries. κ = 0 is the stakes rule.
+
+  | κ | 0 | 0.5 | 1 | 2 | 3.06 | 6 | 12.2 |
+  |---|---|---|---|---|---|---|---|
+  | G3-E | +89.8% | +2.0% | +3.1% | +4.4% | +5.2% | +5.7% | +5.9% |
+  | G3-U | +110.1% | +3.7% | +3.7% | +4.2% | +4.6% | +5.7% | +13.6% |
+  | M3-U | +65.2% | +11.9% | +4.3% | +1.5% | +1.0% | +1.0% | +1.7% |
+
+- **Reading.** The miss in G3 is over-probing: there SIW does best at small κ. M3-U needs κ ≳ 2 to escape MAP's trap at the inert regime. A κ near 2–3 keeps all three within about 5%.
+  - The rule pre-registered for TC3 (largest threshold over all pairs, 12.2) is too large for G3.
+  - The rule suggested by P6 and P8 (thresholds only over pairs whose blends pass through an uninformative action) gives κ = 3.06 in G3 and is better, but still +5.2% in G3-E.
+  - The three-regime threshold has to come from theory (T3), with ν chosen on separate development worlds and tested on fresh worlds.
+  - Because this sweep looked at TC3's worlds, those worlds are no longer clean tests for the three-regime rule.
+
