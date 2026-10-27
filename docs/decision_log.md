@@ -1573,3 +1573,18 @@ Every choice that later results depend on is recorded here *before* the runs tha
   3. The fit recovers the model in every seed and world: both |g_i| within 10% of 1, σ within 10% of the true value, and both stay probabilities within 0.005 of 0.995.
   - Exploratory: SIW with the fitted tracker minus SIW with the exact one (paired interval).
 - **Compute.** About 5 CPU-hours. Queued right after A5.
+
+## 2026-10-27 — P14 check pre-registration: SIW with libraries learned with error, before running it
+
+- **Why.** Theory item T5. A corollary of P13 (candidate P14).
+  - Assumptions: each library is within ε of its regime-known optimum (in action), the stakes are exact, and the information model is within δ_I of the true information.
+  - Then at every step L_t(a_t) ≤ L*_t + P_t + 2ε√(K̄_t P_t) + K̄_t ε², with P_t = λ(I_t + 2δ_I).
+  - So library error enters quadratically, plus a cross term with the probing budget, and information-model error enters linearly. Summed with P13(a), this bounds SIW's excess over the oracle.
+- **Check** (`scripts/check_library_error.py`).
+  - AO-E and AO-U without an action bound; SIW with λ = 0.5 and exact information (δ_I = 0).
+  - Perturbed libraries μ̂_i = μ_i + ε·sin(3x + 1.7i + 0.05t), with ε ∈ {0, 0.05, 0.1, 0.2, 0.4}; 4,000 episodes (tape 20003).
+- **Predictions:**
+  1. The step inequality holds at every step, up to rounding (≤ 10⁻⁹).
+  2. SIW's excess is at most the summed right-hand side, for every ε and world.
+  - Exploratory: how the excess grows with ε.
+- **Compute.** A few CPU-minutes.
