@@ -1,0 +1,4 @@
+id,pass,detail
+siw_within_5pct_fresh_worlds,False,"Ta +0.3%, Tb +7.2%, Tc +2.4%, Td +1.9%"
+map_trapped_by_inert_regime,True,"Ta: MAP +33.0% vs SIW +0.3%, Tb: MAP +87.0% vs SIW +7.2% (needs a 5-point gap)"
+averaging_trapped_mirror_plus_inert,False,Ta +46% (needs >= +50%)

@@ -1599,3 +1599,25 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - P14 added after P13; its numbers are in `numbers_liberr.tex`.
   - Section 1 gains a paragraph naming the rules' classical counterparts (plan T4): cautious control / QMDP, IMM probability blending, certainty equivalence and cautious switching, dual control. It also says the note's contribution is the failure analysis, not the rules.
 - **A1 preparation (code only, no run).** `scripts/run_a1_literature.py` now exists and the baseline runner has A1's worlds: 'lit' (signal noise 0.1, the literature's protocol), 'lit_u', 'slow'. A1 will be pre-registered after the baseline development picks its variants.
+
+## 2026-10-27 — TC3b outcome: 1 of 3 met. SIW within 2.4% in three fresh worlds and +7.2% in the fourth; MAP trapped by the inert regime as predicted
+
+- **ν chosen on development worlds: 4.**
+  - Worst-case development REC by ν: 9.7% (ν = 1), 2.5% (2), 2.7% (4), 3.8% (8), 4.8% (12).
+  - ν = 2 and ν = 4 tie within 0.25 points, and ν = 4 has the smaller mean (1.7% against 2.0%).
+- **Met: MAP is trapped by the inert regime.** In Ta, MAP is +33.0% against SIW's +0.3%; in Tb, +87.0% against +7.2%.
+- **Not met:**
+  - SIW within 5% in all fresh worlds: Ta +0.3%, Tb +7.2%, Tc +2.4%, Td +1.9%.
+  - Averaging trapped in Ta (≥ +50%): it is +46%, and SIW is +0.3%.
+- **Where the miss comes from.**
+  - In Tb (gains 0.5, −0.25, 0), the threshold is set by the pair (−0.25, 0), a weak regime against the inert one: κ_crit = 2.0, eight times AO's, so κ = 8.0. That is the largest κ of the eight worlds.
+  - Ta's κ also comes from an inert pair (4.08), yet Ta is within 0.3%, so the miss is not simply too large a κ. Tb was not swept: it is a test world.
+- **TC3's worlds under the new rule** (seen by the earlier sweep, so not clean tests):
+  - G3-E improves from 5.9% to 3.2%, and G3-U from 13.8% to 3.8%.
+  - M3-E and M3-U are 0.9% and 0.8%.
+  - Counting only pairs that can turn off fixes TC3's over-probing.
+- **Theory (T3, to be written as P6(b)).**
+  - With R regimes and a common d, a genuine turn-off is a belief at which the stakes action is 0. There SIW escapes if and only if λ > 2K̄σ²/Var_b(g). For a belief split between two opposite-sign regimes, this is that pair's two-regime threshold.
+  - An inert regime does not turn off with another regime at an interior belief. It creates a slow region instead: near certainty in the inert regime, the stakes action's information vanishes. SIW probes beyond it once the active regime's probability exceeds about 2σ²/(κ g_i² μ_i²), so a larger κ escapes earlier.
+  - Including inert pairs in κ_crit, as TC3b did, therefore sets the probing rate near inert beliefs; it is not a threshold.
+- **Next (exploratory, development worlds only).** Sweep κ in new development worlds built like Tb (a weak regime next to an inert one), to see whether its κ was too large or too small. Any revised rule gets fresh test worlds (TC3c) before it is claimed.
