@@ -1518,3 +1518,23 @@ Every choice that later results depend on is recorded here *before* the runs tha
   2. At every step, SIW's probing cost K̄(a − a_stakes)² is at most λI_t, up to rounding (≤ 10⁻⁹).
   3. SIW's information per episode is at most log 2 + 199·h(0.02) = 20.2 nats.
 - **Compute.** A few CPU-minutes.
+
+## 2026-10-27 — P13 check outcome: 3 of 3 met
+
+- **Met:**
+  - (a) The decomposition is exact within Monte Carlo error for SIW (λ = 0.5, 2), averaging and MAP in both worlds. The largest gap is 1.4 standard errors.
+  - SIW's probing cost stays within λI_t at every step. The largest value of the difference is −8×10⁻¹⁶ to −4×10⁻¹³.
+  - SIW gathers 12.6–13.4 nats per episode, against the entropy budget of 20.2.
+- **What the decomposition shows** (excess over the oracle, from (a)):
+
+  | Policy | AO-E | AO-U |
+  |---|---|---|
+  | SIW, λ = 0.5 | 2.97: belief risk 2.53, probing 0.44 | 7.03: belief risk 6.62, probing 0.41 |
+  | SIW, λ = 2 | 3.04: probing 0.73 | 6.30: probing 1.12 |
+  | Averaging | 27.90, all belief risk (trapped) | 29.77: belief risk 21.10, ignoring stakes 8.68 |
+  | MAP | 3.13: belief risk 2.29, acting as if certain 0.84 | 9.22: belief risk 4.84, acting as if certain 4.38 |
+
+- **Reading.**
+  - Probing is a small part of SIW's excess, far below the bound λ(log 2 + 199h). Most of SIW's actions are informative at no extra cost.
+  - The bound in (c) is loose. Its value is structural: probing cost scales with the regime path's entropy, not with the horizon.
+- **Theory note.** P13 added as Section 9 of `docs/theory/propositions.tex`, with numbers in `numbers_price.tex`. The "not proved" list now says what remains open for T2: the carried-risk comparison with the Bayes agent, clipped actions, and the dimensionless weight.

@@ -1,0 +1,19 @@
+{
+  "git_commit": "09db0e533cbf03d4019c8dbac6c88c8049779368+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "P13 check",
+  "worlds": [
+    "AO-E",
+    "AO-U"
+  ],
+  "lambdas": [
+    0.5,
+    2.0
+  ],
+  "a_max": 50.0,
+  "n": 4000,
+  "seed": 20002,
+  "wall_seconds": 0.025345802307128906
+}

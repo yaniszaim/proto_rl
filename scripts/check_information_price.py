@@ -95,15 +95,18 @@ def run(world: str, rule: str, lam) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--rerun", action="store_true")
     args = ap.parse_args()
     out = ROOT / "results" / "p13_information_price"
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
-    jobs = [(w, r, l) for w in WORLDS for r, l in POLICIES]
-    with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        rows = list(pool.map(run, *zip(*jobs)))
-    df = pd.DataFrame(rows)
-    df.to_csv(out / "results.csv", index=False)
+    if (out / "results.csv").exists() and not args.rerun:              # the summary can be rebuilt from saved runs
+        df = pd.read_csv(out / "results.csv")
+    else:
+        jobs = [(w, r, l) for w in WORLDS for r, l in POLICIES]
+        with ProcessPoolExecutor(max_workers=args.workers) as pool:
+            df = pd.DataFrame(list(pool.map(run, *zip(*jobs))))
+        df.to_csv(out / "results.csv", index=False)
     siw = df[df.rule == "siw"]
     z = (df.identity_gap / df.identity_se).abs()
     checks = pd.DataFrame([
@@ -126,18 +129,21 @@ def main() -> None:
 
     def f(v, nd=2):
         return f"{v:.{nd}f}"
-    parts = []
+    parts = []                                         # decompositions use identity (a), so the parts add up
     for w in WORLDS:
         s = siw[siw.world == w].set_index("lam")
         a = df[(df.world == w) & (df.rule == "avg")].iloc[0]
         m = df[(df.world == w) & (df.rule == "map")].iloc[0]
-        parts.append(f"{w}: SIW with $\\lambda=0.5$ and $2$ exceeds the oracle by {f(s.loc[0.5, 'excess'])} and {f(s.loc[2.0, 'excess'])}, "
+        avg_rest = a.pdl - a.risk
+        avg_txt = (f"Averaging's excess, {f(a.pdl)}, is all belief risk" if avg_rest < 0.01 else
+                   f"Averaging's excess, {f(a.pdl)}, is {f(a.risk)} of belief risk and {f(avg_rest)} from ignoring the stakes")
+        parts.append(f"{w}: SIW with $\\lambda=0.5$ and $2$ exceeds the oracle by {f(s.loc[0.5, 'pdl'])} and {f(s.loc[2.0, 'pdl'])}, "
                      f"of which probing is {f(s.loc[0.5, 'overhead'])} and {f(s.loc[2.0, 'overhead'])}; it gathers {f(s.loc[0.5, 'info'])} "
-                     f"and {f(s.loc[2.0, 'info'])} nats per episode against a budget of {f(s.loc[0.5, 'budget'])}. "
-                     f"Averaging carries a belief risk of {f(a.risk)} (its whole excess, {f(a.excess)}); MAP exceeds the oracle by {f(m.excess)}")
+                     f"and {f(s.loc[2.0, 'info'])} nats per episode against a budget of {f(s.loc[0.5, 'budget'])}. {avg_txt}. "
+                     f"MAP's excess, {f(m.pdl)}, is {f(m.risk)} of belief risk and {f(m.pdl - m.risk)} from acting as if certain")
     m = [r"% written by scripts/check_information_price.py",
          r"\newcommand{\PTHIRTEEN}{The decomposition (a) holds within Monte Carlo error for every policy and world (largest gap "
-         + f"{z.max():.1f}" + r" standard errors). " + ". ".join(parts) + r". At every step, SIW's probing cost stays within $\lambda I_t$.}"]
+         + f"{z.max():.1f}" + r" standard errors); the excesses below are computed from (a). " + ". ".join(parts) + r". At every step, SIW's probing cost stays within $\lambda I_t$.}"]
     (ROOT / "docs" / "theory" / "numbers_price.tex").write_text("\n".join(m) + "\n")
     save_json(run_manifest(experiment="P13 check", worlds=WORLDS, lambdas=LAMBDAS, a_max=A_MAX, n=N, seed=SEED,
                            wall_seconds=time.time() - t0), out / "manifest.json")

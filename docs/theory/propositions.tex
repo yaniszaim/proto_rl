@@ -8,7 +8,7 @@
 \definecolor{muted}{HTML}{52616B}
 \definecolor{boxbg}{HTML}{F3F6F8}
 \hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink,
-  pdftitle={Why Averaging Fails: Propositions P1-P12},pdfauthor={Yanis Zaim}}
+  pdftitle={Why Averaging Fails: Propositions P1-P13},pdfauthor={Yanis Zaim}}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{muted}Theory draft (A3 / I3): why averaging fails}
@@ -50,18 +50,19 @@
 \input{numbers}
 \input{numbers_state}   % P7-P10: scripts/check_state_theory.py
 \input{numbers_sep}     % P12: scripts/check_separation_theory.py
+\input{numbers_price}   % P13: scripts/check_information_price.py
 
 \begin{document}
 \thispagestyle{firstpage}
 \begin{center}
 {\LARGE\bfseries\color{ink}Why Averaging Fails, and What Fixes It\par}
 \vspace{4pt}
-{\large\color{ink}Propositions P1--P12 for the theory section (draft for discussion)\par}
+{\large\color{ink}Propositions P1--P13 for the theory section (draft for discussion)\par}
 \vspace{6pt}
 {\small Yanis Zaim \quad\textbullet\quad October 2026 \quad\textbullet\quad experiment A3 / I3 of the experiment plan\par}
 \end{center}
 
-\textbf{Purpose.} Experiment A2 showed \emph{that} averaging the regime libraries fails in some worlds and not others. The statements below show that it \emph{must} fail whenever their assumptions hold, and identify what repairs it. There are two failure mechanisms. \emph{Stakes blindness} (P1): averaging ignores how costly a mistake is in each regime. \emph{Turn-off} (Lemma~1, P2, P5): blending opposite recommendations can produce an action that reveals nothing about the regime, and averaging can stay stuck there. P3 bounds how well \emph{any} rule that is linear in the belief can do. P4 says when the information half of SIW is irrelevant, and P6 gives the exact information weight at which SIW escapes the trap. Section~\ref{sec:state} (P7--P12) answers a different question: why the regime cannot simply be added to the state of an interpretable agent, and what SIW's stakes term means for general costs. Every statement is checked numerically against the frozen worlds of I1 and the runs of I2, B2, D1 and X3 (Section~\ref{sec:checks}; scripts \texttt{scripts/check\_i3\_propositions.py} and \texttt{scripts/check\_state\_theory.py}).
+\textbf{Purpose.} Experiment A2 showed \emph{that} averaging the regime libraries fails in some worlds and not others. The statements below show that it \emph{must} fail whenever their assumptions hold, and identify what repairs it. There are two failure mechanisms. \emph{Stakes blindness} (P1): averaging ignores how costly a mistake is in each regime. \emph{Turn-off} (Lemma~1, P2, P5): blending opposite recommendations can produce an action that reveals nothing about the regime, and averaging can stay stuck there. P3 bounds how well \emph{any} rule that is linear in the belief can do. P4 says when the information half of SIW is irrelevant, and P6 gives the exact information weight at which SIW escapes the trap. Section~\ref{sec:state} (P7--P12) answers a different question: why the regime cannot simply be added to the state of an interpretable agent, and what SIW's stakes term means for general costs. Section~\ref{sec:price} (P13) bounds what SIW pays for the information it gathers. Every statement is checked numerically against the frozen worlds of I1 and the runs of I2, B2, D1 and X3 (Section~\ref{sec:checks}; scripts \texttt{scripts/check\_i3\_propositions.py} and \texttt{scripts/check\_state\_theory.py}).
 
 \section{Setting and notation}
 \textbf{World.} A hidden regime $z_t\in\{0,\dots,R-1\}$ follows a Markov chain with transition matrix $T$. The state $x_t\in\R$ and the action $a_t\in[-\abar,\abar]$ evolve as
@@ -310,12 +311,37 @@ Under a fixed policy, suppose the log-odds of the belief drifts toward the true 
 \subsection{What this means for the method}
 For a black-box policy, the belief is enough (P7(a)). In practice a network given the belief matched SIW within 5 points in every world (B2); the price is interpretability. For an interpretable, case-based policy, the belief is not enough. Its output is a continuous blend of the two regimes' cases along a fixed curve (P8(a), P9), which ranges from averaging, trapped in mirror worlds (P2), to MAP, which ignores stakes (P1(b)). In between, a blend waits at a 50/50 belief for a time set by its slope there, and is absorbed when the slope is too small (P12). Per-regime libraries place the cases where the data are, at confident beliefs, and leave the beliefs in between to a decision rule derived from the costs (stakes, P1 and P10) and from what actions reveal (information, with a threshold, P6). That rule can jump where the Bayes policy jumps (P8(b)); no fixed blend can. Jumping alone is not enough: MAP jumps, but holds a wrong guess wherever its action reveals nothing (P11). SIW's information term moves it out of such states.
 
+\section{What SIW pays for information}\label{sec:price}
+The propositions so far explain why simple rules fail. P13 bounds what SIW itself can lose. Its first step is an exact decomposition of any policy's excess over the regime-known oracle. It holds when actions are unbounded; with the bound, the oracle's action values are quadratic only approximately (I1).
+
+\begin{proposition}[What SIW pays for information]\label{p:price}
+Switching LQ without an action bound ($\abar=\infty$), $R$ regimes, and a regime chain started from its stationary law, with entropy rate $h$; for two regimes with switch probability $\epsilon$, $h=-\epsilon\log\epsilon-(1-\epsilon)\log(1-\epsilon)$. Let $J^\ast$ be the expected discounted cost of the regime-known oracle and $J(\pi)$ that of a policy $\pi$, which may use the whole history. Write $\mu_i=\tilde\mu_i(t,x_t)$, $D_i=D_i(t)$ and $L_t(a)=\sum_ib_t(i)\,D_i\,(a-\mu_i)^2$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{Exact decomposition.} $J(\pi)-J^\ast=\E_\pi\sum_t\gamma^tL_t(a_t)$.
+\item \emph{Every policy carries the belief risk.} $J(\pi)-J^\ast\ge\E_\pi\sum_t\gamma^tL^\ast_t$, where $L^\ast_t=\min_aL_t(a)$ is attained by the stakes rule (P1(a)).
+\item \emph{SIW buys information at a fixed price.} For SIW with a constant weight $\lambda$, at every step $L_t(a_t)\le L^\ast_t+\lambda I_t$, where $I_t$ is the information its action gathers about $z_t$. Over the episode,
+\[
+J_{\rm SIW}-J^\ast\;\le\;\E_{\rm SIW}\sum_t\gamma^tL^\ast_t+\lambda\,\E_{\rm SIW}\sum_tI_t,\qquad \E\sum_{t<T}I_t\;\le\;H(z_{0:T-1})\;\le\;\log R+(T-1)\,h .
+\]
+So SIW spends at most $\lambda(\log R+(T-1)h)$ on probing over the whole horizon, and at most $\lambda\log R$ when the regime never switches.
+\item \emph{Gap to the Bayes agent.} $J_{\rm SIW}-J_{\rm Bayes}\le\E_{\rm SIW}\sum_t\gamma^tL^\ast_t-\E_{\rm Bayes}\sum_t\gamma^tL^\ast_t+\lambda(\log R+(T-1)h)$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Let $V^\ast_t(x,i)$ be the oracle's value and $Q_i(t,x,a)$ its action value (Section~1). With unbounded actions, $Q_i-V^\ast_t(x,i)=D_i(a-\mu_i)^2$. Whatever the policy, the law of $(x_{t+1},z_{t+1})$ given $(x_t,z_t,a_t)$ is the same, so $\E[c_t+\gamma V^\ast_{t+1}(x_{t+1},z_{t+1})\mid\text{history},z_t]=Q_{z_t}(t,x_t,a_t)$. Summing $\gamma^t[c_t+\gamma V^\ast_{t+1}-V^\ast_t]$ over $t$ telescopes to the discounted cost minus $V^\ast_0(x_0,z_0)$, whose expectation is $J^\ast$. Hence $J(\pi)-J^\ast=\E_\pi\sum_t\gamma^tD_{z_t}(a_t-\mu_{z_t})^2$. Given the history, $z_t$ has law $b_t$ while $x_t$ and $a_t$ are fixed, which gives $L_t(a_t)$.
+(b) $L_t(a_t)\ge L^\ast_t$ at every step.
+(c) The stakes blend is among SIW's candidates, so $L_t(a_t)-\lambda I_t(a_t)\le L_t(a_{\rm stk})-\lambda I_t(a_{\rm stk})\le L^\ast_t$, because information is nonnegative. For the budget, let $y_t$ be the innovation; the history at time $t$ is determined by $x_0$ and $y_{0:t-1}$. By the chain rule, $\sum_tI(z_t;y_t\mid\text{history})\le\sum_tI(z_{0:T-1};y_t\mid x_0,y_{0:t-1})=I(z_{0:T-1};y_{0:T-1}\mid x_0)\le H(z_{0:T-1})$. For a Markov chain, $H(z_{0:T-1})=H(z_0)+(T-1)h$ with $H(z_0)\le\log R$. Discounting only lowers the sum.
+(d) Subtract (b), applied to the Bayes agent, from (c).
+\end{proof}
+\inwords{SIW does not plan, yet its probing is bounded. It moves away from the stakes action, which has the least risk for the current step, only to buy information, at a fixed price of $\lambda$ per nat. A switching regime only produces about $\log R+(T-1)h$ nats worth buying, roughly $\log(e/\epsilon)$ per switch. Every policy, the Bayes agent included, carries a belief risk: the cost of acting while unsure of the regime. Averaging in a mirror world carries the full risk for the whole horizon (P2). SIW pays a bounded amount to shed it. Part (d) leaves one comparison open: how SIW's carried risk compares with the Bayes agent's. That comparison is measured, not proved.}
+\numcheck{In AO-E and AO-U with the action bound lifted (4{,}000 episodes, SIW with constant $\lambda$; \texttt{scripts/check\_information\_price.py}). \PTHIRTEEN}
+
 \section{Checks against the numbers}\label{sec:checks}
 \CHECKSTABLE
 
 \section{What is not proved yet}
 \begin{itemize}
-\item \textbf{SIW's near-optimality.} The propositions explain why simple rules fail and when SIW escapes the trap. They do not bound SIW's gap to the Bayes agent; that is measured (A2, B1), not proved.
+\item \textbf{SIW's near-optimality.} P13 splits SIW's gap to the Bayes agent into a bounded price of information and a difference in carried belief risk. The second part is measured (A2, B1, TC1--TC3), not bounded. P13 also assumes unbounded actions and a constant information weight; the experiments use clipped libraries and the dimensionless weight.
 \item \textbf{More than two regimes.} P1, P4 and the formula in P5(a) (with $p(1-p)(g_0-g_1)^2$ replaced by $\Var_b(g)$) extend directly. Lemma~1, P2, P3 and P6 are stated for two regimes.
 \item \textbf{Learned libraries and estimated beliefs.} All statements assume ideal libraries and the exact tracker. Their role in the paper is to explain the diagnosis; the learning experiments (B1, C1) test whether the conclusions survive approximation.
 \item \textbf{P8(b)'s assumption.} Uniqueness of the Bayes action away from a 50/50 belief is checked on the refined grid, not proved.
