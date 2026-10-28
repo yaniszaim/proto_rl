@@ -1759,3 +1759,23 @@ Every choice that later results depend on is recorded here *before* the runs tha
   3. **lit:** SIW is within 3% of the oracle (mean over seeds).
   - Exploratory: recurrent TD3 at 3× against 1× budget; the label-trained against the belief-trained network; MAP and averaging in 'lit'.
 - **Compute.** About 240 CPU-hours. Queued after A2's development.
+
+## 2026-10-28 — A5 outcome: the HalfCheetah results are confirmed on fresh seeds; every verdict matches development
+
+- **Scorecard** (`results/a5/SUMMARY.md`; seeds 110–119, ten seeds; new gate, development and test tapes; every setting frozen):
+
+  | Experiment | Development | Confirmation |
+  |---|---|---|
+  | X3b (stakes × identification speed) | 4/4 | 4/4 |
+  | X3c (hard world) | 2/2 | 2/2 |
+  | X3d (easy world) | 0/2 | 0/2 |
+  | X3e (fine-tuned learners) | 2/2 | 2/2 |
+
+- **X3e** (learners pretrained in the easy world, then fine-tuned in the hard world for 600k steps, twice SIW's budget):
+  - SIW minus single library: +972 [+743, +1,201].
+  - SIW minus belief network: +927 [+720, +1,133].
+  - The zero-shot learners (977 and 895) do slightly better than the fine-tuned ones (690 and 735), but stay far below SIW (1,662).
+- **What the paper can now state with fresh-seed support.**
+  - With slow identification and unequal stakes, SIW beats MAP, averaging, equal-stakes SIW and every end-to-end learner by 600–1,170 per episode. The stakes term is the cause (+585).
+  - With fast identification and equal stakes, SIW and the learners tie.
+  - Plan item A5 is done.
