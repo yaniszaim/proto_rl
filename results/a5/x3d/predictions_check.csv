@@ -1,0 +1,11 @@
+id,pass,detail
+siw_beats_single_library,False,"SIW minus single library +404 [-40, +847]"
+siw_beats_mlp_belief,False,"SIW minus belief network +106 [-224, +436]"
+exploratory_mlp_belief_minus_map,,"+103 [-323, +528]"
+exploratory_mlp_belief_minus_map_stakes,,"+103 [-323, +528]"
+exploratory_mlp_belief_minus_siw_equal_stakes,,"-106 [-436, +224]"
+exploratory_mlp_belief_minus_oracle,,"-169 [-525, +186]"
+exploratory_single_library_minus_map,,"-195 [-682, +292]"
+exploratory_single_library_minus_map_stakes,,"-195 [-682, +292]"
+exploratory_single_library_minus_siw_equal_stakes,,"-404 [-847, +40]"
+exploratory_single_library_minus_oracle,,"-467 [-957, +22]"

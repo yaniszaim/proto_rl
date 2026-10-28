@@ -1707,3 +1707,16 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - The new rule's worst case is 5.4% and its mean is 2.4%. TC3b's rule has a worst case of 29.5% (Th).
   - The price of ν_t = 8 is a slightly larger κ, and slightly higher REC, in worlds with only turn-offs (G3-E 4.5% against 3.2%).
 - **Decision.** Stop iterating on the three-regime rule: further tuning against these worlds would overfit them. The paper states the rule (P6(b): margins for turn-offs, a probing rate for inert regimes), with multipliers chosen on development worlds, and reports TC3c's fresh-world result, including the 5.4% miss.
+
+## 2026-10-28 — A5, second part: X3d and X3c reproduce the development verdicts on fresh seeds
+
+- **X3d (easy world: σ 1, equal stakes): 0 of 2, the same verdict as development (0 of 2).** Parity again.
+  - SIW minus single library: +404 [−40, +847].
+  - SIW minus belief network: +106 [−224, +436].
+  - Means: SIW 3,256; belief network 3,150; single library 2,852.
+- **X3c (hard world: σ 10, wrong way 8× when backward): 2 of 2, the same as development (2 of 2).**
+  - SIW minus single library: +1,033 [+800, +1,266] (development +1,226).
+  - SIW minus belief network: +1,166 [+971, +1,360] (development +1,144).
+  - SIW leads both learners in all 10 seeds: its lowest seed is 1,359, against learner highs of 778 and 708. Means: SIW 1,662; single library 629; belief network 496.
+- **Remaining.** X3e (fine-tuned and zero-shot learners) is running; then the scorecard (`results/a5/SUMMARY.md`).
+- **Note on the run.** The laptop went onto battery seven times during these jobs. The queue paused and restarted each time, and only the runs in progress were redone.
