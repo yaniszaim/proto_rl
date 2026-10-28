@@ -1856,3 +1856,21 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **What decides the confirmation's design:**
   - whether hard-world training raises what the best rule recovers in the hard world;
   - whether the switch picks the better variant in each library set.
+
+## 2026-10-28 — M3 development step 2 outcome, and the M3 confirmation pre-registration, before running it
+
+- **Development outcome (seeds 0–2):**
+  - **Training label-free libraries in the hard world fails.** Their oracle is 1,650, 330 and 187, so 2 of 3 seeds never learned to run. Routing by a slow, often-wrong belief corrupts training. Label-free training needs fast identification (the easy world).
+  - **The blend switch is unreliable.**
+    - For the easy-trained label-free libraries it picks whole actions in the hard world: 1,238 on average, against 1,052 with blends and 1,246 for cost-sensitive MAP.
+    - For X3's labelled libraries it wrongly drops blending in 2 of 3 hard-world seeds: 1,359 against 1,481 with blends. The development choice is made with equal stakes, and does not transfer to unequal stakes.
+    - The switch is not used further.
+  - **Easy world:** all variants agree (label-free 3,035–3,198; labelled with blends 2,486–4,012).
+- **Design choice for the confirmation.** For label-free libraries, SIW is fixed to whole library actions (`siw_pure`), as the blending diagnostic and this step support. Blended SIW and the switch are reported as exploratory.
+- **M3 confirmation** (A5's seeds 110–119 and tapes; `scripts/run_m3_label_free.py --seeds 110 … 119 --train-world easy --grade-a5`; about 30 CPU-hours):
+  - Label-free libraries trained in the easy world with MAP routing by the exact filter's belief, scored in both worlds as before.
+  - **Predictions** (paired over seeds, 95% t-intervals):
+    1. **Hard world:** label-free whole-action SIW beats A5's belief network and single library on the same seeds; the interval of the difference lies above 0 for both. These learners also use no labels.
+    2. **Hard world:** label-free whole-action SIW beats averaging and MAP over the same libraries (interval above 0).
+    3. **Easy world:** label-free whole-action SIW's mean is within 10% of A5's labelled SIW (X3b, σ 1, λ 1).
+  - Exploratory: label-free against labelled SIW in the hard world; the two oracles; blended SIW.

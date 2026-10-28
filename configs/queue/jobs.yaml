@@ -89,6 +89,14 @@ jobs:
     cmd: ["{python}", "scripts/run_a2_ant.py", "--parts", "rules", "--workers", "{workers}", "--out", "results/a2_dev"]
     marker: results/a2_dev/done/rules_s0.json
     cpu_hours: 1
+  # ------------------------------------------------------------------ M3 confirmation: label-free libraries on A5's seeds
+  - id: m3_confirm
+    title: M3 confirmation, label-free libraries (whole-action SIW) vs A5's learners and labelled SIW, seeds 110-119
+    cmd: ["{python}", "scripts/run_m3_label_free.py", "--seeds", "110", "111", "112", "113", "114", "115", "116", "117", "118", "119",
+          "--train-world", "easy", "--workers", "{workers}", "--out", "results/m3_confirm", "--grade-a5"]
+    env: {PROTORL_RESULTS: results/a5, PROTORL_X3_PROTOCOL: configs/a5/x3_protocol.yaml}
+    marker: results/m3_confirm/SUMMARY_A5.md
+    cpu_hours: 30
   # ------------------------------------------------------------------ A1: literature protocol + hard world, with baselines
   - id: a1_literature
     title: A1 switching HalfCheetah (literature protocol + hard world) with meta-RL baselines and fairness controls, A5 seeds

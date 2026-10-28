@@ -118,10 +118,54 @@ def task_rules(seed: int, proto: dict, out: str) -> list[dict]:
     return rows
 
 
+def grade_a5(out: Path) -> None:
+    """M3 confirmation: label-free libraries (whole-action SIW) against A5's end-to-end learners (X3c, hard world) and
+    A5's labelled SIW (X3b), paired over seeds 110-119. Pre-registered checks: docs/decision_log.md."""
+    from scipy import stats
+    a5 = ROOT / "results" / "a5"
+    m3 = pd.read_csv(out / "runs.csv").pivot_table(index=["world", "seed"], columns="agent", values="return")
+    e2e = pd.DataFrame([json.loads(p.read_text()) for p in (a5 / "x3c" / "done").glob("*.json")]).pivot_table(
+        index="seed", columns="agent", values="return")
+    x3b = pd.read_csv(a5 / "x3b" / "runs.csv")
+    lab = {w: x3b[(x3b.sigma == sg) & (x3b["lambda"] == lam) & ((x3b.costly == 1) if lam > 1 else x3b.costly.isna())
+                  & (x3b.agent == "siw")].groupby("seed")["return"].mean() for w, sg, lam in (("easy", 1.0, 1.0), ("hard", 10.0, 8.0))}
+
+    def ci(x):
+        x = np.asarray(x, dtype=float)
+        h = stats.t.ppf(0.975, len(x) - 1) * x.std(ddof=1) / np.sqrt(len(x))
+        return x.mean(), x.mean() - h, x.mean() + h
+    fmt = lambda t: f"{t[0]:+.0f} [{t[1]:+.0f}, {t[2]:+.0f}]"
+    hard, easy = m3.loc["hard"], m3.loc["easy"]
+    d_net, d_lib = ci(hard["siw_pure"] - e2e["mlp_belief"]), ci(hard["siw_pure"] - e2e["single_library"])
+    d_avg, d_map = ci(hard["siw_pure"] - hard["avg"]), ci(hard["siw_pure"] - hard["map"])
+    rel = easy["siw_pure"].mean() / lab["easy"].mean() - 1
+    checks = pd.DataFrame([
+        {"id": "hard_label_free_siw_beats_learners", "pass": bool(d_net[1] > 0 and d_lib[1] > 0),
+         "detail": f"minus belief network {fmt(d_net)}, minus single library {fmt(d_lib)}"},
+        {"id": "hard_label_free_siw_beats_avg_and_map", "pass": bool(d_avg[1] > 0 and d_map[1] > 0),
+         "detail": f"minus averaging {fmt(d_avg)}, minus MAP {fmt(d_map)}"},
+        {"id": "easy_label_free_within_10pct_of_labelled", "pass": bool(abs(rel) <= 0.10),
+         "detail": f"label-free {easy['siw_pure'].mean():.0f} vs labelled {lab['easy'].mean():.0f} ({rel:+.1%})"},
+    ])
+    checks.to_csv(out / "predictions_check.csv", index=False)
+    expl = [f"- hard: label-free whole-action SIW {hard['siw_pure'].mean():.0f}, blend SIW {hard['siw'].mean():.0f}, "
+            f"labelled SIW {lab['hard'].mean():.0f}; label-free oracle {hard['oracle'].mean():.0f}",
+            f"- hard: label-free minus labelled SIW {fmt(ci(hard['siw_pure'] - lab['hard']))}",
+            f"- easy: label-free oracle {easy['oracle'].mean():.0f}; blend SIW {easy['siw'].mean():.0f}"]
+    lines = ["# M3 confirmation: libraries learned without direction labels (A5 seeds 110-119)", "",
+             f"**Pre-registered:** {int(checks['pass'].sum())}/{len(checks)} checks hold.", "",
+             "| Check | Pass | Detail |", "|---|---|---|"]
+    lines += [f"| {c['id']} | {'✓' if c['pass'] else '✗'} | {c['detail']} |" for _, c in checks.iterrows()]
+    lines += ["", "Exploratory:", ""] + expl + ["", "```", m3.round(0).to_string(), "```"]
+    (out / "SUMMARY_A5.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", nargs="+", type=int, default=[0])
     ap.add_argument("--rules-only", action="store_true", help="score existing libraries (in --out/models) without training")
+    ap.add_argument("--grade-a5", action="store_true", help="M3 confirmation: grade against A5's runs on the same seeds")
     ap.add_argument("--train-world", default="easy", choices=list(WORLDS))
     ap.add_argument("--out", default=str(ROOT / "results" / "m3_dev"))
     ap.add_argument("--workers", type=int, default=2)
@@ -156,6 +200,8 @@ def main() -> None:
     save_json(run_manifest(experiment="M3 label-free libraries", train_world=args.train_world, seeds=args.seeds,
                            smoke=args.smoke, wall_seconds=time.time() - t0), out / "manifest.json")
     print("\n".join(lines))
+    if args.grade_a5:
+        grade_a5(out)
 
 
 if __name__ == "__main__":
