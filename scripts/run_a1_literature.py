@@ -46,7 +46,7 @@ from scipy import stats
 from protorl.utils import protocol_path, results_root, run_manifest, save_json
 from run_baselines_cheetah import WORLDS
 
-E2E = ["mlp_belief", "single_library", "rnn_td3", "varibad", "mlp_label"]      # mlp_label: fairness control A6(ii)
+E2E = ["mlp_belief", "single_library", "rnn_td3", "varibad", "mlp_label", "rnn_td3_3x"]   # last two: fairness controls A6(ii), A6(i)
 REFITS = 3
 
 
@@ -100,6 +100,12 @@ def task_e2e(agent: str, world: str, seed: int, proto: dict, out: str, variants:
     if agent in ("mlp_belief", "single_library"):
         from run_x3c_end_to_end import task
         row = task(agent, seed, proto, str(wdir), world=WORLDS[world])
+    elif agent == "rnn_td3_3x":                                       # A6(i): three times the budget, own folder
+        from run_baselines_cheetah import task
+        bdir = wdir / "budget3x"
+        for sub in ("models", "episodes", "done"):
+            (bdir / sub).mkdir(parents=True, exist_ok=True)
+        row = task("rnn_td3", world, variants["rnn_td3"], seed, proto, str(bdir), 3 * proto["td3_end_to_end_steps"])
     else:
         from run_baselines_cheetah import task
         row = task(agent, world, variants[agent], seed, proto, str(wdir), proto["td3_end_to_end_steps"])
@@ -109,6 +115,8 @@ def task_e2e(agent: str, world: str, seed: int, proto: dict, out: str, variants:
 def e2e_done(agent: str, world: str, seed: int, out: Path, variants: dict) -> Path:
     if agent in ("mlp_belief", "single_library"):
         return out / world / "done" / f"{agent}_s{seed}.json"
+    if agent == "rnn_td3_3x":
+        return out / world / "budget3x" / "done" / f"rnn_td3_{world}_{variants['rnn_td3']}_s{seed}.json"
     return out / world / "done" / f"{agent}_{world}_{variants[agent]}_s{seed}.json"
 
 
@@ -137,6 +145,9 @@ def collect(worlds, proto, out: Path, variants: dict) -> pd.DataFrame:
             for p in (out / w / "done").glob(f"{agent}_{w}_{variants[agent]}_s*.json"):
                 r = json.loads(p.read_text())
                 rows.append({"seed": r["seed"], "world": w, "agent": agent, "return": r["return"]})
+        for p in (out / w / "budget3x" / "done").glob(f"rnn_td3_{w}_{variants['rnn_td3']}_s*.json"):
+            r = json.loads(p.read_text())
+            rows.append({"seed": r["seed"], "world": w, "agent": "rnn_td3_3x", "return": r["return"]})
     return pd.DataFrame(rows)
 
 
@@ -159,6 +170,25 @@ def grade(worlds, proto, out: Path, variants: dict) -> None:
                   piv.round(0).to_string(), "", piv.mean().round(0).to_string(), "```", ""]
     comp = pd.DataFrame(rows)
     comp.to_csv(out / "siw_vs_baselines.csv", index=False)
+    # pre-registered checks (docs/decision_log.md, A1 pre-registration)
+    checks = []
+    if "hard" in worlds:
+        h = comp[(comp.world == "hard") & comp.baseline.isin(["mlp_belief", "single_library", "rnn_td3", "varibad", "mlp_label"])]
+        checks.append({"id": "hard_siw_beats_every_learner", "pass": bool(len(h) == 5 and (h.lo > 0).all()),
+                       "detail": ", ".join(f"{r.baseline} {r.siw_minus:+.0f} [{r.lo:+.0f}, {r.hi:+.0f}]" for r in h.itertuples())})
+    if "lit" in worlds:
+        l = comp[comp.world == "lit"]
+        checks.append({"id": "lit_no_learner_beats_siw", "pass": bool(len(l) == 6 and (l.hi >= 0).all()),
+                       "detail": ", ".join(f"{r.baseline} {r.siw_minus:+.0f} [{r.lo:+.0f}, {r.hi:+.0f}]" for r in l.itertuples())})
+        pl = df[df.world == "lit"].pivot_table(index="seed", columns="agent", values="return").mean()
+        gap = (pl["oracle"] - pl["siw"]) / abs(pl["oracle"])
+        checks.append({"id": "lit_siw_within_3pct_of_oracle", "pass": bool(gap <= 0.03),
+                       "detail": f"oracle {pl['oracle']:.0f}, SIW {pl['siw']:.0f}: gap {gap:+.1%} (needs <= 3%)"})
+    checks = pd.DataFrame(checks)
+    checks.to_csv(out / "predictions_check.csv", index=False)
+    head = [f"**Pre-registered:** {int(checks['pass'].sum())}/{len(checks)} checks hold.", "", "| Check | Pass | Detail |", "|---|---|---|"]
+    head += [f"| {c['id']} | {'✓' if c['pass'] else '✗'} | {c['detail']} |" for _, c in checks.iterrows()]
+    lines[2:2] = head + [""]
     lines += ["SIW minus each end-to-end learner (paired over seeds, 95% interval)", "", "```", comp.round(0).to_string(index=False), "```"]
     (out / "SUMMARY.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
@@ -170,6 +200,7 @@ def main() -> None:
     ap.add_argument("--worlds", nargs="+", default=["lit", "hard"], choices=list(WORLDS))
     ap.add_argument("--agents", nargs="+", default=E2E, choices=E2E)
     ap.add_argument("--rnn-variant", default="u1")
+    ap.add_argument("--budget3x-worlds", nargs="*", default=["lit"], help="worlds that get the 3x-budget recurrent agent")
     ap.add_argument("--varibad-variant", default="w16")
     ap.add_argument("--out", default=str(ROOT / "results" / "a1"))
     ap.add_argument("--workers", type=int, default=5)
@@ -196,6 +227,7 @@ def main() -> None:
     if "e2e" in args.parts:
         jobs += [("e2e", a, w, s) for w in args.worlds for a in args.agents for s in proto["seeds"]
                  if not (w == "hard" and a in ("mlp_belief", "single_library"))
+                 and not (a == "rnn_td3_3x" and w not in args.budget3x_worlds)
                  and not e2e_done(a, w, s, out, variants).exists()]
     print(f"{len(jobs)} tasks to do", flush=True)
     with ProcessPoolExecutor(max_workers=args.workers) as pool:

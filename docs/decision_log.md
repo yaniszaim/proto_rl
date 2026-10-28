@@ -1720,3 +1720,42 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - SIW leads both learners in all 10 seeds: its lowest seed is 1,359, against learner highs of 778 and 708. Means: SIW 1,662; single library 629; belief network 496.
 - **Remaining.** X3e (fine-tuned and zero-shot learners) is running; then the scorecard (`results/a5/SUMMARY.md`).
 - **Note on the run.** The laptop went onto battery seven times during these jobs. The queue paused and restarted each time, and only the runs in progress were redone.
+
+## 2026-10-28 — Baselines, development step 2 outcome: VariBAD-style keeps w16, under the rule fixed in advance
+
+- **Results** (seed 0, 600k steps, X3b's 100-episode tape):
+
+  | World | w16 | w16u2 |
+  |---|---|---|
+  | Easy | 2,324 (curve plateaus near 2,300 from 300k steps) | 2,569 |
+  | Hard | −100 | −212 |
+
+- **Rule:** keep w16u2 only if it beats w16 by more than 100 in both worlds. It wins easy by +245 and loses hard by −112, so **w16 is kept**.
+- **Reading.**
+  - In the easy world the VariBAD-style agent is clearly stronger than recurrent TD3 at the same budget (2,324 against 892), and below the belief network (3,153) and SIW (4,048) on this seed.
+  - In the hard world it collapses below the other learners: −100, against 627–739 for the TD3 learners on this seed.
+  - The VAE's reconstruction loss (about 0.45 in units normalised at warm-up) is not comparable to the predict-the-mean value of 0.5. The signal's spread grows once the cheetah runs.
+
+## 2026-10-28 — A1 pre-registration: switching HalfCheetah on the literature's protocol, with meta-RL baselines, on A5's fresh seeds, before running it
+
+- **Why.** Plan item A1 (with A6(i) and A6(ii) as fairness controls), the standard benchmark with standard baselines.
+- **Worlds.** Both share A5's frozen protocol: seeds 110–119, A5's libraries, A5's 100-episode test tape, stay 0.995.
+  - **lit:** the literature's protocol. The reward reveals the direction at once (signal noise 0.1), with equal stakes.
+  - **hard:** A5's X3c world (noise 10; the wrong way costs 8× when the direction is backward).
+- **Agents.**
+  - Rules over A5's libraries, scored as X3b scores them (SIW averaged over 3 velocity-model refits, κ on development episodes): SIW (regret stakes), MAP, cost-sensitive MAP, averaging, oracle.
+  - End-to-end learners, 600k steps each, trained in the world they are scored in:
+    - belief network and single library (in 'hard', A5's own runs are reused);
+    - recurrent TD3 (u1);
+    - VariBAD-style (w16).
+  - Fairness controls:
+    - **A6(ii):** the belief network trained with the true direction in place of the belief, deployed with the belief (`mlp_label`).
+    - **A6(i):** recurrent TD3 with three times the budget (1.8M steps), in 'lit' only, where development showed it undertrained.
+  - In 'hard', A5's rules are reused (`results/a5/x3b`, σ 10, λ 8, costly direction backward).
+- **Command:** `scripts/run_a1_literature.py --parts rules e2e grade --worlds lit hard --rnn-variant u1 --varibad-variant w16`, with `PROTORL_RESULTS=results/a5` and `PROTORL_X3_PROTOCOL=configs/a5/x3_protocol.yaml`.
+- **Predictions** (paired over the 10 seeds, 95% t-intervals):
+  1. **hard:** SIW beats every end-to-end learner (belief network, single library, recurrent TD3, VariBAD-style, label-trained network). The interval of SIW minus each lies above 0.
+  2. **lit:** no end-to-end learner beats SIW, including recurrent TD3 at 3× budget. For each of the six learners, the interval of SIW minus the learner reaches 0 or above.
+  3. **lit:** SIW is within 3% of the oracle (mean over seeds).
+  - Exploratory: recurrent TD3 at 3× against 1× budget; the label-trained against the belief-trained network; MAP and averaging in 'lit'.
+- **Compute.** About 240 CPU-hours. Queued after A2's development.

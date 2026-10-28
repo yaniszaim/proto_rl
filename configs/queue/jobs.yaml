@@ -88,3 +88,11 @@ jobs:
     cmd: ["{python}", "scripts/run_a2_ant.py", "--parts", "rules", "--workers", "{workers}", "--out", "results/a2_dev"]
     marker: results/a2_dev/done/rules_s0.json
     cpu_hours: 1
+  # ------------------------------------------------------------------ A1: literature protocol + hard world, with baselines
+  - id: a1_literature
+    title: A1 switching HalfCheetah (literature protocol + hard world) with meta-RL baselines and fairness controls, A5 seeds
+    cmd: ["{python}", "scripts/run_a1_literature.py", "--parts", "rules", "e2e", "grade", "--worlds", "lit", "hard",
+          "--rnn-variant", "u1", "--varibad-variant", "w16", "--workers", "{workers}", "--out", "results/a1"]
+    env: {PROTORL_RESULTS: results/a5, PROTORL_X3_PROTOCOL: configs/a5/x3_protocol.yaml}
+    marker: results/a1/SUMMARY.md
+    cpu_hours: 240
