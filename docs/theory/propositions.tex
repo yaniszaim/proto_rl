@@ -275,6 +275,11 @@ Let each regime's action value $Q_i(a)$ be convex in a scalar action, with minim
 \inwords{In general, SIW's stakes term means ``minimize the expected regret over the regimes''. When each regime's cost is a parabola, this is exactly the curvature-weighted blend used in the LQ worlds. When costs are lopsided, as in inventory where a shortage costs nine times more than leftover stock, the curvature at each regime's best action is a poor summary of the cost, and the regret form is the one to use.}
 \numcheck{In D1 (inventory, exact libraries and belief), the regret form is within 0.06\% of the Bayes DP in all three worlds; the curvature form costs 6.8\% more than Bayes, and 4.6\% more than averaging, when shortages cost nine times holding.}
 
+\begin{remark}[When to blend]
+P1 and P10 justify blending the libraries' actions when each regime's regret is convex in the action: the regret-minimizing action then lies between the recommendations, and a blend reaches it. Learned controllers with many action dimensions need not satisfy this. Two good gaits, averaged torque by torque, need not run at all, so the regret along the blend is not convex. SIW should then choose among whole library actions (the vertices of the simplex), weighing stakes and information as before. Whether blends help can be decided on development episodes, as $\kappa$ is.
+\end{remark}
+\numcheck{HalfCheetah, hard world, seeds 0--2 (exploratory). With X3's libraries, trained with the direction known, the stakes blend scores 1{,}513 against 1{,}187--1{,}244 for whole-action rules. With libraries learned without labels (M3), it scores 1{,}015 against 1{,}218--1{,}246. Blending helps the first set and hurts the second.}
+
 \begin{proposition}[MAP holds its guess where nothing is revealed; SIW probes]\label{p:stall}
 Two regimes with symmetric switching, $T_{00}=T_{11}=s\in(\tfrac12,1)$, and a general (nonlinear) system. Call a state--action pair $(x,a)$ \emph{uninformative} if the next observation has the same law under both regimes. Suppose the system is in a set $S$ of states where MAP's action is uninformative and keeps the next state in $S$ (a stall).
 \begin{enumerate}[label=(\alph*)]
