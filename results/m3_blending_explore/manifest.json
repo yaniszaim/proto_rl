@@ -1,0 +1,13 @@
+{
+  "git_commit": "e6f0219fa12d64187f4c5ab2abd124d71a25ba1f+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "M3 blending exploration",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "wall_seconds": 159.5900948047638
+}

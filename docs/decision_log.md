@@ -1818,3 +1818,27 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - cost-sensitive MAP;
   - SIW and the oracle.
   - If blending is the problem, the paper needs a version of SIW that chooses whole libraries by stakes and information when gaits do not blend. That version would then be pre-registered and tested.
+
+## 2026-10-28 — Blending diagnostic outcome (exploratory): label-free gaits do not blend; labelled gaits do
+
+- **Hard world, seeds 0–2, X3b's tape:**
+
+  | Rule | Labelled | Label-free |
+  |---|---|---|
+  | Stakes blend | 1,513 | 1,015 |
+  | SIW (blends) | 1,543 | 1,067 |
+  | SIW over whole library actions | 1,244 | 1,218 |
+  | Cost-sensitive MAP | 1,187 | 1,246 |
+  | Oracle | 1,786 | 2,265 |
+
+- **Reading.**
+  - Blending helps X3's labelled gaits by about 300 over choosing whole actions, and hurts the label-free gaits by about 230. The hypothesis is confirmed.
+  - In both sets the information term adds little at σ = 10, as X3b found: SIW ≈ stakes blend, and whole-action SIW ≈ cost-sensitive MAP.
+  - Even without blending, the label-free libraries stay about 1,000 below their own oracle, against 240 for the labelled ones. They degrade more under belief uncertainty. A plausible cause: they were trained with the easy world's fast identification, so they never learned to act under long-held wrong beliefs.
+- **Consequences.**
+  - **Method.** SIW's regret term assumes that blending actions blends outcomes: regret quadratic in the action, P1 and P10. That holds for some learned gaits and not for others, so whether to blend is a choice that development episodes can make, like κ. A principled alternative is to measure the regret of a blend with the libraries' own critics (P10's regret form), instead of the quadratic surrogate.
+  - **Theory note.** Add a remark that P1/P10's blending is justified only when regret is convex in the action.
+  - **M3 confirmation (to pre-register).**
+    - Label-free libraries on A5's seeds 110–119, trained in the easy world and also in the hard world.
+    - Blend or no blend chosen per seed on development episodes, with the labelled-library results as reference.
+    - Cost: about 30 CPU-hours for the libraries plus about 10 for scoring.
