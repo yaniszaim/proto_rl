@@ -1792,3 +1792,29 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - No direction labels and no known signal model are needed where SIW's advantage is large: EM on 30 exploratory episodes recovers the model, and SIW keeps its gain in the hard world.
   - In the easy world, the small gain over averaging does not survive the fitted tracker reliably.
   - These are development seeds (X3's libraries). A confirmation on A5's seeds can follow when the queue has room.
+
+## 2026-10-28 — M3 development outcome: label-free libraries are strong direction experts, but SIW's blends of them underperform in the hard world
+
+- **Results** (seeds 0–2; libraries trained in the easy world without labels; X3b's 100-episode tape):
+  - **Easy world:** every rule is within about 3% of its oracle. SIW averages 2,976 against 3,186 for X3's labelled libraries on the same seeds (−7%). Oracle 3,043 against 3,242.
+  - **Hard world:**
+
+    | | Label-free | Labelled (X3c) |
+    |---|---|---|
+    | Oracle | **2,265** | 1,787 |
+    | SIW | 1,105 | 1,550 |
+    | Cost-sensitive MAP | 1,246 | – |
+    | MAP | 941 | – |
+    | Averaging | 699 | – |
+
+  - κ (4–8) and the velocity model's fit (R² 0.999) look as they did with the labelled libraries.
+- **Reading.**
+  - Trained under switching with the direction hidden, the libraries make better direction experts: their oracle is 27% higher than the labelled libraries' in the hard world. This is consistent with M4's motivation, recovery after reversals.
+  - But SIW recovers only half of that oracle, and cost-sensitive MAP, which never blends, beats it.
+  - Hypothesis: torque blends of these gaits run badly. SIW's quadratic regret assumes that blending actions blends outcomes.
+- **Exploratory diagnostic next** (`scripts/explore_m3_blending.py`; seeds 0–2, hard world, both library sets):
+  - the stakes blend (κ = 0);
+  - SIW restricted to whole library actions (no blends; κ chosen as for SIW);
+  - cost-sensitive MAP;
+  - SIW and the oracle.
+  - If blending is the problem, the paper needs a version of SIW that chooses whole libraries by stakes and information when gaits do not blend. That version would then be pre-registered and tested.
