@@ -1779,3 +1779,16 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - With slow identification and unequal stakes, SIW beats MAP, averaging, equal-stakes SIW and every end-to-end learner by 600–1,170 per episode. The stakes term is the cause (+585).
   - With fast identification and equal stakes, SIW and the learners tie.
   - Plan item A5 is done.
+
+## 2026-10-28 — E3 outcome: 2 of 3 met. A fitted tracker keeps 99% of SIW's gain in the hard world, 52% in the easy world
+
+- **Met:**
+  - Hard world: G_fitted = +798 against G_exact = +809 (SIW minus averaging under each tracker), so 99% kept. SIW with the fitted tracker minus SIW with the exact one: −59 ± 116.
+  - The fit recovers the model in all 10 seed–world fits. Gains within 7% of ±1 (worst 0.93), noise within 1% of its true value, stay probabilities within 0.0015 of 0.995.
+- **Not met:** easy world, 90% of the gain kept. It is +133 against +256, so 52% kept.
+  - SIW with the fitted tracker minus SIW with the exact one: −123 ± 229, not significant. Most of the loss comes from seed 2 (2,421 against 2,838).
+  - The easy-world gain over averaging is small and fragile anyway (A5 confirmation: +55, not significant).
+- **Reading.**
+  - No direction labels and no known signal model are needed where SIW's advantage is large: EM on 30 exploratory episodes recovers the model, and SIW keeps its gain in the hard world.
+  - In the easy world, the small gain over averaging does not survive the fitted tracker reliably.
+  - These are development seeds (X3's libraries). A confirmation on A5's seeds can follow when the queue has room.

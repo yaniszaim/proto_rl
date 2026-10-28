@@ -1,0 +1,24 @@
+{
+  "git_commit": "ed3b305714823daea040cfb0263fe85a52e6dc44+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "E3 fitted tracker",
+  "libraries": "/Users/yaniszaim/ProtoRL/results/x3",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "fit": {
+    "episodes": 30,
+    "val_episodes": 10,
+    "n_init": 5,
+    "redraw": 50,
+    "noise": 0.1
+  },
+  "smoke": false,
+  "wall_seconds": 231.84700894355774
+}
