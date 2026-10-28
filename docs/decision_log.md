@@ -1842,3 +1842,17 @@ Every choice that later results depend on is recorded here *before* the runs tha
     - Label-free libraries on A5's seeds 110–119, trained in the easy world and also in the hard world.
     - Blend or no blend chosen per seed on development episodes, with the labelled-library results as reference.
     - Cost: about 30 CPU-hours for the libraries plus about 10 for scoring.
+
+## 2026-10-28 — M3, development step 2 (seeds 0–2): libraries trained in the hard world, and a blend switch chosen on development episodes, before running it
+
+- **Blend switch** (`run_x3_cheetah.siw_policy(..., blend=False)`; `run_m3_label_free.py`).
+  - For each world, κ is chosen on the development episodes both for SIW with blends and for SIW over whole library actions.
+  - `siw_auto` uses blends only if they reach at least as small a development gap to the oracle.
+  - The default (`blend=True`) leaves every existing caller unchanged.
+- **Runs** (all development; outside the queue on spare cores, under the AC guard):
+  1. Re-score M3's easy-trained label-free libraries with the new rules (`results/m3_dev_rescore`).
+  2. Re-score X3's labelled libraries the same way (`results/m3_x3_rescore`). Sanity check: the switch should keep blending for them.
+  3. Train label-free libraries in the hard world (σ 10, wrong way 8×), so that they learn to act under long-held wrong beliefs (`results/m3_dev_hard`). Same budget and design, scored in both worlds.
+- **What decides the confirmation's design:**
+  - whether hard-world training raises what the best rule recovers in the hard world;
+  - whether the switch picks the better variant in each library set.

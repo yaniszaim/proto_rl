@@ -89,18 +89,26 @@ def task_rules(seed: int, proto: dict, out: str) -> list[dict]:
     for name, w in WORLDS.items():
         cfg, sym = cfg_of(proto, w["sigma"], w["wrong_way"]), cfg_of(proto, w["sigma"], (1, 1))
         o_dev = cheetah_rollout(sym, dev, oracle_pol, oracle=True).mean()
-        gaps = [(o_dev - cheetah_rollout(sym, dev, siw_policy(libs, vmodel, sym, kap)).mean()) / abs(o_dev)
-                for kap in proto["kappa_grid"]]
-        kappa = float(proto["kappa_grid"][int(np.argmin(gaps))])
+        sel = {}                                   # kappa for SIW with and without blends, chosen on development episodes
+        for blend in (True, False):
+            gaps = [(o_dev - cheetah_rollout(sym, dev, siw_policy(libs, vmodel, sym, kap, blend=blend)).mean()) / abs(o_dev)
+                    for kap in proto["kappa_grid"]]
+            sel[blend] = (float(proto["kappa_grid"][int(np.argmin(gaps))]), float(np.min(gaps)))
+        kappa, kappa_pure = sel[True][0], sel[False][0]
+        auto_blend = sel[True][1] <= sel[False][1]                # blends only if they do at least as well on development
         k = np.asarray(regret_stakes(w["wrong_way"]), dtype=float)
         pols = {"siw": siw_policy(libs, vmodel, cfg, kappa, k=k),
+                "siw_pure": siw_policy(libs, vmodel, cfg, kappa_pure, k=k, blend=False),
                 "map": lambda o, b: np.where((b[:, 0] >= 0.5)[:, None], *mus(o)),
                 "map_stakes": lambda o, b: np.where(((b * k)[:, 0] >= (b * k)[:, 1])[:, None], *mus(o)),
                 "avg": lambda o, b: b[:, :1] * mus(o)[0] + b[:, 1:] * mus(o)[1]}
         for agent, p in pols.items():
             ret = cheetah_rollout(cfg, tape, p)
             np.save(Path(out) / "episodes" / f"s{seed}_{name}_{agent}.npy", ret)
-            rows.append({"seed": seed, "world": name, "agent": agent, "return": float(ret.mean()), "kappa": kappa})
+            rows.append({"seed": seed, "world": name, "agent": agent, "return": float(ret.mean()),
+                         "kappa": kappa_pure if agent == "siw_pure" else kappa})
+        auto = next(r for r in rows if r["world"] == name and r["agent"] == ("siw" if auto_blend else "siw_pure"))
+        rows.append({**auto, "agent": "siw_auto", "blend": bool(auto_blend)})        # the development-chosen variant
         ret = cheetah_rollout(cfg, tape, oracle_pol, oracle=True)
         np.save(Path(out) / "episodes" / f"s{seed}_{name}_oracle.npy", ret)
         rows.append({"seed": seed, "world": name, "agent": "oracle", "return": float(ret.mean()), "kappa": kappa})
@@ -113,6 +121,7 @@ def task_rules(seed: int, proto: dict, out: str) -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", nargs="+", type=int, default=[0])
+    ap.add_argument("--rules-only", action="store_true", help="score existing libraries (in --out/models) without training")
     ap.add_argument("--train-world", default="easy", choices=list(WORLDS))
     ap.add_argument("--out", default=str(ROOT / "results" / "m3_dev"))
     ap.add_argument("--workers", type=int, default=2)
@@ -130,7 +139,7 @@ def main() -> None:
         (out / sub).mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        todo = [s for s in args.seeds if not (out / "done" / f"train_s{s}.json").exists()]
+        todo = [] if args.rules_only else [s for s in args.seeds if not (out / "done" / f"train_s{s}.json").exists()]
         for f in as_completed({pool.submit(task_train, args.train_world, s, proto, str(out)): s for s in todo}):
             print(f"[{time.time() - t0:6.0f}s] trained seed {f.result()['seed']}", flush=True)
         todo = [s for s in args.seeds if not (out / "done" / f"rules_s{s}.json").exists()]

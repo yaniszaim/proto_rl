@@ -171,12 +171,13 @@ def fit_velocity_model(cfg, libs, seed: int, proto: dict):
     return model, float(r2)
 
 
-def siw_policy(libs, vmodel, cfg, kappa: float, k=(1.0, 1.0), n_grid: int = 21, info_env=None):
-    """info_env: the signal model behind the information term (default: the true one; E3 passes a fitted one)."""
+def siw_policy(libs, vmodel, cfg, kappa: float, k=(1.0, 1.0), n_grid: int = 21, info_env=None, blend: bool = True):
+    """info_env: the signal model behind the information term (default: the true one; E3 passes a fitted one).
+    blend=False: choose among whole library actions only (c in {0, 1}), for libraries whose actions do not blend."""
     import torch
     from protorl.actors.rules import mutual_information
     info_env, k = info_env or cfg.info_equivalent(), np.asarray(k, dtype=float)
-    grid = np.linspace(0, 1, n_grid)
+    grid = np.linspace(0, 1, n_grid) if blend else np.array([0.0, 1.0])
 
     def pol(o, b):
         with torch.no_grad():
@@ -184,7 +185,7 @@ def siw_policy(libs, vmodel, cfg, kappa: float, k=(1.0, 1.0), n_grid: int = 21, 
             m0, m1 = libs[0](t).numpy(), libs[1](t).numpy()
         bk = b * k
         c_stk = bk[:, 0] / bk.sum(1)
-        cs = np.c_[np.tile(grid, (len(o), 1)), c_stk]                          # (N, C)
+        cs = np.c_[np.tile(grid, (len(o), 1)), c_stk] if blend else np.tile(grid, (len(o), 1))      # (N, C)
         d2 = ((m0 - m1) ** 2).sum(1)                                          # ||mu0 - mu1||^2
         regret = d2[:, None] * (bk[:, :1] * (1 - cs) ** 2 + bk[:, 1:] * cs ** 2)
         a = cs[..., None] * m0[:, None] + (1 - cs[..., None]) * m1[:, None]  # (N, C, A)
