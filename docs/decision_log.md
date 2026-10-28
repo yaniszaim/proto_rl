@@ -1903,3 +1903,24 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Next (exploratory, seed 0, rules only; `scripts/explore_a2_worlds.py`).**
   - σ ∈ {1, 5, 10} × stakes ∈ {equal; running +x costs 8× when the direction is −x}.
   - This chooses the hard Ant world for A2's frozen protocol.
+
+## 2026-10-28 — Ant-world sweep outcome (exploratory): with slow identification, SIW's one-step information term fails to escape a four-way turn-off
+
+- **Results** (seed-0 libraries, 20 test episodes):
+
+  | σ | Stakes | SIW | Stakes blend | Averaging | MAP | Cost-sensitive MAP | No control | Oracle |
+  |---|---|---|---|---|---|---|---|---|
+  | 1 | equal | 3,017 | 2,974 | 2,827 | 2,283 | 2,283 | 995 | 2,846 |
+  | 1 | −x costly | 2,966 | 2,758 | 2,738 | 2,155 | 2,516 | 992 | 2,784 |
+  | 5 | equal | **1,037** | 966 | 952 | **1,947** | 1,947 | 995 | 2,846 |
+  | 5 | −x costly | **1,148** | 1,155 | 916 | 1,665 | 1,594 | 992 | 2,784 |
+  | 10 | equal | 936 | 936 | 930 | 822 | 822 | 995 | 2,846 |
+  | 10 | −x costly | 1,003 | 1,003 | 839 | 561 | 1,028 | 992 | 2,784 |
+
+- **Reading.**
+  - At σ ≥ 5, SIW, the stakes blend and averaging fall to the no-control level (about 1,000, the survival reward alone). Blending four opposite gaits under a spread belief leaves the ant standing, and a standing ant reveals nothing. This is the averaging trap (P2, P8) at robot scale with four regimes.
+  - MAP escapes at σ = 5 by committing to a gait (1,947).
+  - SIW should have escaped through its information term, but that term is **myopic**: it uses the next step's velocity. From a standstill, one step of any gait changes the Ant's velocity very little, so one-step information is negligible, although committing to a gait for 10–20 steps would be informative. The HalfCheetah responds fast enough that one step suffices; the Ant does not.
+  - κ chosen on development episodes was 4 and 8, the top of the grid, at σ = 5.
+- **Method consequence (development next).** An information term over a short horizon: the information of the signal accumulated over H steps of the candidate action, with a velocity model for the mean velocity over the next H steps. H is chosen on development episodes. This keeps SIW's form (stakes + λ × information) and removes the myopia. Write it up as a limitation of P6's one-step analysis if it does not help.
+- **A2's hard world** will be σ 5 with −x costly, once SIW's information term is settled.

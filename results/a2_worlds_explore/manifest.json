@@ -1,0 +1,27 @@
+{
+  "git_commit": "c8d1b716567fa1b1ccc27e9eee18cb2b657a4e85+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "A2 worlds exploration",
+  "sigmas": [
+    1.0,
+    5.0,
+    10.0
+  ],
+  "stakes": {
+    "equal": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "minus_x_costly": [
+      1.0,
+      8.0,
+      1.0,
+      1.0
+    ]
+  },
+  "wall_seconds": 291.46284008026123
+}
