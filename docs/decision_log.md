@@ -1874,3 +1874,32 @@ Every choice that later results depend on is recorded here *before* the runs tha
     2. **Hard world:** label-free whole-action SIW beats averaging and MAP over the same libraries (interval above 0).
     3. **Easy world:** label-free whole-action SIW's mean is within 10% of A5's labelled SIW (X3b, σ 1, λ 1).
   - Exploratory: label-free against labelled SIW in the hard world; the two oracles; blended SIW.
+
+## 2026-10-28 — A2 development outcome (seed 0), and an exploratory sweep of Ant worlds, before running it
+
+- **Libraries** (1M TD3 steps each, direction known; gate tape):
+
+  | Direction | Case library | Network | Gate (within 15%) |
+  |---|---|---|---|
+  | +x | 3,753 | 3,153 | pass |
+  | −x | 3,370 | 3,904 | pass (−14%) |
+  | +y | 5,109 | 3,013 | pass |
+  | −y | 2,963 | 3,796 | **miss (−22%)** |
+
+  All four run (standing still scores about 1,000). One seed and a 10-episode gate tape make the miss noisy.
+- **Rules under the hidden direction** (σ 1, equal stakes; 20 test episodes):
+
+  | Rule | Return |
+  |---|---|
+  | Stakes blend | 2,974 |
+  | SIW | 2,965 |
+  | Oracle | 2,846 |
+  | Averaging | 2,827 |
+  | MAP | 2,283 |
+  | No control | 995 |
+
+  - The velocity model's held-out R² is 0.98 for vx and 0.99 for vy. κ chosen: 0.5, the smallest in the grid.
+  - **Reading.** Ant gaits blend well: every blending rule is at or above the oracle. Committing to one gait (MAP) costs about 560, likely through abrupt gait switches. With fast identification, information adds little.
+- **Next (exploratory, seed 0, rules only; `scripts/explore_a2_worlds.py`).**
+  - σ ∈ {1, 5, 10} × stakes ∈ {equal; running +x costs 8× when the direction is −x}.
+  - This chooses the hard Ant world for A2's frozen protocol.

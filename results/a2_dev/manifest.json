@@ -1,0 +1,10 @@
+{
+  "git_commit": "a4b0398c4796501022b73c258a16d00564ef5c30+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "A2 (Ant)",
+  "protocol": "/Users/yaniszaim/ProtoRL/configs/a2_ant_protocol.yaml",
+  "smoke": false,
+  "wall_seconds": 107.93030619621277
+}
