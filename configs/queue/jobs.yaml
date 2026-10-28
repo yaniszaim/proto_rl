@@ -73,6 +73,7 @@ jobs:
   # ------------------------------------------------------------------ M3: label-free libraries (development)
   - id: m3_dev
     title: M3 development, HalfCheetah libraries learned without direction labels, seeds 0-2
+    enabled: false               # run outside the queue on spare cores (2026-10-28), under scripts/ac_guard.sh
     cmd: ["{python}", "scripts/run_m3_label_free.py", "--seeds", "0", "1", "2", "--workers", "3", "--out", "results/m3_dev"]
     marker: results/m3_dev/SUMMARY.md
     cpu_hours: 9
