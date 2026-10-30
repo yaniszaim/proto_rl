@@ -293,10 +293,161 @@ def task_rules(seed: int, proto: dict, out: str) -> list[dict]:
     return rows
 
 
+# ------------------------------------------------------------------ A2 confirmation (configs/a2/ant_protocol.yaml)
+def task_rules_confirm(seed: int, proto: dict, out: str) -> list[dict]:
+    """Horizon SIW with (H, kappa) chosen jointly on development episodes (ties -> the shorter horizon), one-step SIW,
+    the fixed rules and the oracle, in every world of proto['worlds'], on the test tape."""
+    import torch
+    torch.set_num_threads(1)
+    base = world(proto)
+    libs = load_libraries(proto, seed, out)
+    oracle_pol = lambda o, b, z: library_actions(libs, o)[np.arange(len(o)), z]
+    models = {H: fit_horizon_velocity_model(base, libs, seed, proto, H) for H in proto["horizons"]}
+    rows = []
+    for wname, w in proto["worlds"].items():
+        cfg = world(proto, sigma=w["sigma"], wrong_way=tuple(w["wrong_way"]))
+        sym = world(proto, sigma=w["sigma"], wrong_way=(1.0,) * base.R)
+        dev = make_ant_tape(cfg, proto["eval"]["dev_n"], seed=proto["eval"]["dev_seed"] + seed)
+        tape = make_ant_tape(cfg, proto["eval"]["n"], seed=proto["eval"]["seed"])
+        o_dev = ant_rollout(sym, dev, oracle_pol, oracle=True).mean()
+        sel = {}
+        for H, (vm, _) in models.items():
+            gaps = [(o_dev - ant_rollout(sym, dev, siw_policy_horizon(libs, vm, sym, kap, H, n_grid=proto["siw_grid"])).mean())
+                    / abs(o_dev) for kap in proto["kappa_grid"]]
+            sel[H] = (float(proto["kappa_grid"][int(np.argmin(gaps))]), float(np.min(gaps)))
+        h_auto = min(sel, key=lambda h: (sel[h][1], h))
+        pols = {"siw": (siw_policy_horizon(libs, models[h_auto][0], cfg, sel[h_auto][0], h_auto, n_grid=proto["siw_grid"]),
+                        h_auto, sel[h_auto][0]),
+                "siw_one_step": (siw_policy_horizon(libs, models[1][0], cfg, sel[1][0], 1, n_grid=proto["siw_grid"]), 1, sel[1][0])}
+        pols.update({k: (v, None, None) for k, v in fixed_rules(libs, cfg).items() if k != "none"})
+        for agent, (pol, H, kap) in pols.items():
+            ret = ant_rollout(cfg, tape, pol)
+            np.save(Path(out) / "episodes" / f"confirm_s{seed}_{wname}_{agent}.npy", ret)
+            rows.append({"seed": seed, "world": wname, "agent": agent, "return": float(ret.mean()), "H": H, "kappa": kap})
+        ret = ant_rollout(cfg, tape, oracle_pol, oracle=True)
+        np.save(Path(out) / "episodes" / f"confirm_s{seed}_{wname}_oracle.npy", ret)
+        rows.append({"seed": seed, "world": wname, "agent": "oracle", "return": float(ret.mean())})
+        rows.append({"seed": seed, "world": wname, "agent": "_dev", "selection": {str(h): v for h, v in sel.items()}})
+    rows.append({"seed": seed, "agent": "_meta", "velocity_r2": {str(h): m[1] for h, m in models.items()}})
+    (Path(out) / "done" / f"confirm_rules_s{seed}.json").write_text(json.dumps(rows))
+    return rows
+
+
+def task_end_to_end(agent: str, wname: str, seed: int, proto: dict, out: str) -> dict:
+    """An end-to-end learner on (observation, exact belief), trained with TD3 in the world it is scored in, with the four
+    libraries' total budget: a network (mlp_belief) or a ProtoSAC-style library of 4K projected cases (single_library)."""
+    import torch
+    from protorl.actors import extract_medoids
+    from protorl.agents.td3_vec import MLPPolicy, ProjectedCasePolicy, VecTD3Config, train_td3_vec
+    torch.set_num_threads(1)
+    w = proto["worlds"][wname]
+    cfg = world(proto, sigma=w["sigma"], wrong_way=tuple(w["wrong_way"]))
+    steps = proto["td3_end_to_end_steps"]
+    td3 = VecTD3Config(**{**proto["td3"], "total_steps": steps, "refresh_steps": tuple(int(steps * f) for f in (0.25, 0.5, 0.75))})
+    if agent == "single_library":
+        def make(O):
+            m, sd = O.mean(0), O.std(0) + 1e-6
+            K = cfg.R * proto["cases_per_regime"]
+            return ProjectedCasePolicy(O[extract_medoids((O - m) / sd, K, seed=seed)], 1.0, tau=proto["tau"], mean=m, std=sd,
+                                       A=A, latent=proto["latent"], hidden=proto["proj_hidden"])
+    else:
+        make = lambda O: MLPPolicy(O.shape[1], A, 1.0, mean=O.mean(0), std=O.std(0) + 1e-6)
+        td3 = replace(td3, refresh_steps=())
+    actor, info = train_td3_vec(*env_callables(cfg, td3.n_env, "belief"), make, A, 1.0, td3, seed)
+    torch.save(actor, Path(out) / "models" / f"e2e_{agent}_{wname}_s{seed}.pt")
+
+    def pol(o, b):
+        with torch.no_grad():
+            return actor(torch.as_tensor(np.c_[o, b], dtype=torch.float32)).numpy()
+    ret = ant_rollout(cfg, make_ant_tape(cfg, proto["eval"]["n"], seed=proto["eval"]["seed"]), pol)
+    np.save(Path(out) / "episodes" / f"confirm_s{seed}_{wname}_{agent}.npy", ret)
+    row = {"seed": seed, "world": wname, "agent": agent, "return": float(ret.mean()), "secs": info["secs"]}
+    (Path(out) / "done" / f"e2e_{agent}_{wname}_s{seed}.json").write_text(json.dumps(row))
+    return row
+
+
+def grade_confirm(proto: dict, out: Path) -> None:
+    """Pre-registered checks of the A2 confirmation (docs/decision_log.md)."""
+    from scipy import stats
+    rows = [r for p in sorted(out.glob("done/confirm_rules_s*.json")) for r in json.loads(p.read_text())
+            if r.get("agent") not in ("_dev", "_meta")]
+    rows += [json.loads(p.read_text()) for p in sorted(out.glob("done/e2e_*.json"))]
+    df = pd.DataFrame(rows)
+    df.to_csv(out / "confirm_returns.csv", index=False)
+    libs = pd.DataFrame([json.loads(p.read_text()) for p in sorted(out.glob("done/lib_*.json"))])
+
+    def ci(x):
+        x = np.asarray(x, dtype=float)
+        h = stats.t.ppf(0.975, len(x) - 1) * x.std(ddof=1) / np.sqrt(len(x))
+        return x.mean(), x.mean() - h, x.mean() + h
+    fmt = lambda t: f"{t[0]:+.0f} [{t[1]:+.0f}, {t[2]:+.0f}]"
+    piv = {w: df[df.world == w].pivot_table(index="seed", columns="agent", values="return") for w in proto["worlds"]}
+    h, e = piv["hard"], piv["easy"]
+    d = {b: ci((h["siw"] - h[b]).dropna()) for b in ("map", "map_stakes", "avg", "siw_one_step", *proto["end_to_end"]) if b in h}
+    de = {b: ci((e["siw"] - e[b]).dropna()) for b in proto["end_to_end"] if b in e}
+    gate = libs.groupby("regime")[["cases_return", "mlp_return"]].mean() if len(libs) else pd.DataFrame()
+    gate_ok = bool(len(gate) and (gate.cases_return >= 0.85 * gate.mlp_return).all())
+    checks = pd.DataFrame([
+        {"id": "gate_libraries_within_15pct", "pass": gate_ok,
+         "detail": ", ".join(f"r{r}: {g.cases_return:.0f} vs {g.mlp_return:.0f}" for r, g in gate.iterrows())},
+        {"id": "hard_siw_beats_map_costmap_avg", "pass": bool(all(d[b][1] > 0 for b in ("map", "map_stakes", "avg"))),
+         "detail": ", ".join(f"{b} {fmt(d[b])}" for b in ("map", "map_stakes", "avg"))},
+        {"id": "hard_horizon_beats_one_step", "pass": bool(d["siw_one_step"][1] > 0), "detail": f"minus one-step SIW {fmt(d['siw_one_step'])}"},
+        {"id": "hard_siw_beats_learners", "pass": bool(all(d[b][1] > 0 for b in proto["end_to_end"] if b in d) and all(b in d for b in proto["end_to_end"])),
+         "detail": ", ".join(f"{b} {fmt(d[b])}" for b in proto["end_to_end"] if b in d)},
+        {"id": "easy_siw_within_5pct_of_oracle", "pass": bool(e["siw"].mean() >= 0.95 * e["oracle"].mean()),
+         "detail": f"SIW {e['siw'].mean():.0f} vs oracle {e['oracle'].mean():.0f}"},
+        {"id": "easy_no_learner_beats_siw", "pass": bool(all(de[b][2] >= 0 for b in de) and len(de) == len(proto["end_to_end"])),
+         "detail": ", ".join(f"{b} {fmt(de[b])}" for b in de)},
+    ])
+    checks.to_csv(out / "predictions_check.csv", index=False)
+    lines = ["# A2 confirmation: Ant with four hidden directions (fresh seeds)", "",
+             f"**Pre-registered:** {int(checks['pass'].sum())}/{len(checks)} checks hold.", "",
+             "| Check | Pass | Detail |", "|---|---|---|"]
+    lines += [f"| {c['id']} | {'✓' if c['pass'] else '✗'} | {c['detail']} |" for _, c in checks.iterrows()]
+    for w, pv in piv.items():
+        lines += ["", f"## {w}", "", "```", pv.round(0).to_string(), "", pv.mean().round(0).to_string(), "```"]
+    hs = {w: {int(k): int(v) for k, v in g.H.value_counts().items()} for w, g in df[df.agent == "siw"].groupby("world")}
+    lines += ["", f"Horizons chosen on development episodes (horizon: seeds): {hs}"]
+    (out / "SUMMARY_CONFIRM.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+def confirm(pool, proto: dict, out: Path, parts: set, t0: float) -> None:
+    """Libraries and end-to-end learners together; each seed's rules start once its four libraries exist."""
+    R = proto["world"]["R"]
+    futs = {}
+    if "libraries" in parts or "confirm_rules" in parts:
+        for s in proto["seeds"]:
+            for r in range(R):
+                if not (out / "done" / f"lib_r{r}_s{s}.json").exists():
+                    futs[pool.submit(task_library, r, s, proto, str(out))] = ("lib", r, s)
+    if "e2e" in parts:
+        for s in proto["seeds"]:
+            for w in proto["worlds"]:
+                for a in proto["end_to_end"]:
+                    if not (out / "done" / f"e2e_{a}_{w}_s{s}.json").exists():
+                        futs[pool.submit(task_end_to_end, a, w, s, proto, str(out))] = ("e2e", a, w, s)
+    def ready(s):
+        return all((out / "done" / f"lib_r{r}_s{s}.json").exists() for r in range(R))
+    if "confirm_rules" in parts:
+        for s in proto["seeds"]:
+            if ready(s) and not (out / "done" / f"confirm_rules_s{s}.json").exists():
+                futs[pool.submit(task_rules_confirm, s, proto, str(out))] = ("rules", s)
+    while futs:
+        f = next(as_completed(futs))
+        tag = futs.pop(f)
+        f.result()
+        print(f"[{time.time() - t0:6.0f}s] {tag} done", flush=True)
+        if tag[0] == "lib" and "confirm_rules" in parts and ready(tag[2]) and \
+                not (out / "done" / f"confirm_rules_s{tag[2]}.json").exists() and ("rules", tag[2]) not in futs.values():
+            futs[pool.submit(task_rules_confirm, tag[2], proto, str(out))] = ("rules", tag[2])
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--protocol", default=str(ROOT / "configs" / "a2_ant_protocol.yaml"))
-    ap.add_argument("--parts", default="all", choices=["all", "libraries", "rules"])
+    ap.add_argument("--parts", nargs="+", default=["all"], choices=["all", "libraries", "rules", "confirm_rules", "e2e", "grade"])
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--out", default=str(ROOT / "results" / "a2_dev"))
@@ -308,20 +459,26 @@ def main() -> None:
         proto["eval"].update(n=2, gate_n=2, dev_n=2)
         proto["kappa_grid"] = proto["kappa_grid"][:2]
         proto["seeds"] = proto["seeds"][:1]
+        proto["td3_end_to_end_steps"] = 12_000
+        if "horizons" in proto:
+            proto["horizons"] = proto["horizons"][:2]
     out = Path(args.out)
     for sub in ("models", "episodes", "done"):
         (out / sub).mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     R = proto["world"]["R"]
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        if args.parts in ("all", "libraries"):
+        parts = set(args.parts) | ({"libraries", "rules"} if "all" in args.parts else set())
+        if parts & {"confirm_rules", "e2e"}:
+            confirm(pool, proto, out, parts, t0)
+        if "libraries" in parts and not parts & {"confirm_rules", "e2e"}:
             todo = [(r, s) for s in proto["seeds"] for r in range(R) if not (out / "done" / f"lib_r{r}_s{s}.json").exists()]
             futs = {pool.submit(task_library, r, s, proto, str(out)): (r, s) for r, s in todo}
             for f in as_completed(futs):
                 row = f.result()
                 print(f"[{time.time() - t0:6.0f}s] library r{row['regime']} s{row['seed']}: cases {row['cases_return']:.0f}"
                       + (f", network {row['mlp_return']:.0f}" if "mlp_return" in row else ""), flush=True)
-        if args.parts in ("all", "rules"):
+        if "rules" in parts:
             todo = [s for s in proto["seeds"] if not (out / "done" / f"rules_s{s}.json").exists()]
             futs = {pool.submit(task_rules, s, proto, str(out)): s for s in todo}
             for f in as_completed(futs):
@@ -341,6 +498,8 @@ def main() -> None:
     save_json(run_manifest(experiment="A2 (Ant)", protocol=args.protocol, smoke=args.smoke, wall_seconds=time.time() - t0),
               out / "manifest.json")
     print("\n".join(lines))
+    if "grade" in set(args.parts):
+        grade_confirm(proto, out)
 
 
 if __name__ == "__main__":

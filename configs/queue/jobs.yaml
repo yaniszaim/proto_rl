@@ -105,3 +105,11 @@ jobs:
     env: {PROTORL_RESULTS: results/a5, PROTORL_X3_PROTOCOL: configs/a5/x3_protocol.yaml}
     marker: results/a1/SUMMARY.md
     cpu_hours: 240
+  # ------------------------------------------------------------------ A2 confirmation: Ant, four directions, fresh seeds
+  - id: a2_confirm
+    title: A2 confirmation, Ant with four hidden directions (libraries, horizon SIW, rules, end-to-end learners), seeds 110-119
+    after: [a1_literature]
+    cmd: ["{python}", "scripts/run_a2_ant.py", "--protocol", "configs/a2/ant_protocol.yaml", "--parts", "libraries", "confirm_rules",
+          "e2e", "grade", "--workers", "{workers}", "--out", "results/a2_confirm"]
+    marker: results/a2_confirm/SUMMARY_CONFIRM.md
+    cpu_hours: 440

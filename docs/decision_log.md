@@ -1983,3 +1983,26 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - H is chosen on development episodes, like κ.
   - P6's threshold analysis is one-step; the horizon form is not covered by a proposition yet.
 - **Next.** Freeze A2's protocol: fresh seeds, the easy world (σ 1, equal) and the hard world (σ 5, −x costly), horizon SIW with (H, κ) chosen on development episodes, end-to-end learners, and the gate. Pre-register it and queue it after A1.
+
+## 2026-10-30 — A2 confirmation pre-registration: Ant with four hidden directions on fresh seeds, before running it
+
+- **Protocol** (`configs/a2/ant_protocol.yaml`, frozen; `scripts/run_a2_ant.py --protocol configs/a2/ant_protocol.yaml --parts libraries confirm_rules e2e grade`).
+  - Seeds 110–119; new gate, development and test tapes (100 test episodes, 20 development episodes).
+  - **Worlds:**
+    - easy: σ 1, equal stakes;
+    - hard: σ 5; running +x costs 8× when the direction is −x.
+  - **Libraries:** as in development (32 projected cases per direction, 1M TD3 steps), with X3's gate networks.
+  - **Rules:**
+    - horizon SIW, with H ∈ {1, 5, 10, 20} and κ ∈ {0.5, …, 16} chosen jointly on development episodes (ties go to the shorter horizon);
+    - one-step SIW;
+    - MAP, cost-sensitive MAP, the stakes blend, averaging;
+    - oracle.
+  - **End-to-end learners** on (observation, exact belief), trained in the world they are scored in with the four libraries' total budget (4M TD3 steps): a network, and a ProtoSAC-style library of 128 projected cases.
+- **Predictions** (paired over the 10 seeds, 95% t-intervals):
+  1. **Gate:** the case libraries are within 15% of the networks in every direction (mean over seeds).
+  2. **Hard:** SIW beats MAP, cost-sensitive MAP and averaging (each interval above 0).
+  3. **Hard:** horizon SIW beats one-step SIW (interval above 0).
+  4. **Hard:** SIW beats both end-to-end learners (intervals above 0).
+  5. **Easy:** SIW reaches at least 95% of the oracle (means).
+  6. **Easy:** no end-to-end learner beats SIW (for both, the interval of SIW minus the learner reaches 0 or above).
+- **Compute.** About 440 CPU-hours: libraries 136, learners 300, rules 6. Queued after A1. Jobs now run on battery too.
