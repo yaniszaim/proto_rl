@@ -2035,3 +2035,27 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Effective cases: about 2.1 for SIW against 3.8 for the single library.
   - Deletion of the top case: SIW 2,757 → 425 (easy) and 1,684 → −3,564 (hard); single library 1,400 → 1,049 and 841 → 711. SIW's top cases drive its actions; the single library's actions are spread over more cases.
   - SIW's regime coherence (0.90 easy, 0.76 hard) is below the single library's (0.96, 0.92). In the hard world that is SIW's stakes hedge: it deliberately weights the costly direction's library.
+
+## 2026-10-30 — D1/D2 outcome (descriptive, 10 seeds)
+
+- **Per-decision metrics** (mean ± spread over seeds; 20 test episodes each):
+
+  | | SIW, easy | Single library, easy | SIW, hard | Single library, hard |
+  |---|---|---|---|---|
+  | Return | 3,318 | 2,936 | 1,955 | 852 |
+  | Decomposition error | 0 | 0 | 0 | 0 |
+  | Effective cases | **2.0 ± 0.2** | 2.7 ± 0.5 | **2.4 ± 0.2** | 4.3 ± 1.7 |
+  | Without each decision's top case | 1,357 | 1,956 | −776 | 551 |
+  | Without the top 3 cases | 499 | 1,467 | −1,138 | 368 |
+  | Regime coherence | 0.93 | 0.99 | 0.78 | 0.91 |
+
+- **Reading.**
+  - Both agents' decompositions are exact.
+  - SIW explains each decision with fewer cases, and those cases drive the action: removing them wrecks the return. The single library spreads its weight over more cases and degrades less when its top case goes.
+  - SIW's lower coherence in the hard world is its stakes hedge.
+- **D2** (`results/d1_interpretability/switch_traces.png`; 930 switches in the hard world):
+  - SIW's and MAP's beliefs in the new direction rise alike, from 0.2 to about 0.7 within about 15 steps.
+  - SIW keeps about 0.25 of its weight on the other library before the switch, its hedge.
+  - SIW's speed in the new direction leads MAP's by about 0.3–0.5 m/s at every step after the switch.
+  - The traces average both switch directions, whose stakes differ. A per-direction version belongs in the paper figure.
+- Plan items D1 and D2 are done for HalfCheetah; Ant follows with A2's models.

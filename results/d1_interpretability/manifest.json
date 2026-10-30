@@ -1,0 +1,25 @@
+{
+  "git_commit": "dd3b4eaf454b6c821f9ca5a649e9e8c5a09b57a7+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "D1/D2 interpretability",
+  "seeds": [
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119
+  ],
+  "n_episodes": 20,
+  "window": [
+    -20,
+    60
+  ],
+  "wall_seconds": 736.6564280986786
+}
