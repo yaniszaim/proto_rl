@@ -2006,3 +2006,15 @@ Every choice that later results depend on is recorded here *before* the runs tha
   5. **Easy:** SIW reaches at least 95% of the oracle (means).
   6. **Easy:** no end-to-end learner beats SIW (for both, the interval of SIW minus the learner reaches 0 or above).
 - **Compute.** About 440 CPU-hours: libraries 136, learners 300, rules 6. Queued after A1. Jobs now run on battery too.
+
+## 2026-10-30 — A6(iii) pre-registration: network libraries combined by the rules, on A5's fresh seeds, before running it
+
+- **Why.** Plan item A6(iii). It separates SIW's two ingredients: is the hard-world advantage due to the combination rule, and what do case-based (interpretable) actors cost?
+- **Method** (`scripts/run_a6_network_libraries.py --seeds 110 … 119 --grade-a5`, with A5's protocol).
+  - Each direction gets X3's gate network, an MLP trained by TD3 with the direction known (X3's settings, 300k steps), instead of a case library.
+  - The pair is scored exactly as the libraries in M3: velocity model, κ on development episodes, SIW with regret stakes (blends), whole-action SIW, MAP, cost-sensitive MAP, averaging and oracle, in both worlds, on A5's test tape.
+- **Predictions** (paired over seeds 110–119, 95% t-intervals):
+  1. **Hard:** SIW over network libraries beats A5's end-to-end learners (belief network and single library); both intervals above 0. The rule, not the case-based actor, carries the advantage.
+  2. **Hard:** SIW over A5's case libraries is within 15% of SIW over network libraries, which bounds the price of interpretability.
+  3. **Easy:** the same, within 15%.
+- **Compute.** About 15 CPU-hours, outside the queue on spare cores beside A1.

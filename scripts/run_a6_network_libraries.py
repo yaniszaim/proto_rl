@@ -51,12 +51,55 @@ def task_train(regime: int, seed: int, proto: dict, out: str) -> dict:
     return row
 
 
+def grade_a5(out: Path) -> None:
+    """Pre-registered checks (docs/decision_log.md, A6(iii)): SIW over network libraries against A5's end-to-end learners
+    (X3c, hard world) and against SIW over A5's case libraries (X3b), paired over seeds 110-119."""
+    import numpy as np
+    from scipy import stats
+    a5 = ROOT / "results" / "a5"
+    net = pd.read_csv(out / "runs.csv").pivot_table(index=["world", "seed"], columns="agent", values="return")
+    e2e = pd.DataFrame([json.loads(p.read_text()) for p in (a5 / "x3c" / "done").glob("*.json")]).pivot_table(
+        index="seed", columns="agent", values="return")
+    x3b = pd.read_csv(a5 / "x3b" / "runs.csv")
+    cases = {w: x3b[(x3b.sigma == sg) & (x3b["lambda"] == lam) & ((x3b.costly == 1) if lam > 1 else x3b.costly.isna())
+                    & (x3b.agent == "siw")].groupby("seed")["return"].mean() for w, sg, lam in (("easy", 1.0, 1.0), ("hard", 10.0, 8.0))}
+
+    def ci(x):
+        x = np.asarray(x, dtype=float)
+        h = stats.t.ppf(0.975, len(x) - 1) * x.std(ddof=1) / np.sqrt(len(x))
+        return x.mean(), x.mean() - h, x.mean() + h
+    fmt = lambda t: f"{t[0]:+.0f} [{t[1]:+.0f}, {t[2]:+.0f}]"
+    hard, easy = net.loc["hard"], net.loc["easy"]
+    d_net, d_lib = ci(hard["siw"] - e2e["mlp_belief"]), ci(hard["siw"] - e2e["single_library"])
+    rel = {w: cases[w].mean() / net.loc[w]["siw"].mean() - 1 for w in ("easy", "hard")}
+    checks = pd.DataFrame([
+        {"id": "hard_network_libraries_siw_beats_learners", "pass": bool(d_net[1] > 0 and d_lib[1] > 0),
+         "detail": f"minus belief network {fmt(d_net)}, minus single library {fmt(d_lib)}"},
+        {"id": "hard_case_libraries_within_15pct", "pass": bool(rel["hard"] >= -0.15),
+         "detail": f"SIW over case libraries {cases['hard'].mean():.0f} vs over networks {hard['siw'].mean():.0f} ({rel['hard']:+.1%})"},
+        {"id": "easy_case_libraries_within_15pct", "pass": bool(rel["easy"] >= -0.15),
+         "detail": f"SIW over case libraries {cases['easy'].mean():.0f} vs over networks {easy['siw'].mean():.0f} ({rel['easy']:+.1%})"},
+    ])
+    checks.to_csv(out / "predictions_check.csv", index=False)
+    expl = [f"- hard: networks + SIW {hard['siw'].mean():.0f}, whole-action SIW {hard['siw_pure'].mean():.0f}, cost-sensitive MAP "
+            f"{hard['map_stakes'].mean():.0f}, averaging {hard['avg'].mean():.0f}, oracle {hard['oracle'].mean():.0f}",
+            f"- hard: SIW over networks minus over cases {fmt(ci(hard['siw'] - cases['hard']))}"]
+    lines = ["# A6(iii): network libraries combined by the rules (A5 seeds 110-119)", "",
+             f"**Pre-registered:** {int(checks['pass'].sum())}/{len(checks)} checks hold.", "",
+             "| Check | Pass | Detail |", "|---|---|---|"]
+    lines += [f"| {c['id']} | {'✓' if c['pass'] else '✗'} | {c['detail']} |" for _, c in checks.iterrows()]
+    lines += ["", "Exploratory:", ""] + expl
+    (out / "SUMMARY_A5.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", nargs="+", type=int, required=True)
     ap.add_argument("--out", default=str(ROOT / "results" / "a6_netlib"))
     ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--grade-a5", action="store_true")
     args = ap.parse_args()
     from run_m3_label_free import task_rules
     proto = yaml.safe_load(open(protocol_path(ROOT / "configs" / "x3_protocol.yaml")))
@@ -86,6 +129,8 @@ def main() -> None:
     save_json(run_manifest(experiment="A6(iii) network libraries", seeds=args.seeds, smoke=args.smoke,
                            wall_seconds=time.time() - t0), out / "manifest.json")
     print("\n".join(lines))
+    if args.grade_a5:
+        grade_a5(out)
 
 
 if __name__ == "__main__":
