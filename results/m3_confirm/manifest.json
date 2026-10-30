@@ -1,0 +1,22 @@
+{
+  "git_commit": "cf6c3da3acac34e2a1fb6b2402d8cc82c5c93788+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "M3 label-free libraries",
+  "train_world": "easy",
+  "seeds": [
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119
+  ],
+  "smoke": false,
+  "wall_seconds": 10610.616387844086
+}

@@ -1924,3 +1924,25 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - κ chosen on development episodes was 4 and 8, the top of the grid, at σ = 5.
 - **Method consequence (development next).** An information term over a short horizon: the information of the signal accumulated over H steps of the candidate action, with a velocity model for the mean velocity over the next H steps. H is chosen on development episodes. This keeps SIW's form (stakes + λ × information) and removes the myopia. Write it up as a limitation of P6's one-step analysis if it does not help.
 - **A2's hard world** will be σ 5 with −x costly, once SIW's information term is settled.
+
+## 2026-10-30 — M3 confirmation outcome: 3 of 3 met. Libraries learned without direction labels keep SIW ahead of every label-free learner on fresh seeds
+
+- **Run.** A5's seeds 110–119. Libraries trained in the easy world with the direction hidden; SIW over whole library actions, as pre-registered.
+- **Met:**
+  1. **Hard world, against the end-to-end learners (which also use no labels):**
+     - SIW minus belief network: +793 [+681, +904].
+     - SIW minus single library: +660 [+544, +775].
+  2. **Hard world, against other rules over the same libraries:**
+     - SIW minus averaging: +569 [+355, +783].
+     - SIW minus MAP: +284 [+238, +330].
+  3. **Easy world:** label-free SIW 2,979 against A5's labelled SIW 3,256, so −8.5%, within the 10% margin.
+- **Exploratory:**
+  - Labels still help: in the hard world, label-free SIW (1,289) trails labelled SIW (1,662) by −373 [−540, −207].
+  - The label-free libraries are better direction experts. Their oracle is 2,294 in the hard world, against 2,024 for the labelled libraries (A5): training under switching helps recovery after reversals (M4).
+  - Blending hurts these gaits again: blended SIW 1,104, whole-action SIW 1,289.
+  - Cost-sensitive MAP (1,301) is level with whole-action SIW: the information term adds little at σ 10, as X3b found.
+- **Reading for the paper.** The privileged-label objection is answered on HalfCheetah.
+  - Libraries learned with the regime hidden, routed by the belief, keep per-regime libraries and stakes-aware selection far ahead of end-to-end learners in the hard world.
+  - The cost of not having labels is about 370 per episode against labelled libraries, and the rule must choose whole actions rather than blends for these gaits.
+  - Plan items M3 and M4 are done for HalfCheetah.
+- **Infrastructure (same day).** At the user's request, jobs now keep running on battery (`experiment_queue.py battery on`). The runner was restarted at a task boundary: A1 lost about 20 minutes of work, and 80 of its 100 tasks were already done. The AC guard for development jobs is stopped.

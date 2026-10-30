@@ -1,0 +1,4 @@
+id,pass,detail
+hard_label_free_siw_beats_learners,True,"minus belief network +793 [+681, +904], minus single library +660 [+544, +775]"
+hard_label_free_siw_beats_avg_and_map,True,"minus averaging +569 [+355, +783], minus MAP +284 [+238, +330]"
+easy_label_free_within_10pct_of_labelled,True,label-free 2979 vs labelled 3256 (-8.5%)
