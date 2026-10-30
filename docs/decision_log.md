@@ -2059,3 +2059,17 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - SIW's speed in the new direction leads MAP's by about 0.3–0.5 m/s at every step after the switch.
   - The traces average both switch directions, whose stakes differ. A per-direction version belongs in the paper figure.
 - Plan items D1 and D2 are done for HalfCheetah; Ant follows with A2's models.
+
+## 2026-10-30 — A6(iii) outcome: 3 of 3 met. The advantage comes from the rule, and case libraries cost almost nothing
+
+- **Met** (A5's seeds 110–119):
+  1. **Hard world:** SIW over network libraries (one direction-known network per direction) beats the end-to-end learners. Minus belief network: +1,125 [+987, +1,262]. Minus single library: +991 [+820, +1,162].
+  2. **Hard world:** SIW over A5's case libraries (1,662) is within 15% of SIW over networks (1,621): +2.6%, in favour of the cases.
+  3. **Easy world:** 3,256 against 3,430, −5.1%, within 15%.
+- **Exploratory (hard world):**
+  - Over networks: SIW 1,621, whole-action SIW 1,380, cost-sensitive MAP 1,420, averaging 986, oracle 1,796.
+  - SIW over networks minus over cases: −41 [−277, +195].
+- **Reading.**
+  - SIW's hard-world advantage over end-to-end learners comes from combining per-regime policies by stakes and information, not from the case-based actors.
+  - Making the actors interpretable (cases instead of networks) changes SIW's return by a few percent at most.
+  - Plan item A6(iii) is done.

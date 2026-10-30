@@ -1,0 +1,4 @@
+id,pass,detail
+hard_network_libraries_siw_beats_learners,True,"minus belief network +1125 [+987, +1262], minus single library +991 [+820, +1162]"
+hard_case_libraries_within_15pct,True,SIW over case libraries 1662 vs over networks 1621 (+2.6%)
+easy_case_libraries_within_15pct,True,SIW over case libraries 3256 vs over networks 3430 (-5.1%)

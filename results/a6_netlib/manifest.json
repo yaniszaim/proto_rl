@@ -1,0 +1,21 @@
+{
+  "git_commit": "f2d2128803351c747b59b190bebbe7246ae0984a+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "A6(iii) network libraries",
+  "seeds": [
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119
+  ],
+  "smoke": false,
+  "wall_seconds": 26377.780894756317
+}

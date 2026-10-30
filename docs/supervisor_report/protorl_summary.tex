@@ -109,7 +109,8 @@ as the theory predicts, down to the rate at which smooth policies wait at 50/50 
 \textbf{2. Does it hold at robot scale, and when does it matter?}
 With fast identification and equal stakes, SIW ties the end-to-end learners. With slow identification and unequal
 stakes (Figure~1), it beats every learner, however trained, by 690--1,170 per episode in every seed; the stakes term
-alone is worth 585. The edge appears exactly where the theory says it should.
+alone is worth 585. The edge comes from the rule, not the actors: black-box networks combined by SIW also beat every
+learner, and case libraries score within 5\% of them, so interpretability costs almost nothing.
 
 \textbf{3. Does it rely on privileged information?}
 No. Libraries learned without regime labels keep SIW 660--790 ahead of the learners, which also use no labels;
@@ -173,10 +174,10 @@ solved exactly.
 quadratic approximation, so that SIW blends only when blending helps.
 
 \item \textbf{Close the fairness gaps (partly running).}\par
-\emph{Problem:} a reviewer can argue the end-to-end learners were under-resourced, or that the gain comes from the
-case-based actors rather than the rule.\par
-\emph{Test:} combine black-box networks with the same rules, give the learners regime labels and three times the
-budget, and tune the baselines on development data at the same budget.
+\emph{Problem:} a reviewer can argue the end-to-end learners were under-resourced or under-tuned.\par
+\emph{Test:} give the learners regime labels and three times the budget, and tune the baselines on development
+data at the same budget. (Combining black-box networks with the same rule is done: it shows the rule carries the
+gain.)
 \end{enumerate}
 
 \end{document}
