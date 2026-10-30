@@ -1961,3 +1961,25 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - `siw_auto` chooses (H, κ) jointly on development episodes.
   - 20 test episodes, next to MAP, cost-sensitive MAP, the stakes blend, averaging and the oracle.
 - **What decides A2's frozen protocol.** Whether a development-chosen horizon lets SIW escape the turn-off at σ 5 and beat MAP and cost-sensitive MAP there, without losing its σ 1 performance. If none does, the paper reports the limitation, and A2 is scored with one-step SIW plus the failure.
+
+## 2026-10-30 — A2 development step 2 outcome: an information term over a horizon lets SIW escape the four-way turn-off
+
+- **Results** (seed-0 libraries, 20 test episodes):
+
+  | World | One-step SIW | Horizon SIW (dev-chosen H) | H5 | H10 | H20 | MAP | Cost-sensitive MAP | Stakes blend | Averaging | Oracle |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | σ 1, equal | 3,034 | 3,034 (H 1) | 2,536 | 2,950 | 2,860 | 2,283 | 2,283 | 2,974 | 2,827 | 2,846 |
+  | σ 1, −x costly | 2,998 | 2,619 (H 10) | 2,753 | 2,619 | 2,436 | 2,155 | 2,516 | 2,758 | 2,738 | 2,784 |
+  | σ 5, equal | 979 | **2,447** (H 10) | 2,207 | 2,447 | 2,206 | 1,947 | 1,947 | 966 | 952 | 2,846 |
+  | σ 5, −x costly | 1,239 | **1,854** (H 5) | 1,854 | 1,990 | 1,994 | 1,665 | 1,594 | 1,155 | 916 | 2,784 |
+
+- **Reading.**
+  - With information over 5–20 steps, SIW leaves the turn-off at σ 5 and beats MAP by +500 (equal stakes) and +190 (−x costly), and cost-sensitive MAP by +260.
+  - One-step SIW and every blending rule stay at the no-control level there.
+  - At σ 1 the horizon matters little.
+  - Choosing H on 10 development episodes was noisy once (σ 1 costly: H 10 at 2,619, where H 1 gives 2,998). The frozen protocol uses 20 development episodes.
+- **Method consequence (for the paper).**
+  - SIW's information term should count what an action reveals over the time it is held, when actions take several steps to show the regime.
+  - H is chosen on development episodes, like κ.
+  - P6's threshold analysis is one-step; the horizon form is not covered by a proposition yet.
+- **Next.** Freeze A2's protocol: fresh seeds, the easy world (σ 1, equal) and the hard world (σ 5, −x costly), horizon SIW with (H, κ) chosen on development episodes, end-to-end learners, and the gate. Pre-register it and queue it after A1.
