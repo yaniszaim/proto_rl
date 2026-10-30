@@ -201,13 +201,15 @@ def simplex_grid(R: int, n: int) -> np.ndarray:
 
 
 def siw_vector(mu: np.ndarray, b: np.ndarray, k, signal_means_fn, sigma: float, kappa: float, n_grid: int = 6,
-               nodes: int = 16) -> np.ndarray:
+               nodes: int = 16, from_weights: bool = False) -> np.ndarray:
     """SIW for R regimes and vector actions. Over a simplex grid of blends (plus the stakes blend),
         c* = argmax_c  -sum_i b_i k_i ||a(c) - mu_i||^2 + lambda I(z; y | b, a(c)),   a(c) = sum_j c_j mu_j,
     with lambda = kappa * sum_i b_i k_i * max_ij ||mu_i - mu_j||^2 (two regimes: X3's dimensionless weight) and I the
     information of the next signal, whose mean under regime i is signal_means_fn(a)[..., i].
     mu (N, R, A), b (N, R), k (R,) or (N, R); signal_means_fn: (N, C, A) -> (N, C, R). Returns actions (N, A).
-    kappa = 0 gives the stakes blend. Ties go to the candidate nearest the most likely regime's recommendation."""
+    kappa = 0 gives the stakes blend. Ties go to the candidate nearest the most likely regime's recommendation.
+    from_weights=True: signal_means_fn(c, a) also receives the blend weights c (N, C, R), for information over a horizon
+    during which the blend is held (the outcome then depends on the weights, not only on the first action)."""
     N, R, _ = mu.shape
     bk = b * np.broadcast_to(np.asarray(k, dtype=float), b.shape)
     grid = simplex_grid(R, n_grid)
@@ -216,7 +218,8 @@ def siw_vector(mu: np.ndarray, b: np.ndarray, k, signal_means_fn, sigma: float, 
     score = -(bk[:, None, :] * ((a[:, :, None, :] - mu[:, None]) ** 2).sum(-1)).sum(-1)
     if kappa > 0:
         d2 = ((mu[:, :, None] - mu[:, None]) ** 2).sum(-1).max(axis=(1, 2))
-        score = score + (kappa * bk.sum(1) * d2)[:, None] * mi_from_means(signal_means_fn(a), b, sigma, nodes)
+        means = signal_means_fn(cs, a) if from_weights else signal_means_fn(a)
+        score = score + (kappa * bk.sum(1) * d2)[:, None] * mi_from_means(means, b, sigma, nodes)
     best = mu[np.arange(N), np.argmax(b, axis=1)]
     score = score - 1e-12 * (1.0 + np.abs(score).max(axis=1, keepdims=True)) * ((a - best[:, None]) ** 2).sum(-1)
     return a[np.arange(N), np.argmax(score, axis=1)]

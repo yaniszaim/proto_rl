@@ -1946,3 +1946,18 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - The cost of not having labels is about 370 per episode against labelled libraries, and the rule must choose whole actions rather than blends for these gaits.
   - Plan items M3 and M4 are done for HalfCheetah.
 - **Infrastructure (same day).** At the user's request, jobs now keep running on battery (`experiment_queue.py battery on`). The runner was restarted at a task boundary: A1 lost about 20 minutes of work, and 80 of its 100 tasks were already done. The AC guard for development jobs is stopped.
+
+## 2026-10-30 — A2 development step 2 (seed 0): SIW with an information term over a horizon, before running it
+
+- **Why.** The Ant-world sweep showed SIW's one-step information term to be myopic: at σ 5 it stays in the four-way turn-off, at the no-control level, while MAP escapes.
+- **Method** (`run_a2_ant.fit_horizon_velocity_model`, `siw_policy_horizon`; `siw_vector(..., from_weights=True)`).
+  - The information is that of the signal accumulated while a candidate blend is held for H steps. The means are u_i · v̄(c), from a model of the mean velocity over the next H steps given (observation, blend weights), and the noise is σ/√H.
+  - SIW's form is unchanged: stakes plus λ × information.
+  - Checks before running:
+    - The weights path reproduces the action path exactly (max difference 0).
+    - A small fit of the H = 10 model reaches R² 0.87 and 0.71 from 2 episodes.
+- **Run** (`scripts/explore_a2_horizon.py`). Seed-0 libraries; worlds σ ∈ {1, 5} × stakes ∈ {equal, −x costly}; H ∈ {1, 5, 10, 20}.
+  - κ ∈ {0.5, …, 16} is chosen per H on development episodes.
+  - `siw_auto` chooses (H, κ) jointly on development episodes.
+  - 20 test episodes, next to MAP, cost-sensitive MAP, the stakes blend, averaging and the oracle.
+- **What decides A2's frozen protocol.** Whether a development-chosen horizon lets SIW escape the turn-off at σ 5 and beat MAP and cost-sensitive MAP there, without losing its σ 1 performance. If none does, the paper reports the limitation, and A2 is scored with one-step SIW plus the failure.

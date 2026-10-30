@@ -165,6 +165,70 @@ def fit_velocity_model(cfg: AntDir, libs, seed: int, proto: dict):
     return model, [float(x) for x in r2]
 
 
+def fit_horizon_velocity_model(cfg: AntDir, libs, seed: int, proto: dict, H: int):
+    """Mean horizontal velocity over the next H steps while the blend weights c are held, from (observation, c).
+    Fitted on rollouts of random blends held for 50 steps (from rest at the start of each episode, and wherever a blend
+    leaves the ant standing). Returns (model(o, c) -> (N, 2), held-out R^2 per coordinate)."""
+    import torch
+    from torch import nn
+    rng = np.random.default_rng(seed + 11 + H)
+    n, seg = proto["velocity_model"]["episodes"], 50
+    batch = AntBatch(cfg, n)
+    batch.reset(rng.integers(0, 2**31 - 1, n), np.zeros(n, dtype=int))
+    O, C, V = np.zeros((n, cfg.horizon, OBS_DIM)), np.zeros((n, cfg.horizon, cfg.R)), np.zeros((n, cfg.horizon, 2))
+    c = rng.dirichlet(np.ones(cfg.R), n)
+    for t in range(cfg.horizon):
+        if t % seg == 0:
+            c = rng.dirichlet(np.ones(cfg.R), n)
+        O[:, t], C[:, t] = batch.obs, c
+        mu = library_actions(libs, batch.obs)
+        a = np.clip(np.einsum("nr,nra->na", c, mu) + rng.normal(0, 0.1, (n, A)), -1, 1)
+        _, v, _ = batch.step(a, rng.normal(0, 1, n), None, fixed=True)
+        V[:, t] = v
+    X, Y = [], []
+    for t in range(cfg.horizon - H + 1):
+        if t % seg + H <= seg:                                   # the blend is held over [t, t + H)
+            X.append(np.c_[O[:, t], C[:, t]])
+            Y.append(V[:, t:t + H].mean(1))
+    X, Y = np.concatenate(X).astype(np.float32), np.concatenate(Y).astype(np.float32)
+    m, s = X.mean(0), X.std(0) + 1e-6
+    idx = rng.permutation(len(X))
+    tr, te = idx[: int(0.9 * len(X))], idx[int(0.9 * len(X)):]
+    net = nn.Sequential(nn.Linear(X.shape[1], 128), nn.ReLU(), nn.Linear(128, 128), nn.ReLU(), nn.Linear(128, 2))
+    opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+    Xt, Yt = torch.as_tensor((X - m) / s), torch.as_tensor(Y)
+    for it in range(proto["velocity_model"]["iterations"]):
+        bi = torch.as_tensor(rng.choice(tr, 512))
+        loss = ((net(Xt[bi]) - Yt[bi]) ** 2).mean()
+        opt.zero_grad(); loss.backward(); opt.step()
+    with torch.no_grad():
+        pred = net(Xt[te]).numpy()
+    r2 = 1 - ((pred - Y[te]) ** 2).mean(0) / Y[te].var(0)
+
+    def model(o, c):
+        with torch.no_grad():
+            return net(torch.as_tensor((np.c_[o, c] - m) / s, dtype=torch.float32)).numpy()
+    return model, [float(x) for x in r2]
+
+
+def siw_policy_horizon(libs, vmodel_h, cfg: AntDir, kappa: float, H: int, k=None, n_grid: int = 6):
+    """SIW whose information term is that of the signal accumulated over H steps of the held blend: means u_i . v_bar(c),
+    noise sigma / sqrt(H). H = 1 with a one-step model is the usual one-step term."""
+    from protorl.actors.rules import siw_vector
+    k = regret_stakes(cfg) if k is None else np.asarray(k, dtype=float)
+
+    def pol(o, b):
+        mu = library_actions(libs, o)
+        N = len(o)
+
+        def means(cs, acts):                                      # (N, C, R) weights -> (N, C, R) signal means
+            C = cs.shape[1]
+            v = vmodel_h(np.repeat(o, C, axis=0), cs.reshape(N * C, cfg.R)).reshape(N, C, 2)
+            return v @ cfg.dirs.T
+        return siw_vector(mu, b, k, means, cfg.sigma / np.sqrt(H), kappa, n_grid=n_grid, from_weights=True)
+    return pol
+
+
 def regret_stakes(cfg: AntDir) -> np.ndarray:
     """Regret of following the opposite gait at unit speed: 1 + wrong_way_i (X3b's stakes)."""
     return 1.0 + np.asarray(cfg.wrong_way, dtype=float)
