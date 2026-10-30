@@ -4,8 +4,8 @@
 Jobs live in configs/queue/jobs.yaml (re-read every minute, so jobs can be appended while the queue runs). Each job
 is a command that is itself resumable (finished runs are kept on disk), so stopping costs at most the runs in progress.
 
-  - Runs only on AC power: after 5 minutes on battery the running job is stopped and put back in the queue; it
-    restarts when power returns. The runner keeps the Mac awake with caffeinate (see scripts/queue_agent.sh for
+  - By default runs only on AC power: after 5 minutes on battery the running job is stopped and put back in the queue;
+    it restarts when power returns. `battery on` lets jobs keep running on battery (`battery off` restores the rule). The runner keeps the Mac awake with caffeinate (see scripts/queue_agent.sh for
     running it as a login agent that survives restarts, and for running with the lid closed).
   - A job is done when it exits with code 0 and its marker file exists. Failures are retried up to 3 times.
   - MuJoCo's repeated compiler warnings are filtered out of the job logs.
@@ -17,6 +17,7 @@ Usage:  python scripts/experiment_queue.py status          what is done, running
         python scripts/experiment_queue.py stop            stop the current job now and pause (it restarts on resume)
         python scripts/experiment_queue.py workers N       parallel workers per job (default 5)
         python scripts/experiment_queue.py retry JOB       re-queue a failed job
+        python scripts/experiment_queue.py battery on|off  keep running on battery, or AC only (default)
         python scripts/experiment_queue.py log JOB [N]     last N lines of a job's log
 """
 from __future__ import annotations
@@ -50,7 +51,10 @@ def now() -> str:
 
 
 def on_ac() -> bool:
+    """True when jobs may run: on AC power, or always once running on battery is allowed (`battery on`)."""
     if os.environ.get("PROTORL_QUEUE_IGNORE_POWER") == "1":     # tests only
+        return True
+    if settings().get("run_on_battery"):                         # re-read at every check: takes effect within a poll
         return True
     try:
         out = subprocess.run(["/usr/bin/pmset", "-g", "batt"], capture_output=True, text=True, timeout=20).stdout
@@ -262,8 +266,9 @@ def cmd_status():
             left += j.get("cpu_hours", 0)
         print(f"{j['id']:<26}{status:<10}{s.get('attempts', 0):<7}{str(hours):<8}{j.get('cpu_hours', ''):<11}{j.get('title', '')}")
     eta = left / max(1, st["workers"]) * 1.15
+    power = "on AC or battery" if st.get("run_on_battery") else "while on AC power"
     print(f"\nRemaining estimate: about {left:.0f} CPU-hours, roughly {eta:.0f} hours ({eta / 24:.1f} days) at "
-          f"{st['workers']} workers, while on AC power.")
+          f"{st['workers']} workers, {power}.")
     run = [j for j in jobs if state.get(j["id"], {}).get("status") == "running"]
     if run:
         print(f"\nLast lines of {run[0]['id']}:")
@@ -281,7 +286,7 @@ def cmd_log(job_id: str, n: int = 30):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["run", "status", "pause", "resume", "stop", "workers", "retry", "log"])
+    ap.add_argument("command", choices=["run", "status", "pause", "resume", "stop", "workers", "retry", "log", "battery"])
     ap.add_argument("arg", nargs="?")
     ap.add_argument("n", nargs="?", type=int, default=30)
     a = ap.parse_args()
@@ -304,6 +309,10 @@ def main():
         n = int(a.arg)
         (QDIR / "settings.json").write_text(json.dumps({**settings(), "workers": n}))
         print(f"workers per job set to {n} (applies from the next job)")
+    elif a.command == "battery":
+        on = (a.arg or "").lower() in ("on", "yes", "1", "true")
+        (QDIR / "settings.json").write_text(json.dumps({**settings(), "run_on_battery": on}))
+        print("jobs keep running on battery" if on else "jobs run on AC power only (paused after 5 minutes on battery)")
     elif a.command == "retry":
         state = load_state()
         state.setdefault(a.arg, {}).update(status="pending", attempts=0)
