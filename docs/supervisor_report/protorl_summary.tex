@@ -101,89 +101,82 @@ reuses libraries trained on an easy version of the task. The learners (orange) s
 \end{figure}
 
 \textbf{1. Is SIW near-optimal where the exact answer is known?}
-Yes. In eight linear-quadratic worlds with an exact Bayes agent (dynamic programming), SIW is within 2.6\% of
-Bayes everywhere, while averaging is up to 239\% worse (identical to never acting) and MAP is 14\% worse when
-stakes differ. With three regimes SIW is within 5.4\% in all twelve worlds, while MAP is 33--141\% worse whenever
-one regime is inert: it follows that regime's do-nothing action and never learns otherwise.
+Yes. In eight linear-quadratic worlds with an exact Bayes agent, SIW is within 2.6\% of Bayes everywhere, while
+averaging is up to 239\% worse (identical to never acting) and MAP 14\% worse when stakes differ. With three regimes
+SIW is within 5.4\% in all twelve worlds; MAP is 33--141\% worse whenever one regime is inert. The failures occur
+as the theory predicts, down to the rate at which smooth policies wait at 50/50 (within 1\%).
 
-\textbf{2. Does the theory predict the failures?}
-Yes, quantitatively. Case-based policies over (state, belief) wait at a 50/50 belief exactly as predicted: the
-waiting time grows like $\log(1/\delta)$ at the predicted rate (within 1\%), and smooth ones never leave. Even the
-best similarity width is 18 points behind SIW when stakes differ, because no fixed width responds to stakes.
+\textbf{2. Does it hold at robot scale, and when does it matter?}
+With fast identification and equal stakes, SIW ties the end-to-end learners. With slow identification and unequal
+stakes (Figure~1), it beats every learner, however trained, by 690--1,170 per episode in every seed; the stakes term
+alone is worth 585. The edge appears exactly where the theory says it should.
 
-\textbf{3. Does it hold at robot scale, and when does it matter?}
-On HalfCheetah with a hidden, switching goal: with fast identification and equal stakes, SIW ties the learners.
-With slow identification and unequal stakes (Figure~1), SIW beats every learner, however trained, by 690--1,170
-per episode in every seed; the stakes term alone is worth 585. The edge comes from stakes, not from better
-learning, so it appears exactly where the theory says.
+\textbf{3. Does it rely on privileged information?}
+No. Libraries learned without regime labels keep SIW 660--790 ahead of the learners, which also use no labels;
+labels are worth about 370. A regime model fitted from 30 exploratory episodes, instead of the exact filter, keeps
+99\% of SIW's advantage in the hard world.
 
-\textbf{4. Does it rely on privileged information?}
-No. Libraries learned without regime labels (each step routed to the library of the regime the belief favours)
-keep SIW 660--790 ahead of the learners, which also use no labels; labels are worth about 370. A regime model
-fitted by EM from 30 exploratory episodes, instead of the exact filter, keeps 99\% of SIW's advantage in the hard
-world.
+\textbf{4. Does it help in finance and operations?}
+In simulation, yes. In hedging, regime-aware ProtoHedge cuts tail risk by 7\% against single-library ProtoHedge when
+asset correlations switch regimes, and by 3.7\% on ProtoHedge's own stochastic-volatility benchmark. In inventory
+control, SIW's regret form is within 0.06\% of the Bayes agent. On real option data, however, the volatility regimes
+found by a standard model carried no out-of-sample hedging value, so there was nothing to gain yet (Next Step~1).
 
 \textbf{5. Are the explanations good?}
 Every action is an exact combination of real cases. SIW explains each decision with about two effective cases,
-against 2.7--4.3 for a ProtoSAC-style policy over (state, belief), and those cases drive the decision: removing
-each decision's top case turns a return of 3,318 into 1,357.
+against 2.7--4.3 for a ProtoSAC-style policy, and those cases drive the decision: removing each decision's top case
+turns a return of 3,318 into 1,357.
 
 \textbf{6. What did not work?}
-Volatility regimes in real option and stock/bond data carried no out-of-sample decision value, so there was
-nothing to gain. SIW's small edge over averaging under fast identification did not replicate. Gaits learned
-without labels do not blend, so SIW must then choose whole library actions. On a second robot (Ant, four goal
-directions) with slow identification, SIW's one-step information term is too short-sighted and it stalls like
-averaging; measuring information over a 5--10 step horizon fixes this in development runs (2,447 against MAP's
-1,947), and a test on new seeds is queued.
+SIW's small edge over averaging under fast identification did not replicate on new seeds. Gaits learned without
+labels do not blend, so SIW must then choose whole library actions. On a four-regime robot (Ant) with slow
+identification, one-step information is too short-sighted; measuring it over a short horizon fixes this in
+development runs, and a test on new seeds is queued.
 
 \clearpage
 \section{Next Steps}
 
-\textbf{Priority: evidence on standard benchmarks with standard baselines, and the missing theory, in time for
-ICML 2027 (late January).} Items 1, 2 and 5 are running or queued.
+\textbf{Priority: a convincing real-data application, supported by standard baselines and the missing theory, in
+time for KDD 2027 (February).} Item~3 is running and item~6 partly running; the others are next.
 
 \begin{enumerate}
-\item \textbf{Compare with meta-RL baselines on the standard benchmark (running, 80\% done).}\par
-\emph{Problem:} our learners so far are TD3 agents handed the exact belief; the literature's methods learn their
-own belief from experience.\par
-\emph{Test:} the literature's switching HalfCheetah (the reward reveals the goal at once) and our hard version,
-ten new seeds. SIW against a recurrent (RL$^2$-style) agent, a VariBAD-style agent, the belief network and the
-ProtoSAC-style library, plus a network trained with the true regime and the recurrent agent with three times the
-budget. Prediction: SIW beats every learner in the hard version and is not beaten in the standard one.
+\item \textbf{Real-data hedging: regime-aware ProtoHedge against existing hedgers.}\par
+\emph{Problem:} our clearest results are in simulated tasks, and our first real-data attempt found regimes with no
+out-of-sample value. The regimes must be chosen for their effect on the hedge, not for statistical fit.\par
+\emph{Test:} on the real option data used by ProtoHedge, with held-out years and transaction costs, compare per-regime
+ProtoHedge libraries combined by SIW against single-library ProtoHedge, Deep Hedging, delta hedging and a
+regime-switching benchmark, on tail risk, mean P\&L and turnover. Regimes are selected by hedging value on earlier
+years, as our decision-value selection did in simulation, and the comparison is fixed before it runs.
 
-\item \textbf{A second robot with four regimes (queued, about four days of computing).}\par
-\emph{Problem:} one robot with two regimes cannot show generality, and the Ant revealed that one-step information
-is too short-sighted.\par
-\emph{Test:} Ant with four hidden goal directions, ten new seeds; SIW with the information horizon chosen on
-development episodes, against MAP, averaging, one-step SIW and learners given the libraries' total budget.
-Prediction: in the slow, unequal-stakes world SIW beats all of them; in the easy one it reaches 95\% of the oracle.
+\item \textbf{A second real-world application.}\par
+\emph{Problem:} one application cannot show that the approach generalises.\par
+\emph{Test:} a domain where regimes clearly change the right action, such as energy storage or inventory under
+shifting demand. First check on held-out data that regime-specific policies differ and that regimes can be
+identified; then compare SIW with single-library and black-box policies on cost and tail risk.
+
+\item \textbf{Complete the controlled benchmarks (running).}\par
+\emph{Problem:} reviewers will expect standard meta-RL baselines and more than one robot.\par
+\emph{Test:} meta-RL baselines that learn their own belief, on the standard switching-HalfCheetah benchmark (80\%
+done), and a robot with four regimes, both on new seeds. Prediction: SIW beats every learner when mistakes are
+costly and identification is slow, and is not beaten otherwise.
 
 \item \textbf{Bound SIW's gap to the Bayes agent.}\par
-\emph{Problem:} we have proved that SIW's spending on information is bounded, but not that its remaining belief
-risk is close to the Bayes agent's.\par
-\emph{Test (proof, then check):} show that SIW's belief concentrates on the true regime at a rate within a
-constant of the best possible, bounding its excess cost by (switch rate)~$\times$~(detection time); check the bound
-against the exact Bayes agent in the identification-speed $\times$ stakes worlds already solved.
+\emph{Problem:} we have proved that SIW's spending on information is bounded, but not that its remaining belief risk
+is close to the Bayes agent's.\par
+\emph{Test (proof, then check):} show that SIW's belief concentrates on the true regime nearly as fast as possible,
+bounding its excess cost by (switch rate)~$\times$~(detection time), and check the bound in the worlds already
+solved exactly.
 
 \item \textbf{Let the libraries decide whether to blend.}\par
-\emph{Problem:} SIW assumes that blending two actions blends their outcomes. Gaits learned without labels violate
-this: blends lose about 230 per episode against whole-library actions.\par
-\emph{Test:} replace the quadratic stakes term by the regret of each candidate blend measured with the libraries'
-own value functions. It should pick whole actions for label-free gaits and blends for labelled ones, unaided.
+\emph{Problem:} SIW assumes that blending two actions blends their outcomes, which fails for some learned policies.\par
+\emph{Test:} measure the regret of each candidate blend with the libraries' own value functions instead of a
+quadratic approximation, so that SIW blends only when blending helps.
 
 \item \textbf{Close the fairness gaps (partly running).}\par
-\emph{Problem:} a reviewer can argue the end-to-end learners were under-resourced, or that SIW's gain comes from
-the case-based actors rather than the rule.\par
-\emph{Test:} replace each case library by a black-box network combined by the same rules (running), give the
-learners regime labels and three times the budget, and tune baselines on development seeds at our budget.
-
-\item \textbf{A real-data domain where regimes change the right action.}\par
-\emph{Problem:} our real-data tests found volatility regimes with no decision value, so they could not show
-SIW's benefit.\par
-\emph{Test:} battery storage arbitrage on public five-minute electricity prices (South Australia), with normal,
-negative-price and spike regimes. First check on held-out years that regime-known policies differ and regimes are
-identifiable; then compare SIW with a single library, a belief network and rule-based arbitrage on revenue and
-tail risk.
+\emph{Problem:} a reviewer can argue the end-to-end learners were under-resourced, or that the gain comes from the
+case-based actors rather than the rule.\par
+\emph{Test:} combine black-box networks with the same rules, give the learners regime labels and three times the
+budget, and tune the baselines on development data at the same budget.
 \end{enumerate}
 
 \end{document}
