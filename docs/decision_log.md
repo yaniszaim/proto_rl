@@ -2018,3 +2018,20 @@ Every choice that later results depend on is recorded here *before* the runs tha
   2. **Hard:** SIW over A5's case libraries is within 15% of SIW over network libraries, which bounds the price of interpretability.
   3. **Easy:** the same, within 15%.
 - **Compute.** About 15 CPU-hours, outside the queue on spare cores beside A1.
+
+## 2026-10-30 — D1/D2: explanation quality on HalfCheetah (A5's models), descriptive
+
+- **What** (`scripts/run_d1_interpretability.py`; metric definitions fixed in the script before running; seed 110 was run first as a test).
+  - Agents: SIW over A5's two direction libraries, and the ProtoSAC-style single library trained end-to-end (A5's X3c and X3d models). Each in its own world, on A5's first 20 test episodes.
+  - Per-decision metrics:
+    - decomposition error (faithfulness);
+    - effective cases, 1/Σω² (compactness);
+    - regime coherence: weight on cases of the regime currently believed more likely;
+    - deletion test: return without each decision's top 1 or top 3 cases.
+  - D2: switch-aligned traces of the belief, SIW's weight on the new direction's library, and speed, for SIW against MAP (figure).
+- **No pass/fail criteria.** The plan gives none for D1/D2; the numbers go to the paper's interpretability section.
+- **Seed 110 (test):**
+  - Decompositions are exact for both agents.
+  - Effective cases: about 2.1 for SIW against 3.8 for the single library.
+  - Deletion of the top case: SIW 2,757 → 425 (easy) and 1,684 → −3,564 (hard); single library 1,400 → 1,049 and 841 → 711. SIW's top cases drive its actions; the single library's actions are spread over more cases.
+  - SIW's regime coherence (0.90 easy, 0.76 hard) is below the single library's (0.96, 0.92). In the hard world that is SIW's stakes hedge: it deliberately weights the costly direction's library.
