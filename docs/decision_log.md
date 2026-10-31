@@ -2109,3 +2109,55 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Giving a network the true regime during training does not help it. It ties the belief network in 'lit' and collapses in 'hard' (−262), presumably because it was trained on clean labels and is deployed on uncertain beliefs.
   - VariBAD-style collapses in 'hard' (−98), as in development.
 - **Reading for the paper.** On the standard benchmark, SIW is as good as the strongest learners and the meta-RL baselines (given enough budget) while staying interpretable. Where mistakes are costly and identification is slow, it beats all of them by 1,000–1,900 per episode. Plan items A1, A6(i) and A6(ii) are done.
+
+## 2026-10-31 — R1 (real-data hedging, plan item 1) calibration plan: smile-dynamics regimes and minimum-variance hedges, before computing any regime-conditional result
+
+- **Why this design.** The supervisor summary's first next step is a real-data hedging comparison whose regimes are chosen for their effect on the hedge. What earlier real-data work established:
+  - D3: volatility regimes had no out-of-sample decision value for hedges fitted to CVaR50. Those fits learned the training years' drift, and so did the learned hedgers (fat test tails against delta).
+  - D3's calibration had one robust finding: the minimum-variance hedge (least squares on training terminal P&L, spot only) beats the plain delta hedge on validation. CVaR5 improved +9.4% for European calls and +24.0% for Asian calls, means over underlyings computed from `results/d3_option_calibration/validation_metrics.csv`. Its volatility-regime version did not help (−3.6%).
+  - Literature:
+    - Hull & White (2017, *J. Banking & Finance*): the minimum-variance delta adds a vega term, δ + φ(a + bδ + cδ²) with φ = ν/(S√τ). The term captures how implied volatility moves with the spot.
+    - Alexander, Rubinov, Kalepky & Leontsinis (2012, *J. Futures Markets*): regime-dependent smile-adjusted deltas built on Markov-switching models give out-of-sample hedging errors about 50–60% of implied Black–Scholes errors (FTSE 100 options, 16.5 years), with larger gains in volatile markets.
+  - So the regime with a plausible decision value is *how implied volatility moves with the spot* (smile dynamics: sticky strike, sticky delta or sticky tree, in Derman's terms), acting on the vega correction. The level of volatility, D3's regime, is not that regime.
+- **One-step theory (stated before computing).** For a variance objective, regime i's best hedge is h_i* = E[ΔV ΔS | i] / E[ΔS² | i], and E[(ΔV − h ΔS)² | i] = k_i (h − h_i*)² + const with k_i = E[ΔS² | i]. Under a belief b, the Bayes one-step hedge is therefore Σ b_i k_i h_i* / Σ b_i k_i: SIW's stakes blend with stakes k_i, and no information term, since the hedge does not change what is observed. Probability averaging is biased toward the calm regime by the variance ratio.
+- **Data and splits.** The study's panel, unchanged: ten underlyings, European calls (primary) and Asian calls (secondary), each episode following one listed call for 20 trading days. Only train (episodes in 2005–2018) and validation (2019–2021) are used. No episode or day after 2021-12-31 enters any fit, filter or score in this calibration.
+- **Hedges** (spot only, the study's accounting with costs and position bounds ±1, as in D3; δ, ν and τ are the listed call's OptionMetrics delta, vega and time to expiry, and φ = ν/(S√τ)):
+
+  | Hedge | Rule |
+  |---|---|
+  | delta | h = δ |
+  | mv | h = δ + φ(a + bδ + cδ²); (a, b, c) by least squares on training episodes' terminal offsets (minimum variance of the hedged P&L; costs and bounds ignored in the fit, as D3's `fit_mv`) |
+  | hw | same form; (a, b, c) by Hull & White's daily regression of (Δf − δΔS) on φΔS(1, δ, δ²) over the distinct (listed call, day) pairs of training episodes |
+  | regime versions | h = δ + φ Σ_i ω_i,t (a_i + b_iδ + c_iδ²), the 3R coefficients fitted by the same estimator with the rule's weights ω |
+
+- **Regime models** (per underlying, fitted on 2005–2018 days only; the belief at a decision day uses data up to and including that day):
+  - **V (volatility, the reference):** A5/D3's 2-state Gaussian HMM on CRSP daily log returns; k_i = the HMM variance.
+  - **S (smile dynamics, the new candidate):** a 2-state Markov switching regression (`SwitchingRegression.fit_em`, `fix_A=0`, regime-specific noise, 10 starts, seed 0, best training likelihood).
+    - y_t is the mean day-t change in implied volatility of the distinct listed calls observed on days t−1 and t with δ_{t−1} in [0.3, 0.7].
+    - y_t = g_z r_t/√τ̄_t + d_z + σ_z ε, where r_t is the spot log return and τ̄_t the mean time to expiry of those calls.
+    - Days without such a call are skipped, and a decision day without an observation uses the last belief.
+    - k_i = the belief-weighted mean of r_t² over training days.
+- **Combination rules** (D3's): MAP (ω = one-hot most likely regime); avg (ω = b); stakes (ω_i = b_i k_i / Σ_j b_j k_j, SIW here).
+- **Score:** validation CVaR5 of terminal offsets (primary metric); CVaR50, standard deviation and mean secondary.
+  - Pooled relative change = the mean over the ten underlyings.
+  - 95% paired circular block bootstrap (block 20, 2000 replicates, block starts shared across underlyings), with the new seed 20261031.
+- **Primary quantity: V_S** = pooled relative validation CVaR5 change of mv with regime model S and the stakes rule over mv blind (European calls). Also reported:
+  - V_V, the same for regime model V;
+  - the MAP and averaging rules, and stakes against averaging;
+  - hw versions;
+  - mv and hw blind against delta;
+  - Asian calls;
+  - calm-start and volatile-start episodes;
+  - the fitted coefficients and the implied vega correction per regime.
+- **Decision rule.**
+  - A regime model has material decision value if its V ≥ +2% and the interval excludes 0. If both are material, the larger V is selected for the learning comparison.
+  - If S is material, R1's learning comparison is pre-registered next, with:
+    - **Arms:** per-regime ProtoHedge libraries combined by SIW; single-library ProtoHedge; Deep Hedging, with and without the belief; delta; hw and mv blind; and the regime-switching analytic hedge (Alexander-style).
+    - **Training objective:** the least-squares/variance objective that generalised here.
+    - **Test:** the study's test years plus January–August 2025 data never used by any study, reported separately.
+  - If neither is material, smile-dynamics regimes join volatility regimes as a documented null for single-asset spot hedging. The real-data next step then moves to plan item 2.
+- **Expectation, written now.**
+  - mv and hw blind beat delta on validation, since D3 found this for mv without the vega term.
+  - V_S is uncertain. Alexander et al. found large gains over implied BSM, but their comparison was not against a regime-blind minimum-variance delta, which is the bar here.
+  - Stakes should beat averaging if regime hedges differ, because k_vol/k_calm is 3.5–17.5 on this panel.
+- **Code and outputs:** `scripts/r1_smile_calibration.py`. Only aggregates go to `results/r1_calibration/`; licensed data stays outside the repository.
