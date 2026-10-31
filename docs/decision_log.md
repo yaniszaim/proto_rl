@@ -2110,7 +2110,7 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - VariBAD-style collapses in 'hard' (−98), as in development.
 - **Reading for the paper.** On the standard benchmark, SIW is as good as the strongest learners and the meta-RL baselines (given enough budget) while staying interpretable. Where mistakes are costly and identification is slow, it beats all of them by 1,000–1,900 per episode. Plan items A1, A6(i) and A6(ii) are done.
 
-## 2026-10-31 — R1 (real-data hedging, plan item 1) calibration plan: smile-dynamics regimes and minimum-variance hedges, before computing any regime-conditional result
+## 2026-10-30 — R1 (real-data hedging, plan item 1) calibration plan: smile-dynamics regimes and minimum-variance hedges, before computing any regime-conditional result
 
 - **Why this design.** The supervisor summary's first next step is a real-data hedging comparison whose regimes are chosen for their effect on the hedge. What earlier real-data work established:
   - D3: volatility regimes had no out-of-sample decision value for hedges fitted to CVaR50. Those fits learned the training years' drift, and so did the learned hedgers (fat test tails against delta).
@@ -2161,3 +2161,39 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - V_S is uncertain. Alexander et al. found large gains over implied BSM, but their comparison was not against a regime-blind minimum-variance delta, which is the bar here.
   - Stakes should beat averaging if regime hedges differ, because k_vol/k_calm is 3.5–17.5 on this panel.
 - **Code and outputs:** `scripts/r1_smile_calibration.py`. Only aggregates go to `results/r1_calibration/`; licensed data stays outside the repository.
+
+## 2026-10-30 — R1 calibration, implementation amendment: a noise floor for the smile-regime EM
+
+- **What happened.** The first run stopped at TLT, the sixth underlying. In one EM start, a regime's noise collapsed to 0 onto a few points: the likelihood diverges and least squares fails ("SVD did not converge"). TLT has no spot–vol relation (OLS slope +0.001), which makes this collapse easy.
+  - Before the stop, the log had printed per-underlying validation CVaR5 for AAPL, IWM, NVDA, QQQ and SPY. No pooled quantity or interval was computed.
+- **Amendment (numerical only):**
+  - `SwitchingRegression.fit_em` gets an optional `sigma_floor`, off by default, so earlier experiments are unchanged; a test shows identical fits when the floor does not bind.
+  - A start that still fails numerically is skipped.
+  - R1 uses a floor of 0.1 × the standard deviation of the underlying's training series. That floor does not bind for the regimes fitted so far: the lowest fitted noise was 0.0068 for SPY, against a floor of 0.0013.
+- Model, rules, primary quantity and decision rule are unchanged.
+
+## 2026-10-30 — R1 calibration outcome: smile-dynamics regimes have no out-of-sample decision value for the spot hedge either
+
+- **Primary: V_S = −2.1% [−7.3%, +1.4%]**, with 3/10 underlyings improved, so the decision value is **small** by the pre-registered rule. V_S is the minimum-variance hedge with smile regimes and SIW's stakes weights against the regime-blind minimum-variance hedge, in validation CVaR5 for European calls.
+- **Volatility regimes, same hedge: V_V = −5.0% [−7.4%, −1.9%]**, 1/10 improved, so conditioning hurts. No regime model is selected.
+- **The regimes are real and point the expected way.**
+  - In 9/10 underlyings, the high-noise smile regime has a steeper spot–vol slope, as sticky-tree behaviour in turbulent markets predicts: SPY −0.116 → −0.185, XLE −0.087 → −0.220, XLF −0.158 → −0.251. TLT's slope changes sign.
+  - Hull & White's daily regression gives regime corrections in the same direction (SPY −0.144 vs −0.218 per unit φ).
+  - The high regime covers 10–27% of validation days. Its beliefs correlate +0.23 to +0.62 with the volatility regime's.
+- **Why there is no value.** At δ ≈ 0.5, φ ≈ 0.4, so the regimes' best hedge ratios differ by only about 0.02–0.03. By the one-step identity in the plan, knowing the regime is worth Σ b_i k_i (h_i* − h)², which is negligible next to the hedging error at these gaps. Estimation noise in the regime-specific coefficients outweighs it: the terminal-fit coefficients swing far more across regimes than the daily ones, for example NVDA −0.053 / +0.517.
+- **Regime-blind references** (validation CVaR5, European calls, means over underlyings):
+
+  | Hedge | CVaR5 |
+  |---|---|
+  | unhedged | −0.162 |
+  | delta | −0.089 |
+  | Hull & White daily fit | −0.093 |
+  | minimum variance, Hull & White form | −0.086 |
+  | D3's linear minimum variance | −0.082 |
+
+  - The Hull & White form fitted to terminal variance beats delta, +4.9% [+0.3, +7.5].
+  - Hull & White's own daily estimator is worse than delta on European calls (−3.5% [−7.4, −0.7]).
+  - D3's linear minimum-variance hedge remains the best simple hedge, +9.4% over delta.
+- **Stakes against averaging:** −0.4% (smile) and −0.9% (volatility). When the regime hedges differ mostly by noise, weighting the volatile regime more amplifies its noisier coefficients.
+- **Decision (pre-registered):** smile-dynamics regimes join volatility regimes as a documented null for single-asset spot hedging. No R1 learning comparison is predicted to show a regime gain on this design, and the real-data next step moves to plan item 2.
+- **Reading for the paper.** On real options, regimes that are statistically clear (volatility level, smile dynamics) *shade* the best hedge but do not change it materially. The theory predicts that regime knowledge then has little decision value, and three real-data checks agree (D3, X4, R1). Regime awareness should pay where regimes flip the action or its stakes, as in the correlation-sign market (D2) and the robot tasks. The real-data application has to be chosen for that property.

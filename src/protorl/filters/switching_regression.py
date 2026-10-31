@@ -93,11 +93,13 @@ class SwitchingRegression:
     @classmethod
     def fit_em(cls, X, Aa, Xn, R: int = 2, n_init: int = 5, seed: int = 0, max_iter: int = 200, tol: float = 1e-6,
                X_val=None, A_val=None, Xn_val=None, shared_sigma: bool = True,
-               fix_A: float | None = None) -> tuple["SwitchingRegression", list[dict]]:
+               fix_A: float | None = None, sigma_floor: float | None = None) -> tuple["SwitchingRegression", list[dict]]:
         """EM from `n_init` random starts; keeps the best held-out log-likelihood (or training, without held-out data).
         With `shared_sigma=False` each regime has its own noise level (the M-step for A, g, d then weights regime i's
         residuals by 1 / sigma_i^2). `fix_A` keeps A fixed instead of estimating it (e.g. 0 for a signal that does not
-        depend on a state, as in the HalfCheetah benchmarks). Returns (model, per-start records)."""
+        depend on a state, as in the HalfCheetah benchmarks). `sigma_floor` keeps every noise level at or above a floor
+        (a regime collapsing onto a few points otherwise drives its noise to 0 and the likelihood to infinity); a start
+        that still fails numerically is skipped. Returns (model, per-start records)."""
         if R == 1:                                                  # one regime: ordinary least squares
             x, a, xn = X.ravel(), Aa.ravel(), Xn.ravel()
             M = np.stack([x, a, np.ones_like(x)], 1)
@@ -117,51 +119,57 @@ class SwitchingRegression:
             m = cls(A=A0, g=rng.normal(0, 0.5, R), d=rng.normal(0, 0.1, R), sigma=s0 if shared_sigma else np.full(R, s0),
                     T=np.full((R, R), 0.1 / (R - 1)) + np.eye(R) * (0.9 - 0.1 / (R - 1)), pi=np.full(R, 1.0 / R))
             prev = -np.inf
-            for it in range(max_iter):
-                alpha, logc, le = m._forward(X, Aa, Xn)
-                N, H, _ = le.shape
-                beta = np.ones((N, H, R))
-                for t in range(H - 2, -1, -1):
-                    w = np.exp(le[:, t + 1] - le[:, t + 1].max(1, keepdims=True)) * beta[:, t + 1]
-                    beta[:, t] = w @ m.T.T
-                    beta[:, t] /= beta[:, t].sum(1, keepdims=True)
-                gam = alpha * beta
-                gam /= gam.sum(2, keepdims=True)
-                em = np.exp(le[:, 1:] - le[:, 1:].max(2, keepdims=True)) * beta[:, 1:]       # (N, H-1, R)
-                xi = alpha[:, :-1, :, None] * m.T[None, None] * em[:, :, None, :]
-                xi /= xi.sum((2, 3), keepdims=True)
-                # M-step: weighted least squares with shared A (and shared sigma unless per-regime)
-                Wt = gam.reshape(-1, R)
-                cols = [x] + [a * Wt[:, i] ** 0.5 for i in range(R)]
-                design = np.zeros((len(x) * R, 1 + 2 * R))
-                target = np.zeros(len(x) * R)
-                for i in range(R):
-                    sw = np.sqrt(Wt[:, i]) if shared_sigma else np.sqrt(Wt[:, i]) / m.sigma[i]
-                    rows = slice(i * len(x), (i + 1) * len(x))
-                    design[rows, 0] = sw * x
-                    design[rows, 1 + i] = sw * a
-                    design[rows, 1 + R + i] = sw
-                    target[rows] = sw * xn
-                if fix_A is not None:                                  # A known: regress the rest on (g, d) only
-                    target = target - float(fix_A) * design[:, 0]
-                    coef, *_ = np.linalg.lstsq(design[:, 1:], target, rcond=None)
-                    coef = np.r_[float(fix_A), coef]
-                else:
-                    coef, *_ = np.linalg.lstsq(design, target, rcond=None)
-                m.A, m.g, m.d = float(coef[0]), coef[1:1 + R].copy(), coef[1 + R:1 + 2 * R].copy()
-                if shared_sigma:
-                    resid2 = sum(Wt[:, i] * (xn - (m.A * x + m.g[i] * a + m.d[i])) ** 2 for i in range(R))
-                    m.sigma = float(np.sqrt(resid2.sum() / len(x)))
-                else:
-                    m.sigma = np.array([np.sqrt((Wt[:, i] * (xn - (m.A * x + m.g[i] * a + m.d[i])) ** 2).sum()
-                                                / max(Wt[:, i].sum(), 1e-12)) for i in range(R)])
-                Tn = xi.sum((0, 1)) + 1e-6
-                m.T = Tn / Tn.sum(1, keepdims=True)
-                m.pi = gam[:, 0].mean(0)
-                ll = float(logc.sum())
-                if ll - prev < tol * abs(ll):
-                    break
-                prev = ll
+            try:
+                for it in range(max_iter):
+                    alpha, logc, le = m._forward(X, Aa, Xn)
+                    N, H, _ = le.shape
+                    beta = np.ones((N, H, R))
+                    for t in range(H - 2, -1, -1):
+                        w = np.exp(le[:, t + 1] - le[:, t + 1].max(1, keepdims=True)) * beta[:, t + 1]
+                        beta[:, t] = w @ m.T.T
+                        beta[:, t] /= beta[:, t].sum(1, keepdims=True)
+                    gam = alpha * beta
+                    gam /= gam.sum(2, keepdims=True)
+                    em = np.exp(le[:, 1:] - le[:, 1:].max(2, keepdims=True)) * beta[:, 1:]       # (N, H-1, R)
+                    xi = alpha[:, :-1, :, None] * m.T[None, None] * em[:, :, None, :]
+                    xi /= xi.sum((2, 3), keepdims=True)
+                    # M-step: weighted least squares with shared A (and shared sigma unless per-regime)
+                    Wt = gam.reshape(-1, R)
+                    cols = [x] + [a * Wt[:, i] ** 0.5 for i in range(R)]
+                    design = np.zeros((len(x) * R, 1 + 2 * R))
+                    target = np.zeros(len(x) * R)
+                    for i in range(R):
+                        sw = np.sqrt(Wt[:, i]) if shared_sigma else np.sqrt(Wt[:, i]) / m.sigma[i]
+                        rows = slice(i * len(x), (i + 1) * len(x))
+                        design[rows, 0] = sw * x
+                        design[rows, 1 + i] = sw * a
+                        design[rows, 1 + R + i] = sw
+                        target[rows] = sw * xn
+                    if fix_A is not None:                                  # A known: regress the rest on (g, d) only
+                        target = target - float(fix_A) * design[:, 0]
+                        coef, *_ = np.linalg.lstsq(design[:, 1:], target, rcond=None)
+                        coef = np.r_[float(fix_A), coef]
+                    else:
+                        coef, *_ = np.linalg.lstsq(design, target, rcond=None)
+                    m.A, m.g, m.d = float(coef[0]), coef[1:1 + R].copy(), coef[1 + R:1 + 2 * R].copy()
+                    if shared_sigma:
+                        resid2 = sum(Wt[:, i] * (xn - (m.A * x + m.g[i] * a + m.d[i])) ** 2 for i in range(R))
+                        m.sigma = float(np.sqrt(resid2.sum() / len(x)))
+                    else:
+                        m.sigma = np.array([np.sqrt((Wt[:, i] * (xn - (m.A * x + m.g[i] * a + m.d[i])) ** 2).sum()
+                                                    / max(Wt[:, i].sum(), 1e-12)) for i in range(R)])
+                    if sigma_floor is not None:
+                        m.sigma = np.maximum(m.sigma, sigma_floor) if np.ndim(m.sigma) else max(m.sigma, sigma_floor)
+                    Tn = xi.sum((0, 1)) + 1e-6
+                    m.T = Tn / Tn.sum(1, keepdims=True)
+                    m.pi = gam[:, 0].mean(0)
+                    ll = float(logc.sum())
+                    if ll - prev < tol * abs(ll):
+                        break
+                    prev = ll
+            except (np.linalg.LinAlgError, FloatingPointError):
+                records.append({"start": k, "failed": True})
+                continue
             m.loglik = m.log_likelihood(X, Aa, Xn)
             val = m.log_likelihood(X_val, A_val, Xn_val) if X_val is not None else m.loglik
             records.append({"start": k, "train_loglik": m.loglik, "val_loglik": val, "iterations": it + 1,

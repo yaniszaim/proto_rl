@@ -1,0 +1,41 @@
+{
+  "git_commit": "1a2b84f5ba7ffe38bdb61b86f5e85b3a52ccb5fb+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "r1_smile_calibration",
+  "block": 20,
+  "n_boot": 2000,
+  "boot_seed": 20261031,
+  "near_money": [
+    0.3,
+    0.7
+  ],
+  "sigma_floor": 0.1,
+  "V_S": {
+    "liability": "european_call",
+    "candidate": "mv_S_stakes",
+    "baseline": "mv_blind",
+    "metric": "cvar05",
+    "relative_change": -0.02072995876055208,
+    "lo": -0.07341675033910607,
+    "hi": 0.013533650734010659,
+    "tickers_improved": 3
+  },
+  "V_V": {
+    "liability": "european_call",
+    "candidate": "mv_V_stakes",
+    "baseline": "mv_blind",
+    "metric": "cvar05",
+    "relative_change": -0.05049983194735461,
+    "lo": -0.07419740687992582,
+    "hi": -0.018895886348621833,
+    "tickers_improved": 1
+  },
+  "material": {
+    "S": false,
+    "V": false
+  },
+  "chosen": null,
+  "wall_seconds": 221.5602412223816
+}
