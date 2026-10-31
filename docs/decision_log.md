@@ -2197,3 +2197,41 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Stakes against averaging:** −0.4% (smile) and −0.9% (volatility). When the regime hedges differ mostly by noise, weighting the volatile regime more amplifies its noisier coefficients.
 - **Decision (pre-registered):** smile-dynamics regimes join volatility regimes as a documented null for single-asset spot hedging. No R1 learning comparison is predicted to show a regime gain on this design, and the real-data next step moves to plan item 2.
 - **Reading for the paper.** On real options, regimes that are statistically clear (volatility level, smile dynamics) *shade* the best hedge but do not change it materially. The theory predicts that regime knowledge then has little decision value, and three real-data checks agree (D3, X4, R1). Regime awareness should pay where regimes flip the action or its stakes, as in the correlation-sign market (D2) and the robot tasks. The real-data application has to be chosen for that property.
+
+## 2026-10-30 — R2 (real-data application, plan item 2) calibration plan: hidden price regimes and battery arbitrage on public electricity prices, before computing any regime-conditional result
+
+- **Why this domain.** R1 showed that statistically clear regimes need not change the best action. Plan item 2 asks for a domain where regimes clearly change the right action.
+  - In South Australia's wholesale market, prices go negative in solar gluts and jump to the price cap in scarcity. A battery should charge in the first case and discharge, or hold charge, in the second.
+  - Training years only (descriptive, no regimes): negative prices in 6.8% → 23.8% of half-hours (FY2020 → FY2023); prices above $300 in 0.8% → 9.3%. Negative runs last 3 h on average; runs above $300 about 2.75 h. Mean price by hour has a midday trough (about $25) and an evening peak (about $180).
+  - Related work: regime-switching price models with base and spike states (Weron and co-authors), regime-weighted price forecasts for battery scheduling (arXiv 2508.00040), and RL bidding on NEM data. None combines regimes with interpretable, case-based dispatch.
+- **Data:** AEMO's public price-and-demand files, region SA1, prices only. 5-minute prices from October 2021 are averaged within each half-hour.
+  - Train: 2019-07-01 to 2023-06-30 (FY2020–FY2023).
+  - Validation: FY2024 (2023-07-01 to 2024-06-30).
+  - Test: 2024-07-01 to 2025-09-30. Not downloaded and untouched until a learning comparison is pre-registered.
+  - The other four NEM regions are a later breadth check.
+- **Battery:** 1 MW / 2 MWh; round-trip efficiency 85% (√0.85 each way); throughput cost $10 per MWh discharged; state of charge in [0, 2] MWh, carried across days, starting at 1 MWh.
+  - The power for half-hour t is committed using prices up to t−1 and is paid at the realised price p_t.
+- **Policies.** All except perfect foresight re-solve every half-hour a 24-hour linear program over a price forecast and apply the first step:
+
+  | Policy | Forecast |
+  |---|---|
+  | pf | perfect foresight over the whole period (upper bound) |
+  | profile | training mean price by half-hour of day |
+  | ar (the strong regime-blind policy) | y = asinh(p/50) − m(half-hour), with m the training mean; AR(1) on y fitted on training; E[p_{t+h}] = 50 sinh(m + ρ^{h+1} y_{t−1}) e^{s_h²/2} (lognormal-type correction, s_h² the forecast variance of y) |
+  | regime | a 3-state Gaussian HMM on y (base, lower and upper spike states, as in the regime-switching price literature), fitted on training by EM (10 starts, seed 0); E[p_{t+h}] = Σ_i (b_{t−1} T^{h+1})_i 50 sinh(m + μ_i) e^{σ_i²/2} |
+  | regime_map | the most likely regime's forecast (exploratory) |
+
+  - With a linear reward, the belief-weighted forecast is the Bayes-consistent choice, and it equals SIW's regret-form stakes here. There is no information term, because the battery does not move prices.
+- **Primary quantity: V_R** = relative validation profit of regime over ar, (profit_regime − profit_ar) / |profit_ar|.
+  - 95% interval: a paired moving-block bootstrap over validation days (block 7 days, 2000 replicates, seed 20261030).
+  - Also reported: regime and ar against profile, each policy's share of perfect-foresight profit, profit by month, and regime_map.
+- **Other checks, from the PDF's plan item 2:**
+  - Regime-specific policies differ: the perfect-foresight action by hour of day, split by the training days' smoothed most likely regime.
+  - Regimes are identifiable: expected state durations, and agreement between filtered and smoothed most likely regimes on validation.
+- **Decision rule.**
+  - Material if V_R ≥ +5% and the interval excludes 0. Then a learning comparison is pre-registered next, with:
+    - **Arms:** per-regime case libraries combined by SIW; single library; deep RL with and without the belief; the MPC policies above; perfect foresight.
+    - **Test:** the untouched test period, plus the other regions.
+  - Otherwise the regime's value beyond a persistence forecast is small, and this design is documented as a null.
+- **Expectation, written now.** ar already captures short-run persistence. regime adds state-dependent persistence and spike-state tails. V_R is uncertain and plausibly 0–10%.
+- **Code and outputs:** `scripts/r2_battery_calibration.py` and `scripts/fetch_aemo_prices.py`. Data go to `data_public/aemo/` (git-ignored, public); aggregates to `results/r2_calibration/`.
