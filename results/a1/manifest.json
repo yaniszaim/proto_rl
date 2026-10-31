@@ -1,0 +1,25 @@
+{
+  "git_commit": "87f4133befa0eb47fdc72c8b0a5dff5a001b9d80+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "A1",
+  "worlds": [
+    "lit",
+    "hard"
+  ],
+  "agents": [
+    "mlp_belief",
+    "single_library",
+    "rnn_td3",
+    "varibad",
+    "mlp_label",
+    "rnn_td3_3x"
+  ],
+  "variants": {
+    "rnn_td3": "u1",
+    "varibad": "w16",
+    "mlp_label": "td3"
+  },
+  "wall_seconds": 38069.40845680237
+}

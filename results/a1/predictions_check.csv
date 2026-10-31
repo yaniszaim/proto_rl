@@ -1,0 +1,4 @@
+id,pass,detail
+hard_siw_beats_every_learner,True,"mlp_belief +1166 [+971, +1360], single_library +1033 [+800, +1266], rnn_td3 +1273 [+1064, +1482], varibad +1760 [+1586, +1934], mlp_label +1924 [+1642, +2206]"
+lit_no_learner_beats_siw,True,"mlp_belief -89 [-338, +159], single_library +129 [-300, +559], rnn_td3 +1209 [+847, +1570], varibad +402 [+107, +698], mlp_label -85 [-397, +226], rnn_td3_3x -32 [-263, +198]"
+lit_siw_within_3pct_of_oracle,True,"oracle 3319, SIW 3274: gap +1.4% (needs <= 3%)"

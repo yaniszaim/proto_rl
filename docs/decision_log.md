@@ -2073,3 +2073,39 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - SIW's hard-world advantage over end-to-end learners comes from combining per-regime policies by stakes and information, not from the case-based actors.
   - Making the actors interpretable (cases instead of networks) changes SIW's return by a few percent at most.
   - Plan item A6(iii) is done.
+
+## 2026-10-30 — A1 outcome: 3 of 3 met. SIW ties the best learners on the literature's benchmark and beats every learner, meta-RL baselines included, in the hard version
+
+- **Results** (A5's seeds 110–119, 100 test episodes):
+
+  | Agent | lit | hard |
+  |---|---|---|
+  | SIW | 3,274 | 1,662 |
+  | Belief network | 3,364 | 496 |
+  | Label-trained network | 3,359 | −262 |
+  | Recurrent TD3 at 3× budget | 3,307 | – |
+  | Single library | 3,145 | 629 |
+  | VariBAD-style | 2,872 | −98 |
+  | Recurrent TD3 | 2,065 | 389 |
+  | Oracle | 3,319 | 2,024 |
+
+- **Met:**
+  1. **Hard:** SIW beats every learner, with every interval above 0.
+     - Belief network: +1,166 [+971, +1,360].
+     - Single library: +1,033 [+800, +1,266].
+     - Recurrent TD3: +1,273 [+1,064, +1,482].
+     - VariBAD-style: +1,760 [+1,586, +1,934].
+     - Label-trained network: +1,924 [+1,642, +2,206].
+  2. **lit:** no learner beats SIW; every interval of SIW minus the learner reaches 0 or above.
+     - Belief network: −89 [−338, +159].
+     - Single library: +129 [−300, +559].
+     - Recurrent TD3: +1,209 [+847, +1,570].
+     - VariBAD-style: +402 [+107, +698].
+     - Label-trained network: −85 [−397, +226].
+     - Recurrent TD3 at 3× budget: −32 [−263, +198].
+  3. **lit:** SIW is within 1.4% of the oracle (3,274 against 3,319).
+- **Exploratory:**
+  - The recurrent agent is budget-limited: 2,065 at 1×, 3,307 at 3×, level with SIW.
+  - Giving a network the true regime during training does not help it. It ties the belief network in 'lit' and collapses in 'hard' (−262), presumably because it was trained on clean labels and is deployed on uncertain beliefs.
+  - VariBAD-style collapses in 'hard' (−98), as in development.
+- **Reading for the paper.** On the standard benchmark, SIW is as good as the strongest learners and the meta-RL baselines (given enough budget) while staying interpretable. Where mistakes are costly and identification is slow, it beats all of them by 1,000–1,900 per episode. Plan items A1, A6(i) and A6(ii) are done.

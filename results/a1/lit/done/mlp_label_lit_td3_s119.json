@@ -1,0 +1,1 @@
+{"agent": "mlp_label", "world": "lit", "variant": "td3", "seed": 119, "steps": 600000, "return": 3158.9695373684317, "secs": 2587.7177877426147, "updates": 590008, "curve": [], "vae": []}
