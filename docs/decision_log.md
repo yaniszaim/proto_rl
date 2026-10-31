@@ -2235,3 +2235,41 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Otherwise the regime's value beyond a persistence forecast is small, and this design is documented as a null.
 - **Expectation, written now.** ar already captures short-run persistence. regime adds state-dependent persistence and spike-state tails. V_R is uncertain and plausibly 0–10%.
 - **Code and outputs:** `scripts/r2_battery_calibration.py` and `scripts/fetch_aemo_prices.py`. Data go to `data_public/aemo/` (git-ignored, public); aggregates to `results/r2_calibration/`.
+
+## 2026-10-30 — R2 calibration outcome: price regimes are clear and change the best dispatch, but add little beyond the latest price
+
+- **Primary: V_R = +1.7% [−2.4%, +4.9%]**, with 206/366 validation days better. The decision value is **small** by the pre-registered rule. V_R is the regime-forecast policy against the AR-persistence policy, in validation profit.
+- **Validation profit, FY2024** (1 MW / 2 MWh battery):
+
+  | Policy | Profit | Share of perfect foresight |
+  |---|---|---|
+  | perfect foresight | $267,805 | 100% |
+  | regime | $151,461 | 56.6% |
+  | regime_map | $150,241 | 56.1% |
+  | ar | $148,986 | 55.6% |
+  | profile | $134,647 | 50.3% |
+
+  - ar beats profile by +10.6% [+0.6, +31.0], and regime beats profile by +12.5% [+3.8, +29.3]. Regime-weighted forecasts beat the most likely regime's by +0.8% [+0.1, +1.8].
+- **The regimes are real, identifiable and action-relevant.**
+  - A 3-state HMM on deseasonalised asinh prices finds three states (training shares and smoothed means):
+
+    | State | Share | Mean price | Negative | Above $300 |
+    |---|---|---|---|---|
+    | base | 45% | $58 | | |
+    | high | 28% | $221 | | 15.9% |
+    | oversupply | 26% | −$21 | 57% | |
+
+  - Expected durations are 8–11 h. Filtered and smoothed most likely states agree on 91% of validation half-hours.
+  - Perfect-foresight dispatch differs by state: at 07:00–09:00 it discharges in the high state and charges in the oversupply state.
+- **Reading.** The price itself reveals the regime almost immediately. So a regime-blind policy that conditions on the latest price (ar) already carries nearly all the regime's information. This is the fast-identification case: the easy robot worlds, where SIW ties the learners, and P7–P10, where a regime that is nearly observable through the state adds little over the state itself. What separates perfect foresight from every causal policy (44% of profit) is spike timing, which no regime model predicts here.
+- **Decision (pre-registered):** documented null; no R2 learning comparison on this design.
+- **Pattern across the real-data checks.**
+
+  | Check | Regimes identifiable? | Do they change the action? | Value beyond a strong regime-blind policy |
+  |---|---|---|---|
+  | D3, volatility | yes | only shade it | none |
+  | R1, smile dynamics | yes | only shade it | none |
+  | X4, allocation | yes | | none |
+  | R2, battery | yes, almost immediately | yes | small |
+
+  The settings where SIW wins clearly combine *slow* identification with regimes that change the action and asymmetric stakes; the robot hard worlds have all three. A real-data application has to be chosen for those properties, ideally with actions that affect what is observed (for example, inventory with censored demand). That choice is the researcher's.
