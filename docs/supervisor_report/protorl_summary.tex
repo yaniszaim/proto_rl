@@ -94,10 +94,11 @@ repeated on ten new random seeds.
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=\textwidth]{../../results/a5/x3e/hard_world_summary.png}
+\includegraphics[width=0.94\textwidth]{../../results/a5/x3e/hard_world_summary.png}
 \caption{HalfCheetah runs forward or backward according to a hidden goal that switches about five times per
 episode and is identified slowly; running the wrong way costs eight times more when the goal is backward. SIW
-reuses libraries trained on an easy version of the task. The learners (orange) see the exact belief.}
+reuses libraries trained on an easy version of the task. The learners (orange) see the exact belief, except the
+recurrent and VariBAD-style agents, which learn their own; the last network was trained with the true regime.}
 \end{figure}
 
 \textbf{1. Is SIW near-optimal where the exact answer is known?}
@@ -107,9 +108,10 @@ SIW is within 5.4\% in all twelve worlds; MAP is 33--141\% worse whenever one re
 as the theory predicts, down to the rate at which smooth policies wait at 50/50 (within 1\%).
 
 \textbf{2. Does it hold at robot scale, and when does it matter?}
-With fast identification and equal stakes, SIW ties the end-to-end learners. With slow identification and unequal
-stakes (Figure~1), it beats every learner, however trained, by 690--1,170 per episode in every seed; the stakes term
-alone is worth 585. The edge comes from the rule, not the actors: black-box networks combined by SIW also beat every
+On the standard switching-HalfCheetah benchmark (fast identification, equal stakes), no learner beats SIW, which
+is within 1.4\% of an agent told the regime. With slow identification and unequal stakes (Figure~1), SIW beats every
+learner, however trained, by 690--1,920 per episode in every seed, meta-RL agents included; the stakes term alone is
+worth 585. The edge comes from the rule, not the actors: black-box networks combined by SIW also beat every
 learner, and case libraries score within about 5\% of them, so interpretability costs almost nothing.
 
 \textbf{3. Does it rely on privileged information?}
@@ -132,13 +134,13 @@ turns a return of 3,318 into 1,357.
 SIW's small edge over averaging under fast identification did not replicate on new seeds. Gaits learned without
 labels do not blend, so SIW must then choose whole library actions. On a four-regime robot (Ant) with slow
 identification, one-step information is too short-sighted; measuring it over a short horizon fixes this in
-development runs, and a test on new seeds is queued.
+development, and a test on new seeds is running.
 
 \clearpage
 \section{Next Steps}
 
 \textbf{Priority: a convincing real-data application, supported by standard baselines and the missing theory, in
-time for KDD 2027 (February).} Item~3 is running and item~6 partly running; the others are next.
+time for KDD 2027 (February).} Item~3 is running; the others are next.
 
 \begin{enumerate}
 \item \textbf{Real-data hedging: regime-aware ProtoHedge against existing hedgers.}\par
@@ -156,10 +158,10 @@ shifting demand. First check on held-out data that regime-specific policies diff
 identified; then compare SIW with single-library and black-box policies on cost and tail risk.
 
 \item \textbf{Complete the controlled benchmarks (running).}\par
-\emph{Problem:} reviewers will expect standard meta-RL baselines and more than one robot.\par
-\emph{Test:} meta-RL baselines that learn their own belief, on the standard switching-HalfCheetah benchmark (80\%
-done), and a robot with four regimes, both on new seeds. Prediction: SIW beats every learner when mistakes are
-costly and identification is slow, and is not beaten otherwise.
+\emph{Problem:} reviewers will expect more than one robot; the meta-RL baselines are done (Section~3).\par
+\emph{Test:} a robot with four regimes (Ant) on new seeds, with SIW measuring information over a short horizon and
+the same learners as before. Prediction: SIW beats every learner when mistakes are costly and identification is
+slow, and is not beaten otherwise.
 
 \item \textbf{Bound SIW's gap to the Bayes agent.}\par
 \emph{Problem:} we have proved that SIW's spending on information is bounded, but not that its remaining belief risk
@@ -173,11 +175,11 @@ solved exactly.
 \emph{Test:} measure the regret of each candidate blend with the libraries' own value functions instead of a
 quadratic approximation, so that SIW blends only when blending helps.
 
-\item \textbf{Close the fairness gaps (partly running).}\par
-\emph{Problem:} a reviewer can argue the end-to-end learners were under-resourced or under-tuned.\par
-\emph{Test:} give the learners regime labels and three times the budget, and tune the baselines on development
-data at the same budget. (Combining black-box networks with the same rule is done: it shows the rule carries the
-gain.)
+\item \textbf{Tune the baselines at equal compute.}\par
+\emph{Problem:} a reviewer can argue the end-to-end learners were under-tuned.\par
+\emph{Test:} tune each learner's main settings on development seeds with the compute SIW's libraries used, then
+repeat the hard-world comparison on new seeds. (Training with the true regime, a larger budget, and black-box
+networks combined by the same rule are done; none closes the gap.)
 \end{enumerate}
 
 \end{document}
