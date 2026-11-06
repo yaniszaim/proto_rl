@@ -2660,3 +2660,20 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - A smoke test on synthetic regime-switching demand (no real data read) showed a problem with NSAA's theoretical threshold: 2√(ln(2T²/δ)/n) per term exceeds 1 for every realistic window at these horizons (T = 500: ln(2T²/δ) = 15.4). So NSAA never restarts and equals SAA exactly; it would be a strawman.
 - Chen et al. state that their experiments use κ = 1, following Keskin et al. (2023). R5 therefore uses that experimental constant: threshold = κ[√(ln(2T²/δ)/(t − l)) + √(ln(2T²/δ)/(t − s + 1))], with κ = 1 and δ = 0.1. On the synthetic series NSAA now restarts.
 - Nothing else is changed.
+
+## 2026-11-06 — R5b implementation note (the censored variant), before any real-data run
+
+- **KM-SAA (Huh et al. 2011):**
+  - The Kaplan–Meier product-limit estimate from past sales with stockout flags; order its critical-ratio quantile.
+  - When the estimate never reaches the ratio, order 1.1 × the largest observed sale (upward exploration).
+- **Chen et al. Algorithm 2:**
+  - A 200-point grid on [0, 3 × the burn-in maximum]; order the largest active candidate.
+  - Eliminate a candidate when its ĝ exceeds κ(h + b)√(ln(2T²/δ)/n), with κ = 1 and δ = 0.1, the experimental constant as in R5.
+  - Restart when the set empties or when the R5 sup-distance test, restricted to y ≤ the order on uncensored sales, fires.
+- **ES with stockout correction:** as in R4.
+- **Ours:**
+  - The R5 HMM is refitted every 28 days on the uncensored observed days; censored days are masked out of the fit.
+  - The daily filter uses the censored likelihood (log survival on a stockout).
+  - Each state's library is a Kaplan–Meier estimate over its past days, censoring flags kept. The order is the critical-ratio quantile of the belief-weighted KM mixture, falling back to the library maximum plus 0.1 in log space when it is not reached.
+  - The 60-day burn-in is observed uncensored for every method.
+- **Comparisons:** at critical ratio 0.7, ours against each baseline, with the same bootstrap as R5.
