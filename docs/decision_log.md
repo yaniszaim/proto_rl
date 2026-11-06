@@ -2748,3 +2748,12 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - Our level-tracking method returns expm1(level + deviation quantile), which can lie slightly below 0 (between −1 and 0) on low-volume days. A negative order is never better than ordering nothing, so the bug only overstates our own costs.
 - From now on orders are floored at 0 (`r5c_level_regimes.py`).
 - The R5c runs in progress for Rossmann, M5 and the countries keep the unfloored version. Their results are therefore slightly pessimistic for our method, and are reported as they are.
+
+## 2026-11-06 — R5 runtime note: Rossmann and M5 graded from deterministic recomputation
+
+- R5's Rossmann and M5 processes spent over an hour on the exploratory hindsight-tuned NSAA variants: 6 extra passes, each testing every past start date daily. They were stopped before producing any output.
+- R5's pre-registered predictions compare totals:
+  - P1: ours is cheaper than NSAA on every dataset at 0.7;
+  - P2: ours is cheaper than the best published method on ≥ 3 of 4 datasets.
+- The published baselines are deterministic and identical in R5c's runner, which computes them for Rossmann and M5 (raw and weekday-adjusted). R5's original level-band method is computed for Rossmann and M5 by `scripts/r5_grade.py` with the R5 code unchanged, and R5 is graded on totals from these.
+- The hindsight-tuned variants for Rossmann and M5 come from R5c: the 7-day window and ES with α = 0.3.
