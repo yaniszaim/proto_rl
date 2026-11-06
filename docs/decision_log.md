@@ -2742,3 +2742,9 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Secondary:** against the static base-stock and capped base-stock; by lead time and penalty; zero-stock days.
 - **Prediction, written now (P6):** ours is cheaper than the best forecasting baseline at L = 2, p = 9, and the gain grows with the lead time.
 - **Code:** `scripts/r6_lost_sales.py`; aggregates go to `results/r6/`.
+
+## 2026-11-06 — R5c note: orders floored at zero (conservative bug found while drawing a figure)
+
+- Our level-tracking method returns expm1(level + deviation quantile), which can lie slightly below 0 (between −1 and 0) on low-volume days. A negative order is never better than ordering nothing, so the bug only overstates our own costs.
+- From now on orders are floored at 0 (`r5c_level_regimes.py`).
+- The R5c runs in progress for Rossmann, M5 and the countries keep the unfloored version. Their results are therefore slightly pessimistic for our method, and are reported as they are.

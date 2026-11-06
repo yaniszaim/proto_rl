@@ -82,7 +82,7 @@ def run_level(series: list[dict], crs, alpha: float, K: int, censored: bool = Fa
                         o = np.argsort(vals)
                         cw = np.cumsum(wts[o]) / wts.sum()
                         dq = vals[o][min(np.searchsorted(cw, cr - 1e-12), len(vals) - 1)]
-                    out[i][cr][t] = np.expm1(base + dq)
+                    out[i][cr][t] = max(0.0, float(np.expm1(base + dq)))
                 # observe day t
                 x = s["x"][t]
                 if censored:
