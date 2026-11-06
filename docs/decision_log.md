@@ -2564,3 +2564,16 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Against gbm it is uncertain. gbm forecasts well but learns from uncensored lags and sees censored ones at test.
   - Against gbm_belief it is open.
 - **Code:** `scripts/r4c_inventory_test.py`. Aggregates go to `results/r4c/`; the test period is read only by this run.
+
+## 2026-11-06 — R4c amendment before the test run: a censoring-aware forecaster; rehearsal on validation data
+
+- **Rehearsal.** I ran the full R4c pipeline on validation data only (`--rehearsal`: fit 2012–13, score 2014; no test day read; outputs in `results/r4c_rehearsal/`). It ran without errors.
+  - Pooled, case-library SIW beat gbm by +11.1% [+8.5, +13.6].
+  - At ratio 0.5, gbm stocked nothing on 83% of days. It learned from uncensored lags and, deployed, sees capped sales: the censoring trap.
+  - gbm_belief was the best policy at both ratios: 306k vs siw_cases 309k at 0.5, and 625k vs 657k at 0.8.
+- **Amendment (before the test run).** A regime-blind forecaster that only fails through naive training would be a weak bar. I am adding **gbm_cens**:
+  - the same model and features;
+  - trained on fit-period histories replayed under the blind weekday quantile at the same critical ratio, so its lags are censored sales and its stockout flags are informative;
+  - target: the day's demand.
+
+  The primary comparison (against gbm) and every other choice are unchanged. gbm_cens is reported as the strongest regime-blind learner, and gbm_belief as the strongest learner overall.
