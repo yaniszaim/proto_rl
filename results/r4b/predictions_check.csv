@@ -1,0 +1,4 @@
+id,pass,detail
+Q1_info_gain_low_volume_cr050,False,"+0.00% [+0.00%, +0.00%], kappa 0.0"
+Q2_low_gain_cr050_ge_cr080,True,+0.00% vs -0.06%
+Q3_low_ge_mid_each_ratio,False,"CR 0.5: +0.00% vs +0.00%, CR 0.65: -0.24% vs +0.00%, CR 0.8: -0.06% vs -0.32%"

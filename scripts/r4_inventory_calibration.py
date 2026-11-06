@@ -39,7 +39,7 @@ N_BOOT, BOOT_SEED = 2000, 20261106
 
 
 # ----------------------------------------------------------------------------------------------- data
-def load() -> dict:
+def load(group: str = "mid") -> dict:
     cal = pd.read_csv(M5 / "calendar.csv", usecols=["date", "wday"], parse_dates=["date"])
     n_tr = int((cal.date <= TRAIN_END).sum())
     n_va = int((cal.date <= VAL_END).sum()) - n_tr
@@ -55,7 +55,8 @@ def load() -> dict:
             cur = cur + 1 if v == 0 else 0
             best = max(best, cur)
         return best
-    ok = np.where((m >= 3) & (m < 30))[0]
+    lo, hi = {"mid": (3, 30), "low": (0.5, 3)}[group]
+    ok = np.where((m >= lo) & (m < hi))[0]
     ok = ok[[maxrun(last[i]) <= 14 for i in ok]]
     rng = np.random.default_rng(SEED)
     pick = np.sort(rng.choice(ok, N_SERIES, replace=False))
@@ -232,7 +233,104 @@ def es_alpha(D: np.ndarray, wday: np.ndarray, prof: np.ndarray, init: np.ndarray
 
 
 # ----------------------------------------------------------------------------------------------- main
+def set_costs(p_cost: float) -> None:
+    global P_COST, CR
+    P_COST = float(p_cost)
+    CR = P_COST / (P_COST + H_COST)
+
+
+def r4b() -> None:
+    """R4b: information-term dose-response over volume group x critical ratio (decision log 2026-11-06)."""
+    out = ROOT / "results" / "r4b"
+    out.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    kappas = [0.0, 0.1, 0.25, 0.5, 1.0, 2.0]
+    rng = np.random.default_rng(BOOT_SEED)
+    rows, trap_rows = [], []
+    for group in ("low", "mid"):
+        data = load(group)
+        D, wday, n_tr, n_va = data["D"], data["wday"], data["n_tr"], data["n_va"]
+        fit_sl, sim_sl, val_sl = slice(n_tr - 730, n_tr), slice(n_tr - 365, n_tr), slice(n_tr, n_tr + n_va)
+        Dtr = D[:, fit_sl]
+        prof = np.stack([np.array([Dtr[s][wday[fit_sl] == w].mean() for w in range(7)]) for s in range(len(D))])
+        prof = np.maximum(prof, 1e-3)
+        prof = prof / prof.mean(1, keepdims=True)
+        hmm = fit_hmm(Dtr, prof, wday[fit_sl])
+        print(f"[{time.time() - t0:5.0f}s] {group}: {data['n_eligible']} eligible; median lambda "
+              f"{np.round(np.median(hmm['lam'], 0), 2)}; median stay {np.round(np.median(np.diagonal(hmm['A'], axis1=1, axis2=2), 0), 3)}", flush=True)
+
+        def belief_at(day_end):
+            b = hmm["pi"].copy()
+            for t in range(n_tr - 730, day_end):
+                if t > n_tr - 730:
+                    b = np.einsum("sr,srk->sk", b, hmm["A"])
+                b = b * np.exp(log_pois(D[:, t, None], hmm["lam"] * prof[:, wday[t], None]))
+                b /= b.sum(1, keepdims=True)
+            return b
+
+        def es_level(day_end):
+            return np.maximum((D[:, day_end - 28:day_end] / prof[:, wday[day_end - 28:day_end]]).mean(1), 1e-3)
+
+        b_sel, lvl_sel, b_val, lvl_val = belief_at(sim_sl.start), es_level(sim_sl.start), belief_at(n_tr), es_level(n_tr)
+        for p_cost in (1.0, 1.857, 4.0):
+            set_costs(p_cost)
+            alpha = es_alpha(D[:, n_tr - 730:n_tr - 365], wday[n_tr - 730:n_tr - 365], prof, es_level(n_tr - 730 + 28))
+            sel = {k: simulate("siw" if k > 0 else "stakes", D[:, sim_sl], wday[sim_sl], hmm, prof, b_sel, lvl_sel, alpha,
+                               kappa=k)["cost"].sum() for k in kappas}
+            kappa = min(kappas, key=lambda k: (sel[k], k))
+            blind_q = np.stack([np.array([np.quantile(Dtr[s][wday[fit_sl] == w], CR, method="inverted_cdf") for w in range(7)])
+                                for s in range(len(D))]).astype(int)
+            res = {}
+            for pol in ("blind", "es_cens", "avg", "map", "stakes", "siw"):
+                res[pol] = simulate(pol if not (pol == "siw" and kappa == 0) else "stakes", D[:, val_sl], wday[val_sl], hmm,
+                                    prof, b_val, lvl_val, alpha, kappa=kappa, blind_q=blind_q)
+            cost = {k: v["cost"].sum(1) for k, v in res.items()}
+            bi = rng.integers(0, len(D), (N_BOOT, len(D)))
+            for cand, base in (("siw", "stakes"), ("stakes", "avg"), ("stakes", "map"), ("siw", "es_cens"), ("siw", "blind")):
+                c, bb = cost[cand], cost[base]
+                bs = 1 - c[bi].sum(1) / bb[bi].sum(1)
+                rows.append({"group": group, "critical_ratio": round(CR, 3), "kappa": kappa, "candidate": cand, "baseline": base,
+                             "cost_reduction": 1 - c.sum() / bb.sum(), "lo": np.quantile(bs, 0.025), "hi": np.quantile(bs, 0.975),
+                             "series_better": int((c < bb).sum())})
+            for pol, r in res.items():
+                trap_rows.append({"group": group, "critical_ratio": round(CR, 3), "policy": pol, "cost": r["cost"].sum(),
+                                  "zero_stock_days": float((r["q"] == 0).mean()), "stockout_rate": float(r["stockout"].mean()),
+                                  "mean_stock": float(r["q"].mean())})
+            print(f"[{time.time() - t0:5.0f}s] {group} CR {CR:.2f}: kappa {kappa}; siw vs stakes "
+                  f"{rows[-5]['cost_reduction']:+.2%} [{rows[-5]['lo']:+.2%}, {rows[-5]['hi']:+.2%}]", flush=True)
+    comp = pd.DataFrame(rows)
+    comp.to_csv(out / "comparisons.csv", index=False)
+    pd.DataFrame(trap_rows).to_csv(out / "policies.csv", index=False)
+    g = lambda grp, cr: comp[(comp.group == grp) & (comp.critical_ratio == cr) & (comp.candidate == "siw") & (comp.baseline == "stakes")].iloc[0]
+    q1 = g("low", 0.5)
+    checks = [("Q1_info_gain_low_volume_cr050", bool(q1.cost_reduction > 0 and q1.lo > 0),
+               f"{q1.cost_reduction:+.2%} [{q1.lo:+.2%}, {q1.hi:+.2%}], kappa {q1.kappa}"),
+              ("Q2_low_gain_cr050_ge_cr080", bool(g("low", 0.5).cost_reduction >= g("low", 0.8).cost_reduction),
+               f"{g('low', 0.5).cost_reduction:+.2%} vs {g('low', 0.8).cost_reduction:+.2%}"),
+              ("Q3_low_ge_mid_each_ratio", bool(all(g("low", cr).cost_reduction >= g("mid", cr).cost_reduction for cr in (0.5, 0.65, 0.8))),
+               ", ".join(f"CR {cr}: {g('low', cr).cost_reduction:+.2%} vs {g('mid', cr).cost_reduction:+.2%}" for cr in (0.5, 0.65, 0.8)))]
+    pd.DataFrame([{"id": i, "pass": p, "detail": d} for i, p, d in checks]).to_csv(out / "predictions_check.csv", index=False)
+    f = lambda v: f"{v:+.2%}"
+    lines = ["# R4b: does SIW's information term pay on real demand? (M5, validation 2014)", "",
+             f"**Pre-registered:** {sum(p for _, p, _ in checks)}/3 checks hold.", "", "| Check | Pass | Detail |", "|---|---|---|"]
+    lines += [f"| {i} | {'✓' if p else '✗'} | {d} |" for i, p, d in checks]
+    lines += ["", "| Group | Critical ratio | kappa | Candidate | Baseline | Cost reduction | 95% interval | Series better |",
+              "|---|---|---|---|---|---|---|---|"]
+    for _, r in comp.iterrows():
+        lines.append(f"| {r.group} | {r.critical_ratio} | {r.kappa} | {r.candidate} | {r.baseline} | {f(r.cost_reduction)} | "
+                     f"[{f(r.lo)}, {f(r.hi)}] | {r.series_better}/200 |")
+    pol = pd.DataFrame(trap_rows)
+    lines += ["", "Days with no stock (the trap), by policy:", "", "```",
+              pol.pivot_table(index=["group", "critical_ratio"], columns="policy", values="zero_stock_days").round(4).to_string(), "```"]
+    (out / "SUMMARY.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines[:8]))
+    print(f"done in {time.time() - t0:.0f}s")
+
+
 def main() -> None:
+    if "--r4b" in sys.argv:
+        r4b()
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     data = load()

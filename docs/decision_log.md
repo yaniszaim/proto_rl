@@ -2469,3 +2469,35 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Also reported:** zero-stock (trap) days for every rule; averaging and MAP against stakes; the forecasters.
 - **Expectation, written now.** Q1 is uncertain, because the fitted states are short-lived and identification is fast. Q2 and Q3 follow the theory's direction if any information value exists.
 - **Code:** `scripts/r4_inventory_calibration.py` with options for the group, ratio and κ grid. The R4 configuration is unchanged.
+
+## 2026-11-06 — R4b outcome: 1 of 3; SIW's information term does not pay on real demand, but tracking the regime and the stakes term do
+
+- **Pre-registered:** 1/3 checks hold.
+  - **Q1 fails.** In the low-volume group at ratio 0.5, the training year selects κ = 0, so SIW equals stakes: +0.00%.
+  - **Q2 holds, trivially:** +0.00% vs −0.06%.
+  - **Q3 fails.** At ratio 0.65, low −0.24% vs mid 0.
+  - Across all six group-by-ratio settings, the information term's best effect is 0 and it is otherwise slightly negative (−0.06% to −0.32%).
+- **What does pay** (validation 2014; 95% bootstrap intervals over series; all intervals exclude 0 unless noted):
+
+  | Group, ratio | SIW vs es_cens | SIW vs blind | stakes vs MAP | stakes vs averaging |
+  |---|---|---|---|---|
+  | low, 0.5 | +7.0% | +7.6% | +5.2% | +5.0% |
+  | low, 0.65 | +12.2% | +7.5% | +4.2% | +1.3% |
+  | low, 0.8 | +14.7% | +7.0% | +4.5% | −0.8% (n.s.) |
+  | mid, 0.5 | +28.0% | +18.2% | +6.7% | +4.3% |
+  | mid, 0.65 | +24.9% | +18.6% | +4.9% | −0.3% (n.s.) |
+  | mid, 0.8 | +24.8% | +19.0% | +5.0% | −2.1% |
+
+  - es_cens is the adaptive forecaster; blind is the static weekday quantile.
+  - Stakes beats MAP everywhere. Stakes beats averaging where the cost ratio is low.
+  - The adaptive forecaster sits at zero stock on 17–83% of days (the censoring trap). The regime rules do so far less, except where zero stock is actually optimal: low volume at ratio 0.5, where the static quantile also stocks nothing 25% of the time.
+- **Reading.**
+  - On real retail demand, the regime belief with a stockout-aware filter carries the gain over standard practice. The stakes form of the rule beats MAP everywhere, and beats averaging when stocking less is optimal.
+  - The information term, which wins in the robot tasks and the action-revealed exact-Bayes worlds, does not pay here. Stockouts are themselves informative, and the fitted demand states are short-lived, so identification is fast.
+  - The theory's information prediction failed on this data, and it is reported as failed.
+- **Next (R4c):** the learning comparison on the untouched test period, with:
+  - per-regime case libraries combined by SIW, which reduces to stakes where κ = 0 is selected;
+  - stronger regime-blind baselines: an adaptive empirical quantile, and quantile regression on lagged sales;
+  - deep RL with and without the belief.
+
+  Pre-registered separately.
