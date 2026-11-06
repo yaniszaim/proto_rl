@@ -2654,3 +2654,9 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - **P2:** ours is cheaper than the best published method on at least 3 of the 4 datasets at 0.7.
   - **Expectation:** our gains come where regimes recur and can reuse old cases (flu seasons, COVID waves, promotions). Single-series datasets give wide intervals.
 - **Code:** `scripts/r5_newsvendor_benchmark.py`; aggregates go to `results/r5/`.
+
+## 2026-11-06 — R5 amendment before any real-data run: NSAA's experimental threshold constant
+
+- A smoke test on synthetic regime-switching demand (no real data read) showed a problem with NSAA's theoretical threshold: 2√(ln(2T²/δ)/n) per term exceeds 1 for every realistic window at these horizons (T = 500: ln(2T²/δ) = 15.4). So NSAA never restarts and equals SAA exactly; it would be a strawman.
+- Chen et al. state that their experiments use κ = 1, following Keskin et al. (2023). R5 therefore uses that experimental constant: threshold = κ[√(ln(2T²/δ)/(t − l)) + √(ln(2T²/δ)/(t − s + 1))], with κ = 1 and δ = 0.1. On the synthetic series NSAA now restarts.
+- Nothing else is changed.
