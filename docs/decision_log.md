@@ -2698,3 +2698,9 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - **C2:** on the fresh epidemic countries, R5c is cheaper than the √T moving window when pooled (bootstrap over countries).
   - **C3 (censored, 0.7):** R5c is cheaper than KM-SAA and than Chen Algorithm 2 on Rossmann and on M5.
 - **Exploratory:** against the hindsight-tuned 7-day window and ES (expected to win on the epidemic series), and the original R5 method.
+
+## 2026-11-06 — R5b/R5c engineering note (no design change)
+
+- The Kaplan–Meier quantile was a Python loop called every day for every series, and on M5 it would have taken hours per critical ratio. It is replaced by a vectorised version that returns identical values: 0 mismatches in 3,000 random cases, with and without weights.
+- R5c's censored runs are limited to critical ratio 0.7, the ratio of the pre-registered C3. The R5c countries run, already in progress, also produces 0.5 and 0.9.
+- The slow R5c and R5b runs on Rossmann and M5 were stopped before producing any comparison and restarted with the fast code. Their progress lines had shown only baseline totals. R5b on Rossmann and M5 will be rerun after R5c.

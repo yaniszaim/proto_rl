@@ -32,21 +32,36 @@ OUT = ROOT / "results" / "r5b"
 CRS = (0.7,)
 
 
-def km_quantile(y: np.ndarray, c: np.ndarray, cr: float, w: np.ndarray | None = None) -> float:
-    """Kaplan-Meier CR-quantile from observations y with censoring flags c (1 = demand >= y), optional weights."""
+def km_quantile_slow(y: np.ndarray, c: np.ndarray, cr: float, w: np.ndarray | None = None) -> float:
+    """Reference implementation (loop), kept for the equivalence check."""
     if len(y) == 0:
         return np.nan
     w = np.ones(len(y)) if w is None else w
-    o = np.lexsort((c, y))                         # uncensored before censored at ties
+    o = np.lexsort((c, y))
     y, c, w = y[o], c[o], w[o]
     at_risk = np.cumsum(w[::-1])[::-1]
-    surv, F = 1.0, None
+    surv = 1.0
     for i in range(len(y)):
         if not c[i]:
             surv *= 1 - w[i] / at_risk[i]
             if 1 - surv >= cr - 1e-12:
                 return y[i]
-    return np.nan                                   # the estimate never reaches the ratio
+    return np.nan
+
+
+def km_quantile(y: np.ndarray, c: np.ndarray, cr: float, w: np.ndarray | None = None) -> float:
+    """Kaplan-Meier CR-quantile from observations y with censoring flags c (1 = demand >= y), optional weights;
+    uncensored observations come before censored ones at ties (vectorised; identical to km_quantile_slow)."""
+    if len(y) == 0:
+        return np.nan
+    y = np.asarray(y, float); c = np.asarray(c).astype(bool)
+    w = np.ones(len(y)) if w is None else np.asarray(w, float)
+    o = np.lexsort((c, y))
+    y, c, w = y[o], c[o], w[o]
+    at_risk = np.cumsum(w[::-1])[::-1]
+    S = np.cumprod(np.where(c, 1.0, 1 - w / at_risk))
+    hit = np.flatnonzero(~c & (1 - S >= cr - 1e-12))
+    return y[hit[0]] if len(hit) else np.nan
 
 
 def run_km(x: np.ndarray, cr: float) -> np.ndarray:
