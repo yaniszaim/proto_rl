@@ -2677,3 +2677,24 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Each state's library is a Kaplan–Meier estimate over its past days, censoring flags kept. The order is the critical-ratio quantile of the belief-weighted KM mixture, falling back to the library maximum plus 0.1 in log space when it is not reached.
   - The 60-day burn-in is observed uncensored for every method.
 - **Comparisons:** at critical ratio 0.7, ours against each baseline, with the same bootstrap as R5.
+
+## 2026-11-06 — R5c pre-registration: the level-tracking regime variant, frozen on the two seen series, confirmed on unseen data
+
+- **What R5 and R5b showed on the two single series** (COVID-US, NYC ILI; Rossmann and M5 outputs not yet read):
+  - Our level-band regimes (4 states on log demand) cannot follow strongly trending series. At 0.7, COVID costs 42% more than the weekday-adjusted moving window, and ILI is level with it. In the censored variant, COVID costs 115% more than KM-SAA, while on ILI ours is best (+44% vs KM-SAA, +92% vs Chen Algorithm 2, +74% vs ES-cens).
+  - P2 of R5 (best published on ≥ 3 of 4 datasets) has therefore already failed; it will be graded and reported when all R5 runs finish.
+- **Development** (on COVID-US and NYC ILI only, which were already seen).
+  - The variant tracks the level of log demand continuously (exponential weighting, weekday-adjusted). The hidden regime governs the one-step deviation from that level. Case libraries hold past deviations per state, and the order is the level plus the critical-ratio quantile of the belief-weighted deviation mixture.
+  - Grid α ∈ {0.05, 0.1, 0.2, 0.3} × K ∈ {2, 3, 4}; geometric-mean cost relative to the moving window at 0.7. Best: **α = 0.3, K = 4** (COVID 0.99×, ILI 0.68×).
+  - On these trending epidemic series, a 7-day weekday-adjusted window chosen in hindsight is much better still (0.61× and 0.42×). Recorded as such.
+- **Frozen method (R5c):** α = 0.3, K = 4, refit every 28 days, 5 EM starts.
+  - Under censoring: the HMM is fitted on uncensored days; the filter uses the censored likelihood; libraries are Kaplan–Meier estimates; on a stockout day the level is updated with the belief-weighted conditional mean deviation given the stockout.
+- **Confirmation data** (not used in development):
+  1. **Rossmann** (1,115 stores) and **M5** (R5's 600 series). Their R5 and R5b outputs exist on disk but have not been read, and will be read only after this entry is committed.
+  2. **Fresh epidemic series:** Our World in Data daily tests per 1,000 for every country other than the US with at least 500 consecutive days of positive daily values (the longest such run per country).
+- **Protocol:** as in R5 and R5b (60-day burn-in, scaling, costs, ratios 0.5, 0.7 and 0.9), with the published methods at their pre-specified settings plus the exploratory hindsight-tuned versions.
+- **Predictions** (uncensored, ratio 0.7):
+  - **C1:** R5c is cheaper than the best published method on Rossmann and on M5 (each > 0, interval excluding 0).
+  - **C2:** on the fresh epidemic countries, R5c is cheaper than the √T moving window when pooled (bootstrap over countries).
+  - **C3 (censored, 0.7):** R5c is cheaper than KM-SAA and than Chen Algorithm 2 on Rossmann and on M5.
+- **Exploratory:** against the hindsight-tuned 7-day window and ES (expected to win on the epidemic series), and the original R5 method.
