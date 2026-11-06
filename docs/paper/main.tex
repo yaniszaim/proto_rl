@@ -53,10 +53,10 @@ switches from time to time: the volatility state of a market, the demand level o
 An agent that knows the regime can act on it; one that does not must infer it from data and act under the remaining
 uncertainty. Where decisions carry real money or risk, the agent should also be able to say why it acted.
 
-Case-based, or prototype, policies give that explanation by construction~\cite{todo}: the action is a weighted
+Case-based, or prototype, policies give that explanation by construction~\cite{chen2019protopnet,kenny2023pwnet}: the action is a weighted
 combination of actions taken in real past situations, with weights given by similarity, so a decision reads ``I act
 this way because today resembles these cases''. Recent work shows that such policies can match black-box networks in
-hedging (ProtoHedge) and in continuous control (ProtoSAC). Neither has a notion of regime.
+hedging (ProtoHedge)~\cite{faloughi2025protohedge} and in continuous control (ProtoSAC)~\cite{protosac2026}. Neither has a notion of regime.
 
 The natural extensions are simple. One can (i) feed the belief over regimes as one more input to a single case-based
 policy, or (ii) keep one case library per regime and combine their recommendations through the belief, by probability
@@ -381,9 +381,47 @@ Battery storage & yes & no & yes & $+1.7\%$ (n.s.)\\
 % =====================================================================================================================
 \section{Related work}
 
-\todo{Prototype and case-based policies (ProtoHedge, ProtoSAC, ...); regime-switching and partially observed control
-(IMM, cautious and dual control, MMAC); meta-RL and belief-based RL (RL$^2$, VariBAD, nonstationary task inference);
-interpretable RL; censored-demand inventory learning; hedging under regimes.}
+\paragraph{Case-based and prototype policies.} Prototype networks explain predictions by similarity to learned or real
+examples~\cite{chen2019protopnet}, and the idea has been carried to reinforcement learning, where an action is a
+combination of prototypical states' actions~\cite{kenny2023pwnet,ragodos2022protox}, to hedging
+(ProtoHedge)~\cite{faloughi2025protohedge} and to continuous control (ProtoSAC)~\cite{protosac2026}. Surveys of
+interpretable RL~\cite{glanois2024survey,milani2024survey} and the case for interpretable models in high-stakes
+decisions~\cite{rudin2019stop} motivate this line. None of these policies has a notion of a hidden regime; we show that
+adding one as a feature inherits a turn-off failure, and give a combination rule that avoids it.
+
+\paragraph{Hidden regimes and task inference.} Decisions under a hidden, switching regime are partially observed
+problems~\cite{kaelbling1998planning}; hidden-parameter and latent MDPs~\cite{doshivelez2016hipmdp,kwon2021latent}
+and Bayes-adaptive RL~\cite{duff2002thesis,guez2012bamcp} study them in general. Meta-RL agents learn to infer the task
+from experience, with recurrent policies (RL$^2$)~\cite{duan2016rl2,wang2016learning}, probabilistic context
+encoders (PEARL)~\cite{rakelly2019pearl} or variational beliefs (VariBAD)~\cite{zintgraf2020varibad}; non-stationary
+variants track tasks that change within an episode~\cite{xie2021lilac,bing2023tigr,qi2025timrl,liang2024dynamite}.
+These methods learn black-box policies over a learned belief. We compare against RL$^2$- and VariBAD-style agents and
+find they fail where identification is slow and mistakes are costly, the regime our analysis predicts.
+
+\paragraph{Classical counterparts.} Our rules have names in adaptive and switching control. Probability blending of
+controllers is interacting-multiple-model control~\cite{blom1988imm,athans1977mmac}; acting on the most likely model
+is certainty equivalence; the stakes blend is the cautious controller and, with quadratic values, QMDP~\cite{littman1995qmdp};
+and SIW's information term is an explicit dual-control bonus~\cite{feldbaum1960dual,wittenmark1995overview}, related
+to information-directed sampling~\cite{russo2018ids}. The turn-off of continuous blends at uninformative actions
+echoes Mookerjee and Bar-Shalom's analysis of dual control~\cite{mookerjee1989dual}. Our contribution is the analysis
+of when and why these rules fail for policies built from cases, the waiting-time and information-price bounds, and the
+evidence at scale.
+
+\paragraph{Operations under shifting and censored demand.} The non-stationary newsvendor has data-driven policies with
+regret guarantees: moving windows~\cite{keskin2023nonstationary}, shrinking windows with and without
+predictions~\cite{an2025nonstationary}, and detection with restarts~\cite{chen2025restart}. With censored demand, the
+Bayesian literature shows that the optimal order is higher than the myopic one, to learn~\cite{lariviere1999stalking,ding2002censored},
+and Kaplan--Meier policies learn the demand distribution from sales~\cite{huh2011kaplanmeier}; feature-based
+newsvendor models learn orders from covariates~\cite{ban2019bignewsvendor}. Lost-sales inventory with lead times has a
+standard test-bed~\cite{zipkin2008old}, capped base-stock policies~\cite{xin2021cbs} and deep RL
+studies~\cite{gijsbrechts2022drl}; the M5 data~\cite{makridakis2022m5} has been used to study how forecast accuracy
+translates into inventory performance~\cite{theodorou2025m5inventory}. We benchmark against these methods on their
+public datasets.
+
+\paragraph{Hedging under regimes.} Deep Hedging learns hedges under frictions~\cite{buehler2019deep}; minimum-variance
+deltas correct the Black--Scholes delta for the joint moves of price and volatility~\cite{hull2017optimal}, and
+regime-dependent versions improve on implied deltas~\cite{alexander2012regime}. Regime-switching models are standard
+in asset allocation~\cite{hamilton1989new,ang2002international,nystrup2015regime}.
 
 % =====================================================================================================================
 \section{Limitations}
