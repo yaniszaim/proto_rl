@@ -11,6 +11,7 @@
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\Kbar}{\bar K}
+\newcommand{\Var}{\operatorname{Var}}
 \newcommand{\argmin}{\operatorname*{arg\,min}}
 \newcommand{\argmax}{\operatorname*{arg\,max}}
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}
@@ -439,8 +440,62 @@ falls back to whole library actions.
 \bibliography{../related_work/references}
 
 \appendix
-\section{Proofs and checks}
-\todo{Condensed from docs/theory/propositions.tex.}
-\label{p:threshold-app}
+\section{Proofs}\label{app:proofs}
+
+Throughout, two regimes $i\in\{1,2\}$ with recommendations $\mu_i$ and stakes $k_i>0$; $p=b_1$; $\Kbar=\sum_ib_ik_i$;
+$\Delta=\mu_1-\mu_2$. For the dynamic results we use the switching linear--quadratic world
+$x_{t+1}=Ax_t+g_{z_t}a_t+d_{z_t}+\sigma\varepsilon_t$ with cost $h_{z_t}x_{t+1}^2+\rho a_t^2$, in which the regime is
+seen only through the transitions. In a \emph{mirror world} $g_2=-g_1$, $d_1=d_2$, equal costs and symmetric switching
+with probability $\epsilon$.
+
+\paragraph{Proposition~\ref{p:stakes} (stakes).} $L(a)=\sum_ib_ik_i(a-\mu_i)^2$ is a convex quadratic with
+$L'(a)=2\Kbar(a-a^\star)$, so its minimizer is $a^\star=\sum_i(b_ik_i/\Kbar)\mu_i$ and $L(a)-L(a^\star)=\Kbar(a-a^\star)^2$.
+For averaging, $a_{\rm AVG}-a^\star=(b_1-c^\star_1)\Delta$ with $b_1-c^\star_1=b_1b_2(k_2-k_1)/\Kbar$; for MAP choosing
+regime $j$, $\mu_j-a^\star=c^\star_{-j}(\mu_j-\mu_{-j})$ with $c^\star_{-j}=b_{-j}k_{-j}/\Kbar$. Substituting gives the two
+losses. For general convex regrets $Q_i(a)-Q_i(\mu_i)$, the belief-weighted regret is nonincreasing below $\min_i\mu_i$
+and nondecreasing above $\max_i\mu_i$, so its minimizer is a blend of the recommendations; in the newsvendor it is the
+critical-ratio quantile of the demand mixture, which is the stakes action used in Section~\ref{sec:real}.
+
+\paragraph{Proposition~\ref{p:turnoff} (turn-off and waiting).} \emph{Turn-off.} If $\pi(x,\cdot)$ is continuous on
+$[0,1]$ with $\pi(x,1)$ and $\pi(x,0)$ of opposite signs, the intermediate value theorem gives $p^\ast$ with
+$\pi(x,p^\ast)=0$. In a mirror world the next state's density at $a=0$ is the same under both regimes, so the
+observation carries no information. A case-based policy with Gaussian similarity in $(x,p)$ and cases at confident beliefs
+$p_k\in\{0,1\}$ acts with $\pi=\lambda\bar\pi_1+(1-\lambda)\bar\pi_2$, where $\lambda(x,p)=1/(1+r(x)e^{-(2p-1)/(2h_p^2)})$
+is logistic in $p$ (split the sums by group; the belief factor of the similarities has ratio $e^{(2p-1)/(2h_p^2)}$), so it
+is continuous in the belief. \emph{Bayes jumps.} In a mirror world the Bayes action at $1-p$ is minus the Bayes action
+at $p$; if it is unique near $p=\tfrac12$ with a nonzero one-sided limit, the two one-sided limits are opposite.
+\emph{Waiting.} Write $\ell_t=\log\frac{p_t}{1-p_t}$. The belief update is $\ell_{t+1}=m(\ell_t+\Delta_t)$, where
+$\Delta_t=2ga_ty_t/\sigma^2$ is the log-likelihood ratio and $m$ is the switching step, with $|m(u)|\le(1-2\epsilon)|u|$.
+If $|\pi|\le L|p-\tfrac12|$, then $|a_t|\le L|\ell_t|/4$ and $|\Delta_t|\le(B+K|\xi_t|)|\ell_t|$ with $K=gL/(2\sigma)$ and
+$B=Kg\bar a/\sigma$, so $\log|\ell_t|\le\log\delta+\sum_{s<t}\log(1+B+K|\xi_s|)$ on every path. Leaving the band
+$|\ell|<\ell^\ast$ by time $T$ needs the sum to exceed $\log(\ell^\ast/\delta)$, which by Markov's inequality has
+probability at most $T m_L/\log(\ell^\ast/\delta)$ with $m_L=\E\log(1+B+K|\xi|)$. Linearizing around $\ell=0$ for
+$\pi=\varphi(p)\nu(x)$ with slope $\beta=\varphi'(\tfrac12)$ gives $\ell_{t+1}\approx(1-2\epsilon)(1+\kappa_t\xi_t)\ell_t$
+with $\kappa_t=\beta g\nu(x_t)/(2\sigma)$, whose log-growth rate is $\Lambda(\beta)=\log(1-2\epsilon)+\E f(\kappa)$ with
+$f(\kappa)=\E\log|1+\kappa\xi|$; the ergodic theorem gives $\tau_\delta/\log(1/\delta)\to1/\Lambda$ when $\Lambda>0$.
+
+\paragraph{Proposition~\ref{p:stall} (MAP stalls).} On an uninformative state--action pair the likelihood ratio is one, so
+the belief only moves by switching: $p_{t+1}-\tfrac12=(2s-1)(p_t-\tfrac12)$ with $s$ the stay probability. Since
+$0<2s-1<1$, the sign of $p_t-\tfrac12$ never changes and MAP keeps following the same library. If SIW's objective at
+$p=\tfrac12$ is maximized by an informative blend with a margin bounded away from zero, continuity in $p$ extends the
+preference to $|p-\tfrac12|<\delta$, which the recursion reaches within
+$\lceil\log(|p_0-\tfrac12|/\delta)/\log\frac1{2s-1}\rceil$ steps.
+
+\paragraph{Proposition~\ref{p:price} (price of information).} Let $V^\ast_t(x,i)$ be the oracle's value and
+$Q_i(t,x,a)$ its action value. With unbounded actions, $Q_i-V^\ast_t(x,i)=D_i(a-\mu_i)^2$. Whatever the policy, the law of
+$(x_{t+1},z_{t+1})$ given $(x_t,z_t,a_t)$ is fixed, so $\E[c_t+\gamma V^\ast_{t+1}\mid\text{history},z_t]=Q_{z_t}(t,x_t,a_t)$;
+summing $\gamma^t[c_t+\gamma V^\ast_{t+1}-V^\ast_t]$ telescopes to $J(\pi)-J^\ast=\E_\pi\sum_t\gamma^tD_{z_t}(a_t-\mu_{z_t})^2$,
+and conditioning on the history gives $\E_\pi\sum_t\gamma^tL_t(a_t)$. SIW's candidates include the stakes blend, so
+$L_t(a_t)-\lambda I_t(a_t)\le L^\ast_t$. For the budget, by the chain rule
+$\sum_tI(z_t;y_t\mid\text{history})\le I(z_{0:T-1};y_{0:T-1}\mid x_0)\le H(z_{0:T-1})=H(z_0)+(T-1)h\le\log R+(T-1)h$. With
+libraries within $\varepsilon$, both stakes actions are weighted averages with the same weights, so they differ by at most
+$\varepsilon$; SIW's choice satisfies $\Kbar(a_t-\hat a^\star)^2\le\lambda(\hat I(a_t)-\hat I(\hat a^\star))\le P_t$, and
+$\Kbar(a_t-a^\star)^2\le\Kbar(|a_t-\hat a^\star|+\varepsilon)^2$ gives the stated bound.
+
+\paragraph{Escape threshold.}\label{p:threshold-app} At a turn-off in a mirror world, SIW's objective at $p=\tfrac12$
+compares the regret of an informative blend with its information. Expanding both to second order in the action gives a
+critical weight $\lambda_{\rm crit}=2\Kbar\sigma^2/\Var_b(g)$; above it SIW leaves the turn-off at once. With $R>2$
+regimes, only opposite-sign pairs turn off, and an inert regime creates a slow region instead.
+
 
 \end{document}
