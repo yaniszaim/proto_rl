@@ -2360,3 +2360,9 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - It reproduces the corrected world's accounting from the v3 tensors. A gate checks that the delta hedge's net gains match an independent recomputation from the npz fields to 1e-6.
   - Differences from the researcher's moving-prototypes code, stated: cases come from states visited by the delta hedge (D3's source), not a trained network's; there is no shared projection network.
 - **Data policy:** inputs are licensed. Per-episode outputs and models go outside the repository (`~/deephedging/.deephedging_real_runs/protorl_r3`); only aggregates are committed.
+
+## 2026-11-06 — R3 implementation notes and a disclosed slip, before the full run
+
+- **Accounting gate passed.** With the delta hedge, net gains computed by `run_r3_hedging.py` match the corrected world's own tensors to within 5e-8 on every episode of SPY, QQQ, IWM and XLF (float32 rounding). Stored in `results/r3/gate.json`.
+- **Disclosed slip.** The first smoke test (SPY, seed 1234, recipe res, 3 epochs) printed every window's metrics, including calibration and the 2025 test, for SPY's analytic hedges and two 3-epoch models. The design had been frozen and committed beforehand (commit ebea5ae) and is unchanged. Smoke runs now print only training and validation quantities, and progress lines show validation CVaR5 only.
+- **Timing:** about 0.3 s per epoch per model, so the full 240 models take well under an hour on 5 workers.
