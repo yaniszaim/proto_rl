@@ -2299,3 +2299,64 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Easy world:** SIW 2,468 against the oracle's 2,395, so within 5%; SIW is above the oracle, presumably because the oracle uses the same direction-conditioned libraries with no probing benefit. No learner beats SIW: belief network +1,345 [+1,071, +1,619]; single library +833 [+316, +1,349]. Averaging (2,507) and the stakes blend (2,492) are level with SIW here.
 - **Horizons chosen on development episodes:** easy mostly H = 1 (5/10 seeds); hard mostly H = 20 (6/10). So the selection uses longer horizons exactly where identification is slow, as the development runs suggested.
 - **Reading.** The four-regime result replicates HalfCheetah's pattern on a second robot with R = 4. Where mistakes are costly and identification is slow, SIW beats every rule and learner by roughly 750–870. In the easy world it is not beaten. The horizon form of the information term is needed when one step of probing reveals too little (+510). Plan item A2 is done.
+
+## 2026-11-06 — R3 (real-data hedging, rebuilt) pre-registration: fix the hedgers on the corrected panel, then compare regime-aware ProtoHedge with the strongest hedgers, before any R3 run
+
+- **Why.** Three things learned since D3 change the real-data hedging design:
+  1. Hedgers trained on CVaR50 learn the training years' drift. On D3's test years they carried about 40% more tail risk than delta hedging, while a least-squares minimum-variance hedge beats delta out of sample (R1).
+  2. The repo holds the researcher's corrected panel (`CORRECTED_PANEL`, schema v3).
+     - Tickers: SPY, QQQ, IWM, XLF.
+     - Accounting: a fixed listed call is the liability, premium included and marked at the episode end. Hedge gains are self-financing CRSP total returns at 2 bp per unit traded, including liquidation.
+     - Coverage: 1999 to August 2025. So 2025 is a window that no ProtoRL analysis has used.
+  3. R1's regime ceiling is small, so the realistic goal for regime-aware ProtoHedge on this decision is to match the best hedgers while explaining its actions. The goal is not a large tail gain.
+- **Data and splits:** the researcher's corrected protocol, unchanged.
+  - Splits by calendar date, purging any episode that crosses a boundary:
+
+    | Split | Window | Use |
+    |---|---|---|
+    | train | episodes ending before 2016 | fitting |
+    | val | 2016–2018 | checkpoint selection |
+    | analysis | 2019–2021 | development: selects the training recipe |
+    | calibration | 2022–2024 | confirmation; previously inspected through D3's v2 panel with different accounting, flagged |
+    | test | from 2025 | confirmation; never used by ProtoRL |
+
+  - Episode counts (train / val / analysis / calibration / test): SPY 1,379 / 387 / 348 / 388 / 104; QQQ 1,069 / 373 / 373 / 453 / 107; IWM 1,561 / 415 / 445 / 430 / 109; XLF 1,300 / 339 / 392 / 348 / 94.
+- **Objective:** the corrected protocol's OCE CVaR5 (λ = 19) of the net gain. Adam with learning rate 1e-3, 110 epochs, batch 64; the checkpoint is chosen by the validation objective. Seeds are the protocol's: 1234, 2025, 31415, 27182.
+- **Hedgers** (all spot only):
+
+  | Arm | What it is |
+  |---|---|
+  | delta | analytic, h = the listed call's delta |
+  | mv | analytic, least-squares minimum-variance hedge in (δ, δ·τ, 1) fitted on train; the best simple hedge in R1 |
+  | mv_regime | analytic, mv with volatility-regime-specific coefficients, stakes weights (the regime-switching benchmark, Alexander-style) |
+  | dh | Deep Hedging: 3 × 20 softplus network on (position, δ, log moneyness, time left, implied vol) |
+  | dh_belief | dh with the volatility belief as an input |
+  | proto | static ProtoHedge: K = 100 cases, the k-means medoids of training states visited by the delta hedge, standardised; responsibilities are the softmax of negative squared distances with a learned temperature; trainable bounded case actions |
+  | proto_belief | proto with the belief as a case coordinate |
+  | proto_regime (ours) | one 100-case library per volatility regime, cases split by the most likely regime; combined by SIW, which here is the stakes blend, weights ∝ b_i σ_i² |
+
+  - Volatility regimes are A5/D3's 2-state Gaussian HMM on CRSP daily total returns fitted before 2016, with the causal belief from returns up to the decision day.
+- **Training recipes** (selected on the analysis window, per family):
+  - **study:** raw gains, positions output directly.
+  - **dn (drift-neutral):** training and validation spot gains use S_t (RET_{t+1} − μ̂), with μ̂ the mean training daily total return. Holding spot then earns nothing on average, so the hedger cannot profit by betting on the trend.
+  - **res:** dn, plus position = mv + the learned output. Outputs are initialised at 0 and carry an L2 penalty 0.01 · mean (h − h_mv)², so the learner departs from the minimum-variance hedge only where the data support it.
+  - **Selection rule:** for each learned family (dh, proto, proto_regime, and the belief controls), carry forward the recipe with the best pooled analysis-window CVaR5 (mean over tickers and seeds). Ties within 0.5% go to the simpler recipe, in the order study < dn < res.
+- **Confirmation window:** calibration and test together (2022 to August 2025, 1,898 episodes); 2025 is also reported alone.
+  - Pooled relative CVaR5 change = the mean over tickers of seed-averaged CVaR5.
+  - 95% interval: a paired moving-block bootstrap (block 20, 5,000 replicates, seed 20261106), as in the researcher's protocol.
+- **Predictions** (selected recipes):
+  - **P1 (the fix):** the selected proto beats proto under the study recipe: the CVaR5 change is above 0 and the interval excludes 0.
+  - **P2 (competitive):** proto_regime is non-inferior to dh: the lower bound is above −5%.
+  - **P3 (competitive with classical hedging):** proto_regime is non-inferior to mv, lower bound above −5%.
+  - **Exploratory:**
+    - proto_regime against proto (expected ≈ 0, from R1 and D3);
+    - the belief controls;
+    - mv_regime against mv;
+    - against delta;
+    - 2025 alone (it includes the April 2025 shock);
+    - calm-start and volatile-start episodes;
+    - for interpretability, which cases carry the decisions in volatile against calm periods.
+- **Implementation:** a lean trainer, `scripts/run_r3_hedging.py`.
+  - It reproduces the corrected world's accounting from the v3 tensors. A gate checks that the delta hedge's net gains match an independent recomputation from the npz fields to 1e-6.
+  - Differences from the researcher's moving-prototypes code, stated: cases come from states visited by the delta hedge (D3's source), not a trained network's; there is no shared projection network.
+- **Data policy:** inputs are licensed. Per-episode outputs and models go outside the repository (`~/deephedging/.deephedging_real_runs/protorl_r3`); only aggregates are committed.
