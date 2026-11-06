@@ -1,0 +1,7 @@
+id,pass,detail
+gate_libraries_within_15pct,True,"r0: 3748 vs 4261, r1: 3526 vs 3726, r2: 3761 vs 3675, r3: 3804 vs 3643"
+hard_siw_beats_map_costmap_avg,True,"map +867 [+705, +1028], map_stakes +747 [+565, +929], avg +796 [+666, +926]"
+hard_horizon_beats_one_step,True,"minus one-step SIW +510 [+332, +688]"
+hard_siw_beats_learners,True,"mlp_belief +840 [+664, +1015], single_library +777 [+609, +945]"
+easy_siw_within_5pct_of_oracle,True,SIW 2468 vs oracle 2395
+easy_no_learner_beats_siw,True,"mlp_belief +1345 [+1071, +1619], single_library +833 [+316, +1349]"

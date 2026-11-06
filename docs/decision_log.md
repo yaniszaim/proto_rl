@@ -2273,3 +2273,29 @@ Every choice that later results depend on is recorded here *before* the runs tha
   | R2, battery | yes, almost immediately | yes | small |
 
   The settings where SIW wins clearly combine *slow* identification with regimes that change the action and asymmetric stakes; the robot hard worlds have all three. A real-data application has to be chosen for those properties, ideally with actions that affect what is observed (for example, inventory with censored demand). That choice is the researcher's.
+
+## 2026-11-06 — A2 confirmation outcome: 6 of 6 met. On Ant with four hidden directions, horizon SIW beats every rule and both learners in the hard world and is not beaten in the easy one
+
+- **Run:** fresh seeds 110–119, 100 test episodes. 126.8 h on 5 workers; finished 2026-11-05 03:26.
+- **Gate:** each direction's library is within 15% of the reference (r0 3,748 vs 4,261; r1 3,526 vs 3,726; r2 3,761 vs 3,675; r3 3,804 vs 3,643).
+- **Hard world** (slow identification, costly wrong direction), mean return:
+
+  | Agent | Return |
+  |---|---|
+  | horizon SIW | 1,778 |
+  | one-step SIW | 1,268 |
+  | stakes blend | 1,200 |
+  | cost-sensitive MAP | 1,031 |
+  | single library | 1,000 |
+  | averaging | 982 |
+  | belief network | 938 |
+  | MAP | 911 |
+  | oracle | 2,307 |
+
+  - SIW against the other rules: MAP +867 [+705, +1,028]; cost-sensitive MAP +747 [+565, +929]; averaging +796 [+666, +926].
+  - Horizon information against one-step: +510 [+332, +688].
+  - SIW against the learners: belief network +840 [+664, +1,015]; single library +777 [+609, +945].
+  - SIW beats every learner in every seed.
+- **Easy world:** SIW 2,468 against the oracle's 2,395, so within 5%; SIW is above the oracle, presumably because the oracle uses the same direction-conditioned libraries with no probing benefit. No learner beats SIW: belief network +1,345 [+1,071, +1,619]; single library +833 [+316, +1,349]. Averaging (2,507) and the stakes blend (2,492) are level with SIW here.
+- **Horizons chosen on development episodes:** easy mostly H = 1 (5/10 seeds); hard mostly H = 20 (6/10). So the selection uses longer horizons exactly where identification is slow, as the development runs suggested.
+- **Reading.** The four-regime result replicates HalfCheetah's pattern on a second robot with R = 4. Where mistakes are costly and identification is slow, SIW beats every rule and learner by roughly 750–870. In the easy world it is not beaten. The horizon form of the information term is needed when one step of probing reveals too little (+510). Plan item A2 is done.

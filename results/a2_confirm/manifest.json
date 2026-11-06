@@ -1,0 +1,10 @@
+{
+  "git_commit": "cc86d3222d623f13599ac5079af9d425aceb0a95+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "A2 (Ant)",
+  "protocol": "configs/a2/ant_protocol.yaml",
+  "smoke": false,
+  "wall_seconds": 456591.4138350487
+}
