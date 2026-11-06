@@ -1,0 +1,408 @@
+\documentclass[sigconf,anonymous,review]{acmart}
+\settopmatter{printacmref=false}
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+% acmart loads amsmath and its own math fonts (amssymb would clash)
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Kbar}{\bar K}
+\newcommand{\argmin}{\operatorname*{arg\,min}}
+\newcommand{\argmax}{\operatorname*{arg\,max}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newtheorem{proposition}{Proposition}
+
+\begin{document}
+
+\title{Stakes and Information: Interpretable Case-Based Control\\ under Hidden, Switching Regimes}
+
+\begin{abstract}
+Many sequential decisions depend on a hidden regime that switches over time---a calm or a turbulent market, high or low
+demand, a goal that has moved---and in high-stakes uses every decision should be explainable. Case-based (prototype)
+policies explain each action as a similarity-weighted combination of real past cases, but they have no notion of
+regime. We study the natural extension, one case library per regime combined through the agent's belief, and show that
+\emph{how} the libraries are combined matters more than how they are learned. Averaging by probability ignores that
+mistakes cost more in some regimes; following the most likely regime ignores the others and can hold a wrong guess
+where its action reveals nothing; and any policy that varies smoothly with the belief---including a case-based policy
+over (state, belief)---passes through actions that reveal nothing about the regime and waits there. We propose
+stakes-and-information weighting (SIW): choose the blend of library actions that trades belief-weighted regret against
+the information the action reveals, at a fixed price per nat. We bound what SIW pays for information and how it
+degrades with imperfect libraries. With an exact Bayes agent as reference, SIW is within 2.6\% of Bayes in eight
+benchmark worlds, where averaging is up to 239\% worse. On robot locomotion with hidden switching goals (HalfCheetah,
+Ant), SIW beats end-to-end learners, including meta-RL agents that learn their own belief, by 750--1{,}900 return per
+episode when identification is slow and mistakes are costly, and is not beaten when they are not; libraries learned
+without regime labels keep most of the gain. On 17 months of held-out Walmart sales (400 item--store series), a
+regime-aware case-based inventory policy cuts cost by 31--39\% relative to standard practice, which falls into a
+censoring trap, and matches gradient-boosted forecasters that are trained to handle censoring or given the belief;
+following the most likely regime instead costs 12\% more. In option hedging and battery storage, where regimes barely
+change the right action or are revealed at once, regime awareness adds little, as the theory predicts. Every action
+remains an exact combination of real cases.
+\end{abstract}
+
+\maketitle
+
+% =====================================================================================================================
+\section{Introduction}
+
+Decisions in finance, operations and control often depend on a regime that is never observed directly and that
+switches from time to time: the volatility state of a market, the demand level of a product, the goal of a robot.
+An agent that knows the regime can act on it; one that does not must infer it from data and act under the remaining
+uncertainty. Where decisions carry real money or risk, the agent should also be able to say why it acted.
+
+Case-based, or prototype, policies give that explanation by construction~\cite{todo}: the action is a weighted
+combination of actions taken in real past situations, with weights given by similarity, so a decision reads ``I act
+this way because today resembles these cases''. Recent work shows that such policies can match black-box networks in
+hedging (ProtoHedge) and in continuous control (ProtoSAC). Neither has a notion of regime.
+
+The natural extensions are simple. One can (i) feed the belief over regimes as one more input to a single case-based
+policy, or (ii) keep one case library per regime and combine their recommendations through the belief, by probability
+(averaging) or by following the most likely regime (MAP). We show that all of these fail in predictable ways, and that
+the failures are about the \emph{combination}, not about the libraries:
+\begin{itemize}
+\item \textbf{Stakes.} The best one-step blend weights each regime by its probability \emph{times} the cost of a mistake
+in it. Averaging ignores the cost; MAP ignores every regime but one (Proposition~\ref{p:stakes}).
+\item \textbf{Turn-off.} When regimes call for opposite actions, any policy that varies continuously with the
+belief---a probability blend, or a case-based policy over (state, belief)---passes through an action that reveals
+nothing about the regime, and waits there: at least $\log(1/\delta)/\Lambda$ steps from distance $\delta$, and forever
+below a computable slope (Proposition~\ref{p:turnoff}). The Bayes policy instead jumps to one side and tests it. MAP
+jumps too, but can hold a wrong guess where its own action is uninformative (Proposition~\ref{p:stall}).
+\end{itemize}
+We propose \textbf{stakes-and-information weighting (SIW)}: at each step, choose the blend of the libraries' actions that
+minimizes the belief-weighted regret minus $\lambda$ times the information the action reveals about the regime. SIW
+keeps the interpretability of case-based policies---every action is an exact combination of real cases---and adds
+the two ingredients that the theory shows are missing. It pays a bounded price for information, at most
+$\lambda(\log R+(T-1)h)$ over an episode for an $R$-regime chain with entropy rate $h$, and degrades gracefully when its
+libraries are learned with error (Proposition~\ref{p:price}).
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item A characterization of why natural ways of making case-based policies regime-aware fail: stakes blindness, the
+turn-off of continuous blends with an explicit waiting time, and MAP's stall.
+\item SIW, a combination rule for per-regime case libraries that is near Bayes-optimal where the Bayes agent can be
+computed, with a bound on its price of information and on its loss from imperfect libraries.
+\item Pre-registered experiments with fresh-seed confirmation: exact-Bayes benchmark worlds; robot locomotion with
+hidden switching goals against end-to-end and meta-RL learners; and real data in operations and finance.
+\item A practical criterion for when regime-aware decisions should pay---regimes that change the right action, are
+identified slowly, and make mistakes lopsided---which predicts where gains do and do not appear across all our
+domains, real data included.
+\end{enumerate}
+
+% =====================================================================================================================
+\section{Problem setting}
+
+A hidden regime $z_t\in\{1,\dots,R\}$ follows a Markov chain with transition matrix $T$. The agent observes a state
+$x_t$, takes an action $a_t$, pays a cost, and observes the next state, whose law depends on $(x_t,a_t,z_t)$. The
+regime is never observed; the agent keeps the belief $b_t(i)=P(z_t=i\mid x_{0:t},a_{0:t-1})$, updated by Bayes' rule
+after every step. For each regime, let $Q_i(x,a)$ be the action value of the agent that knows the regime is $i$
+(and keeps acting optimally for the regime path that follows), and $\mu_i(x)=\argmin_aQ_i(x,a)$ its recommendation.
+
+\paragraph{Case-based policies.} A case library is a set of real past situations $x_k$ with actions $u_k$; its policy is
+\[
+\mu(x)=\sum_kw_k(x)\,u_k,\qquad w_k(x)\propto\exp\!\big(-\|\phi(x)-\phi(x_k)\|^2/\tau\big),
+\]
+so each action is an exact, inspectable combination of cases. We keep one library per regime, $\hat\mu_i$, learned from
+situations in that regime (or, without labels, by routing situations through the belief; Section~\ref{sec:exp}), and act
+with a blend
+\[
+a(c)=\sum_ic_i\,\hat\mu_i(x_t),\qquad c\in\Delta_R,
+\]
+which is still an exact combination of real cases, explained regime by regime. The question this paper answers is how
+to choose $c$.
+
+\paragraph{Baselines rules.} Averaging, $c=b_t$; MAP, $c=e_{\argmax b_t}$; cost-sensitive MAP, which picks the regime
+with the largest $b_i k_i$; Thompson sampling, which follows a regime drawn from $b_t$; and a single case-based policy
+over the augmented state $(x_t,b_t)$, which treats the belief as one more feature (as a ProtoSAC-style agent would).
+
+% =====================================================================================================================
+\section{Stakes-and-information weighting}
+
+\paragraph{The rule.} SIW chooses
+\begin{equation}\label{eq:siw}
+c^\star\in\argmin_{c\in\mathcal C}\;\Big[\underbrace{\sum_ib_i\big(Q_i(x,a(c))-Q_i(x,\mu_i(x))\big)}_{\text{stakes: belief-weighted regret}}
+\;-\;\lambda\,\underbrace{I\big(z;\,y'\mid b,\,x,\,a(c)\big)}_{\text{information}}\Big],
+\end{equation}
+where $y'$ is the next observation and $\mathcal C\subset\Delta_R$ is a finite candidate set (a simplex grid that always
+contains the stakes blend and the vertices). The first term is the expected cost of the blend relative to each regime's
+own optimum, weighted by the belief; for quadratic action values, $Q_i(a)-Q_i(\mu_i)=k_i(a-\mu_i)^2$, it is
+$\sum_ib_ik_i(a-\mu_i)^2$, where $k_i$ is the cost of a unit mistake in regime $i$. The second term is the mutual
+information between the regime and the next observation if the agent takes $a(c)$; it is zero for actions that every
+regime answers in the same way.
+
+\paragraph{Information weight.} We set $\lambda=\kappa\,\Kbar\,\Delta^2$ with $\Kbar=\sum_ib_ik_i$ and $\Delta$ the gap
+between the libraries' recommendations, so that $\kappa$ is dimensionless: it prices one nat in units of the regret of
+the largest mistake at hand. $\kappa$ is chosen once on development worlds. Proposition~\ref{p:threshold-app}
+(Appendix) gives the threshold on $\lambda$ above which SIW escapes a turn-off; with $R>2$ regimes we take the larger of
+the opposite-pair and the slow-region thresholds.
+
+\paragraph{Information over a horizon.} One step of probing can reveal too little when the signal is weak. SIW then
+scores a blend by the information accumulated if it is held for $H$ steps: signal means add up while noise grows as
+$\sqrt H$. The horizon and $\kappa$ are chosen jointly on development episodes.
+
+\paragraph{Explanations.} Because $a=\sum_ic_i\sum_kw_{ik}(x)u_{ik}$, every action decomposes exactly into
+contributions $c_iw_{ik}(x)u_{ik}$ of real cases, grouped by regime, together with the reason for the blend: the belief,
+the stakes and, when probing, the information it buys.
+
+\paragraph{When not to blend.} Blending two actions is meaningful when blending actions blends outcomes, as for
+positions, prices or forces. For libraries learned without regime labels, whose gaits need not interpolate, SIW chooses
+among whole library actions ($\mathcal C$ = the vertices), scored by the same objective.
+
+% =====================================================================================================================
+\section{Theory}\label{sec:theory}
+
+We summarize four results; precise statements, proofs and numerical checks are in the Appendix. Throughout, two
+regimes with recommendations $\mu_1\ne\mu_2$ and stakes $k_1,k_2>0$ are enough to see each mechanism.
+
+\begin{proposition}[Stakes]\label{p:stakes}
+Let $L(a)=\sum_ib_ik_i(a-\mu_i)^2$ be the belief-weighted regret. Its minimizer is the stakes blend
+$a^\star=\sum_ic^\star_i\mu_i$ with $c^\star_i=b_ik_i/\Kbar$, and $L(a)-L(a^\star)=\Kbar(a-a^\star)^2$. Averaging loses
+$b_1^2b_2^2(k_1-k_2)^2\Delta^2/\Kbar$ and MAP choosing regime $j$ loses $(b_{-j}k_{-j})^2\Delta^2/\Kbar$, with
+$\Delta=\mu_1-\mu_2$. For general costs the regret form in \eqref{eq:siw} replaces the quadratic.
+\end{proposition}
+
+\begin{proposition}[Turn-off and waiting]\label{p:turnoff}
+Suppose the regimes call for opposite actions and there is an action $a^\circ$ between them at which the next
+observation has the same law under both regimes. Any policy whose action is continuous in the belief and moves from
+$\mu_1$ to $\mu_2$ as the belief does takes $a^\circ$ at some belief $b^\circ$; a case-based policy over $(x,b)$ with a
+Gaussian kernel is such a policy. Near $b^\circ$ its belief moves only through the policy's own slope: started at
+distance $\delta$, the median time to leave is at least $\log(\ell^\ast/\delta)/(2m_L)$ for a Lipschitz blend, and the
+linearized log-distance grows at rate $\Lambda(\beta)=\log(1-2\epsilon)+\E f(\beta c)$; below the slope where
+$\Lambda=0$ the policy never leaves. The Bayes policy is discontinuous at $b^\circ$: it commits to one side and tests it.
+\end{proposition}
+
+\begin{proposition}[MAP stalls]\label{p:stall}
+If the most likely regime's recommended action reveals nothing about the regime, MAP holds a wrong guess for as long
+as the regime persists; SIW with $\lambda$ above a computable threshold moves away to probe.
+\end{proposition}
+
+\begin{proposition}[What SIW pays for information]\label{p:price}
+With unbounded actions and $J^\ast$ the cost of the regime-known oracle,
+$J(\pi)-J^\ast=\E_\pi\sum_t\gamma^tL_t(a_t)$ for every policy, and every policy carries at least the belief risk
+$\E_\pi\sum_t\gamma^tL^\ast_t$ with $L^\ast_t=\min_aL_t(a)$. SIW satisfies $L_t(a_t)\le L^\ast_t+\lambda I_t$ at every
+step and $\E\sum_{t<T}I_t\le\log R+(T-1)h$, so its total spending on information is at most
+$\lambda(\log R+(T-1)h)$. With libraries within $\varepsilon$ of the true recommendations and an information model
+within $\delta_I$, the per-step excess is at most $P_t+2\varepsilon\sqrt{\Kbar P_t}+\Kbar\varepsilon^2$, with
+$P_t=\lambda(I_t+2\delta_I)$.
+\end{proposition}
+
+Propositions~\ref{p:stakes}--\ref{p:stall} say why the natural rules fail; Proposition~\ref{p:price} says what SIW gives
+up to avoid it. The bound leaves one comparison open: how SIW's carried belief risk compares with the Bayes agent's.
+We measure it (next section) rather than bound it.
+
+% =====================================================================================================================
+\section{Experiments}\label{sec:exp}
+
+Every experiment was pre-registered: its design, selection rules and success criteria were committed before it ran,
+and headline results were repeated on fresh seeds and new evaluation tapes. We report failed predictions as failed.
+
+\subsection{Worlds with an exact Bayes agent}
+
+Eight two-regime switching linear--quadratic worlds cross three factors: whether the action reveals the regime (A) or
+the regime shows regardless of the action (X); whether the regimes' best actions point the same way (S) or opposite
+ways (O); and equal (E) or $4\times$ unequal (U) stakes. A dynamic-programming Bayes agent gives the optimal cost, and
+ideal libraries isolate the combination rule. Table~\ref{tab:lq} reports the excess cost over Bayes on a confirmation
+tape with fresh seeds.
+
+\begin{table}[t]
+\caption{Excess cost over the exact Bayes agent (\%, confirmation tape). A/X: action-revealed or exogenous information;
+O/S: opposite or same-direction recommendations; E/U: equal or $4\times$ unequal stakes. 95\% intervals are within
+$\pm0.6$ points for SIW.}
+\label{tab:lq}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Rule & AO-E & AO-U & XO-E & XO-U & XS-E & XS-U & AS-E & AS-U\\
+\midrule
+Averaging & 239.3 & 200.4 & 0.1 & 3.3 & $-0.1$ & 2.4 & 0.0 & 1.5\\
+Stakes blend & 239.3 & 102.1 & 0.1 & 0.1 & $-0.1$ & 0.0 & 0.0 & 0.1\\
+MAP & 1.7 & 14.6 & 3.3 & 7.7 & 2.4 & 5.8 & 1.7 & 4.8\\
+Thompson & 18.0 & 28.8 & 12.0 & 16.6 & 7.4 & 10.9 & 2.8 & 5.3\\
+Belief-feature library (60) & 11.0 & 54.3 & 1.7 & 2.1 & 1.0 & 2.0 & 1.6 & 2.7\\
+\textbf{SIW} & \textbf{2.0} & \textbf{2.6} & \textbf{0.1} & \textbf{0.1} & $\mathbf{-0.1}$ & \textbf{0.0} & \textbf{0.0} & \textbf{0.1}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The failures occur where the theory places them. In the action-revealed opposite worlds (AO), averaging and the stakes
+blend sit exactly at the turn-off and cost what no control costs ($+239\%$); a case-based policy over (state, belief)
+with 60 cases still loses $11$--$54\%$. MAP loses up to $15\%$ when stakes differ, and Thompson sampling up to $29\%$.
+SIW is within $2.6\%$ of Bayes everywhere. With three regimes (twelve fresh worlds), SIW stays within $5.4\%$ of an exact
+three-regime Bayes agent, while MAP is $33$--$141\%$ worse whenever one regime is inert. The measured rate at which a
+continuous blend leaves the 50/50 belief matches $1/\Lambda$ of Proposition~\ref{p:turnoff} within 1\%.
+
+\subsection{Robot locomotion with a hidden, switching goal}
+
+\paragraph{Tasks.} \emph{HalfCheetah}: the goal is to run forward or backward and switches about five times per
+1{,}000-step episode; the goal is revealed only through a noisy reward-like signal. In the \emph{standard} version
+(the meta-RL literature's switching-direction task) the signal is clean and the stakes are equal; in the \emph{hard}
+version the signal is noisy (slow identification) and running the wrong way costs eight times more in one direction.
+\emph{Ant}: four goal directions with the same easy and hard versions. Per-direction case libraries are trained once,
+with the goal known, and frozen; SIW combines them through an exact regime filter.
+
+\paragraph{Baselines.} End-to-end TD3 learners that see the exact belief (a network and a ProtoSAC-style case library,
+trained in the hard world, fine-tuned from the easy world, or used zero-shot); meta-RL agents that learn their own
+belief from the raw history (a recurrent RL$^2$-style agent and a VariBAD-style agent with a variational belief); a
+network trained with the true regime as input; and the recurrent agent at three times the budget. All are trained on
+the same tasks; SIW's libraries use the same total budget.
+
+\begin{table}[t]
+\caption{Mean return over 10 fresh seeds $\times$ 100 test episodes. Hard: slow identification, lopsided stakes.}
+\label{tab:robots}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{HalfCheetah} & \multicolumn{2}{c}{Ant (4 goals)}\\
+Agent & standard & hard & easy & hard\\
+\midrule
+Oracle (goal known) & 3{,}319 & 2{,}024 & 2{,}395 & 2{,}307\\
+\textbf{SIW} (frozen case libraries) & \textbf{3{,}274} & \textbf{1{,}662} & \textbf{2{,}468} & \textbf{1{,}778}\\
+Averaging & 3{,}258 & 1{,}049 & 2{,}507 & 982\\
+MAP / cost-sensitive MAP & 3{,}166 & 991 / 1{,}359 & 2{,}065 & 911 / 1{,}031\\
+\midrule
+Network on (state, belief) & 3{,}364 & 496 & 1{,}123 & 938\\
+Case library on (state, belief) & 3{,}145 & 629 & 1{,}636 & 1{,}000\\
+Recurrent (RL$^2$-style) & 2{,}065 & 389 & -- & --\\
+\quad at $3\times$ budget & 3{,}307 & -- & -- & --\\
+VariBAD-style & 2{,}872 & $-98$ & -- & --\\
+Network trained with true regime & 3{,}359 & $-262$ & -- & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Results.} Table~\ref{tab:robots}. Where identification is fast and stakes are equal, SIW is not beaten
+(HalfCheetah standard: no learner's advantage is significant; SIW is within $1.4\%$ of the oracle; Ant easy: within
+$5\%$). Where identification is slow and mistakes are lopsided, SIW beats every learner in every seed: by
+$1{,}033$--$1{,}924$ on HalfCheetah (paired 95\% intervals all above $+800$), including the meta-RL agents, and by
+$777$--$840$ on Ant. The learners fall into one of the failure modes of Section~\ref{sec:theory}: they creep backward
+in both regimes rather than probe. Horizon information is needed on Ant (one-step SIW: $1{,}268$; horizon SIW: $1{,}778$).
+The gain does not rely on privileged information: libraries learned \emph{without} goal labels keep SIW $660$--$790$ ahead of
+equally label-free learners, and a regime model fitted from exploratory episodes, instead of the exact filter, keeps
+$99\%$ of SIW's hard-world advantage. Nor does it rely on the case-based actors: black-box per-goal networks combined by
+SIW beat the learners by a similar margin, and case libraries score within $2.6$--$5.1\%$ of them, so interpretability
+costs little.
+
+\subsection{Real data}\label{sec:real}
+
+We chose three real domains that differ in the properties Section~\ref{sec:when} identifies: whether regimes change
+the right action, whether they are revealed slowly, and whether mistakes are lopsided. Each was first calibrated on
+training and validation data, with the decision rule fixed in advance, and only then tested on untouched data.
+
+\paragraph{Inventory with censored demand.} We use daily sales of 400 Walmart item--store series from the public M5
+data (200 with 3--30 units a day, 200 with 0.5--3), as the demand of a daily perishable newsvendor with overage cost 1
+and underage cost 1 or 4 (critical ratios 0.5 and 0.8). The retailer sees only its sales, so a stockout hides the demand
+above the stock. Our agent filters a three-state Poisson demand regime (with a weekday profile) using the censored
+likelihood. For each regime and weekday, its case library is the set of real past days assigned to that regime, and the
+stock is set from the belief-weighted mixture of those days' demand by SIW's stakes term. The information weight was
+chosen on validation data and is zero or near zero here. Baselines are standard practice (an adaptive empirical quantile;
+exponential smoothing with the usual stockout correction); gradient-boosted quantile forecasters on lagged sales, trained
+naively, trained on censored histories with stockout flags, or given the regime belief as features; and averaging and
+MAP over the same libraries. Models are fitted on 2013--2014 and tested on 2015-01-01 to 2016-05-22.
+
+\begin{table}[t]
+\caption{Inventory on held-out Walmart M5 sales (400 series, 507 days): cost reduction of the case-based SIW policy
+relative to each baseline (positive: SIW is cheaper; 95\% bootstrap intervals over series).}
+\label{tab:inventory}
+\small
+\begin{tabular}{lrr}
+\toprule
+Baseline & critical ratio 0.5 & critical ratio 0.8\\
+\midrule
+Adaptive empirical quantile & $+25.4\%$ & $+44.0\%$\\
+Exponential smoothing (stockout-corrected) & $+30.5\%$ & $+32.5\%$\\
+Gradient boosting & $+31.1\%$ & $+31.4\%$\\
+Gradient boosting, censoring-aware & $+10.3\%$ & $-3.1\%$\\
+Gradient boosting with the belief & $+8.8\%$ & $-2.5\%$\\
+MAP over the same libraries & $+7.4\%$ & $+14.3\%$\\
+Averaging over the same libraries & $+1.6\%$ & $-0.3\%$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:inventory}. Standard practice and naively trained boosting fall into a censoring trap. They learn from
+sales, underestimate after stockouts, stock less, see even fewer sales, and end up stocking nothing on 39--86\% of
+days. The regime filter, whose censored likelihood treats a stockout as evidence of high demand, avoids it, and SIW is
+31--39\% cheaper. Against the strongest black-box learners, the interpretable policy is level when pooled over both
+cost ratios ($+1.6\%$ and $+1.4\%$, intervals $[0.0, 3.3]$ and $[-0.1, 2.8]$). It is 9--10\% better when stocking
+less is optimal and about 3\% worse when stocking more is. Following the most likely regime instead of the stakes rule
+costs 12\% more. One prediction failed. In a pre-registered sweep over volume and critical ratio, the information term
+did not pay anywhere: stockouts are themselves informative, and the fitted demand regimes last only days.
+
+\paragraph{Option hedging.} On ten years of listed options on SPY, QQQ, IWM and XLF (a fixed listed-call liability,
+self-financing total-return spot hedges with trading costs; training before 2016 and confirmation from 2022 to August
+2025), case-based hedgers trained on a CVaR5 objective lead delta and minimum-variance hedging in all four underlyings.
+In 2025, which includes the April shock, they cut CVaR5 by 56 and 97 basis points of the spot, though the intervals
+include zero. Per-regime libraries do not help. The volatility and smile regimes we can identify move the best hedge
+ratio by only 0.02--0.03, and splitting the library by regime costs data: the selected regime-aware hedger is 13 basis
+points worse than a single library. All three pre-registered predictions failed, and we report hedging as the case where
+regimes barely change the action.
+
+\paragraph{Battery storage.} On South Australian electricity prices, three price regimes (oversupply with negative
+prices, normal, scarcity) clearly change the best dispatch. But the latest price reveals the regime almost at once:
+filtered and smoothed regimes agree on 91\% of half-hours. A regime-aware forecast adds only $+1.7\%$ ($[-2.4, 4.9]$)
+of battery profit over a persistence forecast that already uses the latest price.
+
+\subsection{Explanations}
+
+Each SIW decision is an exact sum of case contributions. On HalfCheetah, a decision is carried by about two effective
+cases ($1/\sum_kw_k^2$), against 2.7--4.3 for a ProtoSAC-style library over (state, belief), and those cases matter:
+removing each decision's single most-weighted case lowers the return from 3{,}318 to 1{,}357. A probing step is
+explained by the belief, the stakes, and the information the chosen blend buys.
+
+% =====================================================================================================================
+\section{When does knowing the regime pay?}\label{sec:when}
+
+By Proposition~\ref{p:stakes}, the one-step value of acting on the regime rather than on a single compromise action is
+$\sum_ib_ik_i(\mu_i-\bar a)^2$: it is large only if the regimes' best actions differ ($\mu_i$), mistakes are costly
+($k_i$), and the belief stays uncertain long enough to matter. A policy that sees the current observation already
+knows the regime when the observation reveals it immediately, and a blend is harmless when the actions barely differ.
+Table~\ref{tab:when} lines up our domains on these three properties. Large gains appear only where all three hold.
+
+\begin{table}[t]
+\caption{When regime-aware decisions pay: the three properties and the gain over the strongest regime-blind policy.}
+\label{tab:when}
+\small
+\begin{tabular}{p{2.2cm}p{1.2cm}p{1.4cm}p{1.0cm}p{1.6cm}}
+\toprule
+Domain & Action changes & Identified slowly & Lopsided stakes & Gain\\
+\midrule
+Exact Bayes, AO & yes & yes (only by acting) & both & averaging $+239\%$, SIW $+2\%$\\
+Robots, hard & yes & yes & yes & $+780$ to $+1{,}920$\\
+Robots, standard & yes & no & no & tie\\
+Inventory (M5) & yes & partly & yes & $\approx$ best learner; $+31$--$39\%$ vs practice\\
+Option hedging & barely & partly & yes & none\\
+Battery storage & yes & no & yes & $+1.7\%$ (n.s.)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================================================================
+\section{Related work}
+
+\todo{Prototype and case-based policies (ProtoHedge, ProtoSAC, ...); regime-switching and partially observed control
+(IMM, cautious and dual control, MMAC); meta-RL and belief-based RL (RL$^2$, VariBAD, nonstationary task inference);
+interpretable RL; censored-demand inventory learning; hedging under regimes.}
+
+% =====================================================================================================================
+\section{Limitations}
+
+SIW needs per-regime libraries and a regime filter; we show that both can be learned without labels, but a fitted filter
+can misidentify regimes, and our real-data regime models are simple. The bound on SIW's carried belief risk relative to
+the Bayes agent is open. The quadratic regret assumes that blending actions blends outcomes; when it does not, SIW
+falls back to whole library actions.
+
+\section{Conclusion}
+
+\todo{}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{../related_work/references}
+
+\appendix
+\section{Proofs and checks}
+\todo{Condensed from docs/theory/propositions.tex.}
+\label{p:threshold-app}
+
+\end{document}
