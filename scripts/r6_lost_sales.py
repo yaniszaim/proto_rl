@@ -74,8 +74,8 @@ def pois_pmf(mu: float) -> np.ndarray:
     return p / p.sum()
 
 
-def km_pmf(y: np.ndarray, c: np.ndarray) -> np.ndarray:
-    """Kaplan-Meier pmf on integers from sales y with stockout flags c (mass beyond the largest value: on that value)."""
+def km_pmf_loop(y: np.ndarray, c: np.ndarray) -> np.ndarray:
+    """Reference implementation (loop)."""
     if len(y) == 0:
         return pois_pmf(1.0)
     o = np.lexsort((c, y))
@@ -88,7 +88,22 @@ def km_pmf(y: np.ndarray, c: np.ndarray) -> np.ndarray:
         if not ci:
             pmf[min(yi, KMAX - 1)] += prev - si
         prev = si
-    pmf[min(int(y.max()), KMAX - 1)] += prev       # remaining mass at the largest observation
+    pmf[min(int(y.max()), KMAX - 1)] += prev
+    return pmf / pmf.sum()
+
+
+def km_pmf(y: np.ndarray, c: np.ndarray) -> np.ndarray:
+    """Kaplan-Meier pmf on integers from sales y with stockout flags c (remaining mass on the largest value)."""
+    if len(y) == 0:
+        return pois_pmf(1.0)
+    o = np.lexsort((c, y))
+    y, c = np.asarray(y)[o].astype(int), np.asarray(c)[o].astype(bool)
+    at = np.arange(len(y), 0, -1, dtype=float)
+    S = np.cumprod(np.where(c, 1.0, 1 - 1.0 / at))
+    prev = np.concatenate([[1.0], S[:-1]])
+    mass = np.where(c, 0.0, prev - S)
+    pmf = np.bincount(np.minimum(y, KMAX - 1), weights=mass, minlength=KMAX)[:KMAX]
+    pmf[min(int(y.max()), KMAX - 1)] += S[-1]
     return pmf / pmf.sum()
 
 
