@@ -2535,3 +2535,32 @@ Every choice that later results depend on is recorded here *before* the runs tha
   1. With the corrected protocol's tail objective, learned hedgers no longer have the fat tails that D3 found under CVaR50. Case-based ProtoHedge leads delta and minimum-variance hedging in all four tickers out of sample, especially in 2025, which includes the April shock. The intervals still include 0 because the tail episodes are few and clustered.
   2. Regime awareness does not help real spot hedging. This is consistent with R1 (the regime moves the best hedge ratio by 0.02–0.03) and D3 (−3.8%). Per-regime libraries split the training data and add selection risk; the selected regime arm is significantly worse than a single library.
   3. For the paper: hedging is the real-data case where the theory predicts little regime value (the action barely changes) and the data agree. The real-data regime gain is in inventory (R4, R4b).
+
+## 2026-11-06 — R4c pre-registration: the inventory learning comparison on the untouched test period, before any test data is read
+
+- **Purpose.** This is the real-data headline test. Regime-aware, case-based newsvendor decisions are compared with the regime-blind methods a retailer would actually use, including a gradient-boosted quantile forecaster with and without the belief, on M5 data that no analysis has read (2015-01-01 to 2016-05-22, 507 days).
+- **Series and costs:** R4's 200 mid-volume and R4b's 200 low-volume series (400 in all). Critical ratios 0.5 (h = p = 1) and 0.8 (h = 1, p = 4).
+- **Fit period:** 2013-01-01 to 2014-12-31, the two years before the test. Choices were made earlier on 2014 with fits on 2012–13 (R4, R4b). SIW's κ is taken from R4b per group and ratio: low 0.5 → 0, low 0.8 → 0.1, mid 0.5 → 0, mid 0.8 → 0.25.
+- **Agents** (stock chosen each day with information up to the day before; observations are censored sales and stockout flags):
+
+  | Agent | What it is |
+  |---|---|
+  | siw_cases (ours) | the 3-state Poisson HMM regime filter (weekday profile; censored likelihood at test) fitted on the fit period, with **case libraries**: for regime i and weekday w, the real fit-period days with that weekday whose smoothed most likely regime is i. Stock = argmin of [mixture newsvendor cost − κ c̄ I], where the mixture is the belief-weighted mixture of the libraries' empirical demand distributions (stakes form) and I is the filter's censored information. Every stock is explained by named past days per regime. |
+  | siw_poisson | R4b's rule with Poisson libraries |
+  | avg_cases / map_cases | averaging and MAP over the same case libraries (by each library's own quantile) |
+  | adaptive_quantile | the critical-ratio quantile of observed sales on the same weekday over the last 8 weeks (common practice) |
+  | gbm | `HistGradientBoostingRegressor` (quantile loss at the critical ratio, default settings), pooled over the 400 series. Features: weekday, sales lags 1–7 and the 28-day mean (normalised by the series' fit-period mean), and the stockout share of the last 7 days. Trained on fit-period history (uncensored, as sales histories are used in practice); stock = rounded prediction × series mean. |
+  | gbm_belief | gbm with the regime belief's three probabilities as extra features (belief as a feature) |
+  | es_cens | R4's forecaster |
+
+- **Primary quantity:** total test cost reduction of siw_cases over gbm, pooled over the 400 series and both ratios, with a bootstrap over series (2,000 replicates, seed 20261106). Success if > 0 and the interval excludes 0.
+- **Secondary:**
+  - siw_cases against adaptive_quantile, gbm_belief, map_cases, avg_cases and siw_poisson;
+  - per group and ratio;
+  - zero-stock days;
+  - an explanation example.
+- **Expectation, written now.**
+  - siw_cases beats adaptive_quantile and es_cens clearly (the censoring trap), and beats map_cases.
+  - Against gbm it is uncertain. gbm forecasts well but learns from uncensored lags and sees censored ones at test.
+  - Against gbm_belief it is open.
+- **Code:** `scripts/r4c_inventory_test.py`. Aggregates go to `results/r4c/`; the test period is read only by this run.
