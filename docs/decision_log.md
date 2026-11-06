@@ -2417,3 +2417,37 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - siw beats stakes mainly on low-volume series, where censoring hides the most. This is the information effect, and its size is uncertain.
   - es_cens is the real bar. V_inv plausibly lies between 0% and 15%.
 - **Code and outputs:** `scripts/r4_inventory_calibration.py`; aggregates go to `results/r4_calibration/`.
+
+## 2026-11-06 — R4 calibration outcome: material by the rule, but the gain comes from tracking the regime, not from SIW's rule
+
+- **Primary: V_inv = +24.8% [+18.7%, +30.8%]**, with 147/200 series better. This is **material** by the pre-registered rule. V_inv is SIW's validation-cost reduction over es_cens, the better forecaster on the training year.
+- **Validation cost, 2014** (200 series):
+
+  | Policy | Cost | Stockout days | Mean stock | Days with no stock |
+  |---|---|---|---|---|
+  | averaging | 477,767 | 23.8% | 8.8 | 0% |
+  | full_info | 484,631 | 20.0% | 9.7 | 0.17% |
+  | stakes | 487,818 | 19.6% | 9.8 | 0.09% |
+  | SIW | 489,393 | 19.1% | 9.9 | 0.01% |
+  | MAP | 513,641 | 28.9% | 8.3 | 2.05% |
+  | blind weekday quantile | 604,212 | 16.8% | 11.2 | 0% |
+  | es_cens | 650,985 | 52.6% | 5.6 | 16.87% |
+  | es | 665,733 | 54.1% | 5.6 | 19.78% |
+
+- **Attribution.**
+  1. The gain is in tracking the regime with the censored filter. Stakes alone gives +25.1% over es_cens, and every regime rule beats both forecasters and the static quantile (SIW against blind: −19%).
+  2. The forecasters fall into the censoring trap. Exponential smoothing on sales underestimates after stockouts, stocks less, sees only capped sales, and ends at zero stock on 17–20% of days; the unconstraining fix barely helps. The regime filter's censored likelihood and Markov dynamics keep the stock positive (0.01–0.17% of days at zero). This is a real-data instance of the trap in the theory.
+  3. SIW's own terms add nothing here:
+     - Information term against stakes: −0.3% [−0.5, −0.1].
+     - Censoring costs SIW only 1.0%, measured as full_info against SIW.
+     - Averaging beats stakes by 2.1% [0.4, 3.8], most in the high-volume tercile. That is model misspecification: the Poisson-HMM mixture has a fatter right tail than real demand, so its exact 0.8-quantile overstocks.
+     - MAP is 5.0% [2.5, 7.2] worse than stakes, the stakes effect.
+  4. The fitted "regimes" are short: median daily stay probabilities 0.59 / 0.81 / 0.66 for states with median means 0.75 / 5.4 / 12. They mostly capture day-to-day overdispersion and zero-sales spells, not long demand regimes. Identification is therefore fast relative to their duration, which is where the theory predicts the rule matters little.
+- **Reading.**
+  - On real retail data, tracking a hidden demand state with a stockout-aware Bayes filter is worth about 25% against standard adaptive forecasting, and avoids that forecasting's censoring trap.
+  - Among combination rules on this design, only MAP is clearly worse.
+  - SIW's distinctive gains are not shown here.
+  - The baselines are also weaker than a reviewer would accept: Poisson exponential smoothing loses to the static weekday quantile.
+- **Decision.**
+  - A learning comparison is warranted by the rule, with stronger regime-blind baselines: an adaptive empirical-quantile forecaster and quantile regression on lagged sales, both censoring-aware; deep RL with and without the belief; per-regime case libraries combined by SIW.
+  - Before it, the design must be checked on training and validation data for where the rule should matter by the theory: longer-lived regimes, higher stakes ratios, lead times. That check is pre-registered separately.

@@ -1,0 +1,52 @@
+{
+  "git_commit": "4611f66e9f576fab0b8c5de730b627b4f630866f+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "r4_inventory_calibration",
+  "n_series": 200,
+  "eligible": 1047,
+  "costs": {
+    "h": 1.0,
+    "p": 4.0
+  },
+  "es_best": "es_cens",
+  "kappa": 0.25,
+  "selection": {
+    "es": 697083.0,
+    "es_cens": 659900.0,
+    "siw_0.25": 478380.0,
+    "siw_0.5": 478676.0,
+    "siw_1.0": 479662.0,
+    "siw_2.0": 482891.0,
+    "siw_4.0": 491208.0
+  },
+  "alpha_counts": {
+    "0.05": 90,
+    "0.1": 48,
+    "0.2": 32,
+    "0.3": 30
+  },
+  "median_lambda": [
+    0.752968159394719,
+    5.426043580466507,
+    11.997125109656244
+  ],
+  "median_stay": [
+    0.589632453225865,
+    0.8053971032494767,
+    0.6597988838102207
+  ],
+  "primary": {
+    "candidate": "siw",
+    "baseline": "es_cens",
+    "subset": "all",
+    "cost_reduction": 0.2482269176709141,
+    "lo": 0.1873465003550625,
+    "hi": 0.30775627748596157,
+    "series_better": 147,
+    "series": 200
+  },
+  "material": true,
+  "wall_seconds": 295.45882081985474
+}
