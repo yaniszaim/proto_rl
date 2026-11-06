@@ -1,0 +1,34 @@
+{
+  "git_commit": "777f059fca76ca3026c02d6d908817d589e7e7a9+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "r4c_inventory_test",
+  "n_series": 400,
+  "fit": [
+    "2013-01-01",
+    "2014-12-31"
+  ],
+  "test": [
+    "2015-01-01",
+    "2016-05-22"
+  ],
+  "kappa": {
+    "low_0.5": 0.0,
+    "low_0.8": 0.1,
+    "mid_0.5": 0.0,
+    "mid_0.8": 0.25
+  },
+  "primary": {
+    "baseline": "gbm",
+    "series": "all",
+    "critical_ratio": "both",
+    "cost_reduction": 0.3126602139366247,
+    "lo": 0.2790634751674625,
+    "hi": 0.34649396955178874,
+    "series_better": 364,
+    "n": 400
+  },
+  "passed": true,
+  "wall_seconds": 535.8811309337616
+}

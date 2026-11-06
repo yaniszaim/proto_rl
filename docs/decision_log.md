@@ -2577,3 +2577,41 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - target: the day's demand.
 
   The primary comparison (against gbm) and every other choice are unchanged. gbm_cens is reported as the strongest regime-blind learner, and gbm_belief as the strongest learner overall.
+
+## 2026-11-06 — R4c outcome (untouched test, 2015-01-01 to 2016-05-22): met; case-based regime-aware inventory matches the strongest learners and beats standard practice by 30–40%
+
+- **Primary (pre-registered):** case-library SIW against gbm, pooled over 400 series and both ratios: **+31.3% [+27.9%, +34.6%]** cost reduction, with 364/400 series better. **Met.**
+- **Test cost** (400 series, 507 days):
+
+  | Policy | Ratio 0.5 | Ratio 0.8 | Zero-stock days |
+  |---|---|---|---|
+  | **siw_cases (ours)** | **412,321** | 884,373 | 28% / 6% |
+  | siw_poisson | 412,478 | 876,902 | |
+  | avg_cases | 418,899 | 881,588 | |
+  | map_cases | 445,156 | 1,031,817 | 32% / 16% |
+  | gbm_belief | 452,200 | 862,462 | 46% / 8% |
+  | gbm_cens (amendment) | 459,724 | **858,049** | 55% / 1% |
+  | adaptive_quantile | 552,970 | 1,579,175 | 69% / 39% |
+  | es_cens | 593,260 | 1,310,983 | |
+  | gbm | 598,167 | 1,288,373 | 86% / 43% |
+
+- **SIW (case libraries) against each baseline** (cost reduction, 95% bootstrap over series; positive = ours cheaper):
+
+  | Baseline | Pooled | Ratio 0.5 | Ratio 0.8 |
+  |---|---|---|---|
+  | adaptive_quantile | +39.2% [+36.1, +42.2] | | |
+  | es_cens | +31.9% [+28.7, +35.2] | | |
+  | gbm | +31.3% [+27.9, +34.6] | | |
+  | map_cases | +12.2% [+10.3, +14.1] | +7.4% | +14.3% |
+  | gbm_cens | +1.6% [+0.0, +3.3] | +10.3% [+7.3, +13.3] | −3.1% [−5.0, −1.2] |
+  | gbm_belief | +1.4% [−0.1, +2.8] | +8.8% [+6.4, +11.1] | −2.5% [−4.3, −0.9] |
+  | avg_cases | +0.3% [−0.4, +1.0] | +1.6% [+0.6, +2.5] | |
+  | siw_poisson | −0.6% [−0.9, −0.3] | | |
+
+  - By volume against gbm_cens: low −3.7% [−7.4, −0.8], mid +3.4% [+1.5, +5.4].
+- **Reading.**
+  - On 17 months of real demand that no analysis had read, the interpretable, regime-aware case-based policy is level with the strongest black-box learners, which are gradient-boosted quantile forecasters trained to handle censoring or fed the belief. It is better by 9–10% when the cost ratio is low and about 3% worse when it is high.
+  - It beats standard practice (adaptive quantiles, exponential smoothing) and naive ML by 31–39%, because those fall into the censoring trap.
+  - Following the most likely regime instead of the stakes rule costs 12% more, and 14% at the high ratio.
+  - Averaging is level with SIW here; the information term was set to 0 or near 0 by validation (R4b).
+  - Stocks are explained by named past days per regime: a median of 30 real days per (regime, weekday) library, with a Poisson fallback for the 8.4% of libraries with fewer than 5 days.
