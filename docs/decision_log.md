@@ -2366,3 +2366,54 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Accounting gate passed.** With the delta hedge, net gains computed by `run_r3_hedging.py` match the corrected world's own tensors to within 5e-8 on every episode of SPY, QQQ, IWM and XLF (float32 rounding). Stored in `results/r3/gate.json`.
 - **Disclosed slip.** The first smoke test (SPY, seed 1234, recipe res, 3 epochs) printed every window's metrics, including calibration and the 2025 test, for SPY's analytic hedges and two 3-epoch models. The design had been frozen and committed beforehand (commit ebea5ae) and is unchanged. Smoke runs now print only training and validation quantities, and progress lines show validation CVaR5 only.
 - **Timing:** about 0.3 s per epoch per model, so the full 240 models take well under an hour on 5 workers.
+
+## 2026-11-06 — R4 (real-data application, inventory with censored demand) calibration plan, before computing any regime-conditional result
+
+- **Why this domain.** The real-data pattern (D3, R1, R2, X4) says SIW should win where all of the following hold:
+  - regimes are slow to identify;
+  - they change the right action;
+  - mistakes are lopsided;
+  - ideally, actions change what is observed.
+
+  A retailer stocking items with shifting demand has all four. When it stocks out it sees only its sales, so stocking more reveals demand that a stockout hides. There is also a known trap: a policy that stocks low stops learning. This is SIW's information term in an operations setting, and it is the setting of the Bayesian censored-newsvendor literature (Lariviere & Porteus 1999; Ding, Puterman & Bisi 2002, "stock more to learn").
+- **Data:** the public M5 Walmart sales data (daily unit sales, 30,490 item–store series, 2011-01-29 to 2016-05-22, through `sales_train_evaluation`). Downloaded to `data_public/m5/`, git-ignored, research use.
+  - Train: 2011-01-29 to 2013-12-31 (1,068 days).
+  - Validation: 2014.
+  - Test: 2015-01-01 to 2016-05-22. Not read by this calibration.
+  - Real daily sales are treated as demand. The censoring is simulated by each policy's own stock (trace-driven simulation).
+- **Series:** 200 item–store series drawn with seed 0 from the 1,047 whose mean daily sales over the last two training years lie in [3, 30) and whose longest zero run there is at most 14 days (continuously sold).
+- **Decision:** a perishable daily newsvendor.
+  - Each day, the stock q_t is chosen with information up to t−1.
+  - Cost = h (q − D)⁺ + p (D − q)⁺ with h = 1 and p = 4, a critical ratio of 0.8.
+  - The policy observes sales min(D, q) and whether it stocked out.
+- **Regime model** (per series, fitted on training days from the first sale onward):
+  - A 3-state Poisson HMM with a multiplicative weekday profile: D_t ~ Poisson(λ_z s_wday).
+  - The profile is the training mean by weekday over the overall mean.
+  - The states are fitted by EM on uncensored training sales (10 starts, seed 0).
+  - In validation, the filter uses the censored likelihood: the Poisson pmf when sales < q, and P(D ≥ q) on a stockout.
+- **Policies:**
+
+  | Policy | Stock rule |
+  |---|---|
+  | blind | the 0.8-quantile of training demand for that weekday |
+  | es | exponential smoothing of observed sales with the weekday profile; q = 0.8-quantile of Poisson(level × s_wday); α from {0.05, 0.1, 0.2, 0.3} chosen on uncensored training sales (standard practice: sales are used as demand) |
+  | es_cens | es with the usual unconstraining fix: on a stockout day the level is updated with max(sales, forecast) |
+  | avg | the belief-weighted average of the per-regime 0.8-quantiles |
+  | map | the most likely regime's quantile |
+  | stakes | the 0.8-quantile of the predictive mixture Σ b_i Poisson(λ_i s): the exact one-step Bayes stock, which is SIW's regret-form stakes action |
+  | siw | argmin over q of [expected mixture cost(q) − κ c̄ I(z; observation \| q)]; I is the exact mutual information between regime and censored observation; c̄ is the stakes action's expected cost (so κ is dimensionless); κ ∈ {0.25, 0.5, 1, 2, 4} chosen by in-sample simulation on the training period |
+  | full_info | stakes with uncensored demand observed (the cost of censoring) |
+
+  - Regime rules use the one-step predicted belief b_{t|t−1}.
+- **Primary quantity: V_inv** = relative validation cost reduction of siw over the better of es and es_cens, the better one being chosen on the training period.
+  - Pooled = total cost over series.
+  - 95% interval: a bootstrap over series (2,000 replicates, seed 20261106).
+  - Also reported: siw against stakes (the value of the information term), stakes against avg and map, the gap to full_info, the share of days at the trap (q = 0 or the lowest regime's quantile while a higher regime is true), and results by volume tercile.
+- **Decision rule.**
+  - Material if V_inv ≥ +5% and the interval excludes 0. Then a learning comparison is pre-registered next, with per-regime case libraries + SIW against deep RL with and without the belief, the policies above, and the untouched test period.
+  - Otherwise this design is documented as a null.
+- **Expectation, written now.**
+  - stakes and siw beat avg and map, which is the stakes effect.
+  - siw beats stakes mainly on low-volume series, where censoring hides the most. This is the information effect, and its size is uncertain.
+  - es_cens is the real bar. V_inv plausibly lies between 0% and 15%.
+- **Code and outputs:** `scripts/r4_inventory_calibration.py`; aggregates go to `results/r4_calibration/`.
