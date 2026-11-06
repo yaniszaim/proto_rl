@@ -2451,3 +2451,21 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Decision.**
   - A learning comparison is warranted by the rule, with stronger regime-blind baselines: an adaptive empirical-quantile forecaster and quantile regression on lagged sales, both censoring-aware; deep RL with and without the belief; per-regime case libraries combined by SIW.
   - Before it, the design must be checked on training and validation data for where the rule should matter by the theory: longer-lived regimes, higher stakes ratios, lead times. That check is pre-registered separately.
+
+## 2026-11-06 — R4b pre-registration: a dose–response test of SIW's information term on real demand, before running it
+
+- **Question.** Does SIW's information term pay on real data where the theory says it should? Stocking low makes the sales censored, so the value of stocking more to learn should grow as volume falls and as the critical ratio falls (stock is lower relative to demand). R4, at critical ratio 0.8 and mean daily sales 3–30, found no information value (−0.3%).
+- **Design** (train and validation only; same model, filter, policies and selection as R4):
+  - **Volume groups:**
+    - *mid*: R4's 200 series (mean 3–30);
+    - *low*: 200 new series drawn with seed 0 from the 2,073 with mean daily sales in [0.5, 3) over the last two training years and no zero run above 14 days.
+  - **Critical ratios** 0.5, 0.65 and 0.8, with h = 1 and p = 1, 1.857 and 4.
+  - **κ grid** {0, 0.1, 0.25, 0.5, 1, 2}, chosen per group and ratio on the last training year. With κ = 0 included, SIW cannot be worse than stakes by construction of the grid; it can only be selected equal.
+- **Primary quantity:** G = SIW's validation-cost reduction over stakes, in the low group at ratio 0.5, with a 95% bootstrap interval over series.
+- **Predictions:**
+  - **Q1:** G > 0 and the interval excludes 0.
+  - **Q2:** within the low group, the information gain at ratio 0.5 ≥ the gain at 0.8.
+  - **Q3:** at each ratio, the low group's information gain ≥ the mid group's.
+- **Also reported:** zero-stock (trap) days for every rule; averaging and MAP against stakes; the forecasters.
+- **Expectation, written now.** Q1 is uncertain, because the fitted states are short-lived and identification is fast. Q2 and Q3 follow the theory's direction if any information value exists.
+- **Code:** `scripts/r4_inventory_calibration.py` with options for the group, ratio and κ grid. The R4 configuration is unchanged.
