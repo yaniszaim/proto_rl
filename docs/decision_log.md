@@ -2704,3 +2704,41 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - The Kaplan–Meier quantile was a Python loop called every day for every series, and on M5 it would have taken hours per critical ratio. It is replaced by a vectorised version that returns identical values: 0 mismatches in 3,000 random cases, with and without weights.
 - R5c's censored runs are limited to critical ratio 0.7, the ratio of the pre-registered C3. The R5c countries run, already in progress, also produces 0.5 and 0.9.
 - The slow R5c and R5b runs on Rossmann and M5 were stopped before producing any comparison and restarted with the fast code. Their progress lines had shown only baseline totals. R5b on Rossmann and M5 will be rerun after R5c.
+
+## 2026-11-06 — R6 pre-registration: lost-sales inventory with lead times on real demand (Zipkin's model), before any R6 run
+
+- **Why.** Zipkin (2008) is the canonical lost-sales test bed with lead times, and its policies are the literature's standard heuristics:
+  - base-stock;
+  - constant order;
+  - myopic (Zipkin 2008);
+  - capped base-stock (Xin 2021);
+  - projected inventory level (van Jaarsveld & Arts 2021).
+
+  It is defined with known i.i.d. demand. Real demand shifts, and lost sales are unobserved, so ordering for the lead time requires inferring the demand state; this is where regimes should matter more than in the newsvendor. Our simulator reproduces the published test-bed costs (base-stock, capped base-stock and constant-order policy within 0.5%; commit of 2026-11-06).
+- **Data:** R5's 600 M5 series (integer daily unit sales; 300 mid- and 300 low-volume; R5 and R5c use them for the newsvendor, a different decision problem).
+- **Protocol** (online):
+  - The first 365 days are a burn-in, observed uncensored; costs start on day 366.
+  - Every 91 days, every model is refitted or re-estimated on all observed past days.
+  - After the burn-in, lost sales are unobserved (censored): the policy sees sales and stockout flags.
+  - Grid: lead times L ∈ {1, 2, 4}, h = 1, p ∈ {4, 9, 19}.
+  - Cost per series is reported per unit of the series' burn-in mean demand.
+- **Shared decision rule** (all forecasting methods):
+  - Zipkin's myopic policy: order q to minimise the expected cost in the period the order arrives, E[p (D_{t+L} − (I + q))⁺ + h ((I + q) − D_{t+L})⁺].
+  - I is the on-hand stock just before the arrival, projected from the current stock and pipeline with each method's predictive demand pmfs for days t, …, t + L − 1.
+  - Equivalently, q = the critical-ratio quantile of D_{t+L} − I, floored at 0.
+- **Forecasting methods** (predictive pmf of each day's demand):
+
+  | Method | Predictive pmf |
+  |---|---|
+  | **ours** | 3-state Poisson HMM with a weekday profile (R4's model), fitted on uncensored observed days; filter with the censored likelihood; pmf for day t + k is Σ_i (b_t T^{k+1})_i Poisson(λ_i s_wday) |
+  | mw (Keskin et al.) | Kaplan–Meier-corrected empirical distribution of the last ⌈√T⌉ days' weekday-adjusted sales, rescaled by the day's weekday factor |
+  | saa | the same over all past days |
+  | es | Poisson with the exponentially smoothed level (α = 0.1, stockout-corrected) times the weekday factor |
+
+- **Classical static heuristics** (parameters optimised once, by simulation on the burn-in year's empirical demand, then held fixed):
+  - base-stock S;
+  - capped base-stock (S, r), Xin (2021), grid-optimised.
+- **Primary quantity:** ours' total cost against the best of mw, saa and es under the same myopic rule, pooled over series and the 9 (L, p) settings, at the primary setting L = 2, p = 9 and over all settings, with a bootstrap over series.
+- **Secondary:** against the static base-stock and capped base-stock; by lead time and penalty; zero-stock days.
+- **Prediction, written now (P6):** ours is cheaper than the best forecasting baseline at L = 2, p = 9, and the gain grows with the lead time.
+- **Code:** `scripts/r6_lost_sales.py`; aggregates go to `results/r6/`.
