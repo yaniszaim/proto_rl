@@ -2615,3 +2615,42 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Following the most likely regime instead of the stakes rule costs 12% more, and 14% at the high ratio.
   - Averaging is level with SIW here; the information term was set to 0 or near 0 by validation (R4b).
   - Stocks are explained by named past days per regime: a median of 30 real days per (regime, weekday) library, with a Poisson fallback for the 8.4% of libraries with fewer than 5 days.
+
+## 2026-11-06 — R5 pre-registration: the non-stationary newsvendor benchmark from the literature, on its public datasets, before any R5 run
+
+- **Why.** The researcher asked for results against published methods on recognised public benchmarks, not our own setups. The non-stationary newsvendor has a recent literature with real-data case studies and clearly specified algorithms; it is the published counterpart of our setting (hidden, shifting demand regimes):
+  - Keskin, Min & Song (2023, *Management Science*): moving-window policy.
+  - An et al. (2025, *MSOM*, arXiv 2305.07993): fixed- and shrinking-window policies; Rossmann, Wikipedia and restaurant data.
+  - Chen, Lyu, Yuan & Zhou (2025, arXiv 2509.18709): detection and restart, NSAA (uncensored) and SAA-based elimination with restarts (censored); NYC influenza-like-illness emergency visits and US COVID-19 tests; critical ratio 0.7; metric cost relative to NSAA.
+  - Huh, Levi, Rusmevichientong & Orlin (2011, *Operations Research*): Kaplan–Meier adaptive policy for censored demand.
+- **Datasets** (public; raw files in `data_public/newsvendor/`, git-ignored; Wikipedia and the restaurant data are left out for size and availability):
+
+  | Dataset | Series | Source | Window |
+  |---|---|---|---|
+  | COVID | US daily COVID-19 tests per 1,000 | Our World in Data | 2020-03-08 to 2022-06-18 (OWID's end; Chen et al. ran to 2022-07-20 from another source) |
+  | ILI | NYC daily emergency visits for influenza-like illness or pneumonia, citywide | NYC Open Data 2nwg-uqyg | full available range (Chen et al. used the NYC syndromic source 2019–2024; same quantity, different extract) |
+  | Rossmann | daily customers of the 1,115 Rossmann stores, days the store is open | An et al.'s Kaggle dataset, via a public mirror | |
+  | M5 | 600 new item–store series, not used in R4c: 300 drawn from the 847 remaining mid-volume and 300 from the 1,873 remaining low-volume eligible series, seed 1 | | 2011-01-29 to 2016-05-22 |
+
+- **Protocol** (online, as in the papers): each day the order is set from past demand only and the day's cost is charged.
+  - Costs: h = 1, b chosen for critical ratios 0.5, 0.7 (primary, Chen et al.) and 0.9.
+  - Costs are counted after a 60-day burn-in shared by all methods. Demand is scaled per series by its burn-in mean, so costs are comparable across series.
+- **Methods.** All hyperparameters are fixed now; nothing is tuned on the evaluation data.
+
+  | Method | Rule |
+  |---|---|
+  | SAA | the critical-ratio quantile of all past demand |
+  | MW (Keskin et al.) | quantile of the last w days, w = ⌈T^(1/2)⌉ (the window-rule exponent with v = 0, κ = 1) |
+  | SW (An et al.) | shrinking-time-window policy as specified in the paper, κ = 1 |
+  | NSAA (Chen et al., Algorithm 1) | SAA since the last restart; restart when sup_y \|Ĝ_epoch − Ĝ_recent\| exceeds the paper's threshold; δ = 0.1, recent windows s on a geometric grid |
+  | ES | exponential smoothing (α = 0.1) of the level; order = level × the empirical quantile of past ratios demand / forecast |
+  | **Ours (regime-aware case-based)** | a 4-state Gaussian HMM on log(1 + scaled demand) with a weekday profile, refitted every 28 days on all past data (EM, 5 starts, seed 0); case libraries = past days whose filtered most likely state is k; order = the critical-ratio quantile of the belief-weighted mixture of the libraries' empirical distributions (SIW's stakes action; uncensored, so no information term) |
+
+  - **Weekday information.** The published methods are univariate. Each is also run on weekday-adjusted demand (dividing by an online weekday profile estimated from past data, then multiplying the order back), so that weekly seasonality is not our advantage. The better of the raw and adjusted versions of each published method is the comparator.
+- **Censored variant (secondary):** the same datasets with sales censored by the method's own order. Compared: KM-SAA (Huh et al.), Chen et al.'s Algorithm 2 (δ = 0.1), ES with unconstraining, and ours with the censored likelihood (κ = 0, the R4b selection).
+- **Primary quantity:** for each dataset at critical ratio 0.7, ours' total cost relative to the best published method (the lowest of SAA, MW, SW and NSAA, each in its better version), with a bootstrap over series, or over time blocks for the single-series datasets.
+- **Predictions, written now.**
+  - **P1:** ours is cheaper than NSAA on every dataset at 0.7.
+  - **P2:** ours is cheaper than the best published method on at least 3 of the 4 datasets at 0.7.
+  - **Expectation:** our gains come where regimes recur and can reuse old cases (flu seasons, COVID waves, promotions). Single-series datasets give wide intervals.
+- **Code:** `scripts/r5_newsvendor_benchmark.py`; aggregates go to `results/r5/`.
