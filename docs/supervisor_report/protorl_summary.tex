@@ -88,13 +88,14 @@ regime yields only about $\log(1/\epsilon)$ nats worth buying per switch, so its
 \clearpage
 \section{Results}
 
-\textbf{Main finding: SIW is close to Bayes-optimal where that can be computed, and beats end-to-end learners by
-a wide margin when wrong guesses are costly and the regime is identified slowly.} The robot results below were
-repeated on ten new random seeds.
+\textbf{Main finding: SIW is close to Bayes-optimal where that can be computed, beats end-to-end learners by a wide
+margin when wrong guesses are costly and the regime is identified slowly, and on real retail data matches strong
+black-box forecasters while beating standard practice by 31--39\%.} All results were repeated on new seeds or held-out
+data.
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=0.94\textwidth]{../../results/a5/x3e/hard_world_summary.png}
+\includegraphics[width=0.85\textwidth]{../../results/a5/x3e/hard_world_summary.png}
 \caption{HalfCheetah runs forward or backward according to a hidden goal that switches about five times per
 episode and is identified slowly; running the wrong way costs eight times more when the goal is backward. SIW
 reuses libraries trained on an easy version of the task. The learners (orange) see the exact belief, except the
@@ -104,82 +105,66 @@ recurrent and VariBAD-style agents, which learn their own; the last network was 
 \textbf{1. Is SIW near-optimal where the exact answer is known?}
 Yes. In eight linear-quadratic worlds with an exact Bayes agent, SIW is within 2.6\% of Bayes everywhere, while
 averaging is up to 239\% worse (identical to never acting) and MAP 14\% worse when stakes differ. With three regimes
-SIW is within 5.4\% in all twelve worlds; MAP is 33--141\% worse whenever one regime is inert. The failures occur
-as the theory predicts, down to the rate at which smooth policies wait at 50/50 (within 1\%).
+SIW is within 5.4\% in all twelve worlds.
 
 \textbf{2. Does it hold at robot scale, and when does it matter?}
-On the standard switching-HalfCheetah benchmark (fast identification, equal stakes), no learner beats SIW, which
-is within 1.4\% of an agent told the regime. With slow identification and unequal stakes (Figure~1), SIW beats every
-learner, however trained, by 690--1,920 per episode in every seed, meta-RL agents included; the stakes term alone is
-worth 585. The edge comes from the rule, not the actors: black-box networks combined by SIW also beat every
-learner, and case libraries score within about 5\% of them, so interpretability costs almost nothing.
+On the standard switching-HalfCheetah benchmark (fast identification, equal stakes), no learner beats SIW, which is
+within 1.4\% of an agent told the regime. With slow identification and unequal stakes (Figure~1), SIW beats every
+learner by 690--1,920 per episode in every seed, meta-RL agents included. On a four-goal Ant the same holds: SIW beats
+every rule and both learners by 750--870 in the hard version and is not beaten in the easy one. The rule carries the
+gain: black-box networks combined by SIW also win, and case libraries score within about 5\% of them.
 
 \textbf{3. Does it rely on privileged information?}
-No. Libraries learned without regime labels keep SIW 660--790 ahead of the learners, which also use no labels;
-labels are worth about 370. A regime model fitted from 30 exploratory episodes, instead of the exact filter, keeps
-99\% of SIW's advantage in the hard world.
+No. Libraries learned without regime labels keep SIW 660--790 ahead, and a fitted regime model keeps 99\% of its gain.
 
-\textbf{4. Does it help in finance and operations?}
-In simulation, yes. In hedging, regime-aware ProtoHedge cuts tail risk by 7\% against single-library ProtoHedge when
-asset correlations switch regimes, and by 3.7\% on ProtoHedge's own stochastic-volatility benchmark. In inventory
-control, SIW's regret form is within 0.06\% of the Bayes agent. On real option data, however, the volatility regimes
-found by a standard model carried no out-of-sample hedging value, so there was nothing to gain yet (Next Step~1).
+\textbf{4. Does it help on real data?}
+Where regimes change the decision, yes. On 17 months of held-out Walmart sales (400 products), our regime-aware
+case-based stocking policy is 31--39\% cheaper than standard practice, which falls into a censoring trap: learning from
+sales, it stocks less after stockouts and ends up stocking nothing on 40--86\% of days. It matches gradient-boosted
+forecasters trained to handle censoring or given the regime belief, and following the most likely regime costs 12\% more.
+In real option hedging, our case-based hedgers beat delta and minimum-variance hedging in all four underlyings, but
+per-regime libraries add nothing: the regimes we can identify move the best hedge ratio by only 2--3\%.
 
 \textbf{5. Are the explanations good?}
-Every action is an exact combination of real cases. SIW explains each decision with about two effective cases,
-against 2.7--4.3 for a ProtoSAC-style policy, and those cases drive the decision: removing each decision's top case
-turns a return of 3,318 into 1,357.
+Every action is an exact combination of real cases: about two per robot decision, and named past days per regime for a
+stock level. Removing each decision's top case cuts the return from 3,318 to 1,357.
 
 \textbf{6. What did not work?}
-SIW's small edge over averaging under fast identification did not replicate on new seeds. Gaits learned without
-labels do not blend, so SIW must then choose whole library actions. On a four-regime robot (Ant) with slow
-identification, one-step information is too short-sighted; measuring it over a short horizon fixes this in
-development, and a test on new seeds is running.
+SIW's information term, decisive for the robots, did not pay on real demand (stockouts are informative; demand regimes
+last days). Regime-aware hedging did not beat single-library ProtoHedge in three attempts, and in battery storage the
+price reveals the regime at once, as the theory predicts.
 
 \clearpage
 \section{Next Steps}
 
-\textbf{Priority: a convincing real-data application, supported by standard baselines and the missing theory, in
-time for KDD 2027 (February).} Item~3 is running; the others are next.
+\textbf{Priority: submit to KDD 2027 (February) with the inventory application as the real-data result and hedging as
+the case where regimes barely change the action.}
 
 \begin{enumerate}
-\item \textbf{Real-data hedging: regime-aware ProtoHedge against existing hedgers.}\par
-\emph{Problem:} our clearest results are in simulated tasks, and our first real-data attempt found regimes with no
-out-of-sample value. The regimes must be chosen for their effect on the hedge, not for statistical fit.\par
-\emph{Test:} on the real option data used by ProtoHedge, with held-out years and transaction costs, compare per-regime
-ProtoHedge libraries combined by SIW against single-library ProtoHedge, Deep Hedging, delta hedging and a
-regime-switching benchmark, on tail risk, mean P\&L and turnover. Regimes are selected by hedging value on earlier
-years, as our decision-value selection did in simulation, and the comparison is fixed before it runs.
+\item \textbf{Write the paper.}\par
+\emph{Problem:} the draft has the method, theory, benchmarks and real data; related work, the appendix of proofs and
+the figures remain.\par
+\emph{Test:} a full draft by early December, an internal review round, then submission.
 
-\item \textbf{A second real-world application.}\par
-\emph{Problem:} one application cannot show that the approach generalises.\par
-\emph{Test:} a domain where regimes clearly change the right action, such as energy storage or inventory under
-shifting demand. First check on held-out data that regime-specific policies differ and that regimes can be
-identified; then compare SIW with single-library and black-box policies on cost and tail risk.
+\item \textbf{Strengthen the real-data inventory result.}\par
+\emph{Problem:} one dataset, and the information term did not pay there.\par
+\emph{Test:} more M5 stores and categories, or a second retail dataset; lead times and carried-over stock, where an
+order commits the retailer for longer and the theory predicts larger gains; and a deep-RL baseline.
 
-\item \textbf{Complete the controlled benchmarks (running).}\par
-\emph{Problem:} reviewers will expect more than one robot; the meta-RL baselines are done (Section~3).\par
-\emph{Test:} a robot with four regimes (Ant) on new seeds, with SIW measuring information over a short horizon and
-the same learners as before. Prediction: SIW beats every learner when mistakes are costly and identification is
-slow, and is not beaten otherwise.
+\item \textbf{Hedging: a decision where regimes matter.}\par
+\emph{Problem:} spot hedging barely depends on the regime, so regime awareness cannot help there.\par
+\emph{Test:} whether to buy option protection or hedge dynamically, by a turbulence regime, using observed bid--ask
+costs. The repo has SPY puts; puts for the other underlyings would need a WRDS pull.
 
-\item \textbf{Bound SIW's gap to the Bayes agent.}\par
-\emph{Problem:} we have proved that SIW's spending on information is bounded, but not that its remaining belief risk
-is close to the Bayes agent's.\par
-\emph{Test (proof, then check):} show that SIW's belief concentrates on the true regime nearly as fast as possible,
-bounding its excess cost by (switch rate)~$\times$~(detection time), and check the bound in the worlds already
-solved exactly.
+\item \textbf{Bound SIW's gap to the Bayes agent (optional for KDD).}\par
+\emph{Problem:} SIW's spending on information is bounded, but not its remaining belief risk relative to Bayes.\par
+\emph{Test (proof, then check):} bound the excess cost by (switch rate)~$\times$~(detection time), and check it in the
+worlds already solved exactly.
 
-\item \textbf{Let the libraries decide whether to blend.}\par
-\emph{Problem:} SIW assumes that blending two actions blends their outcomes, which fails for some learned policies.\par
-\emph{Test:} measure the regret of each candidate blend with the libraries' own value functions instead of a
-quadratic approximation, so that SIW blends only when blending helps.
-
-\item \textbf{Tune the baselines at equal compute.}\par
-\emph{Problem:} a reviewer can argue the end-to-end learners were under-tuned.\par
-\emph{Test:} tune each learner's main settings on development seeds with the compute SIW's libraries used, then
-repeat the hard-world comparison on new seeds. (Training with the true regime, a larger budget, and black-box
-networks combined by the same rule are done; none closes the gap.)
+\item \textbf{Fairness and release.}\par
+\emph{Problem:} reviewers can argue the learners were under-tuned, and results must be reproducible.\par
+\emph{Test:} tune the main learners on development seeds at equal compute, then repeat the hard-world comparison;
+release the code and configurations without the licensed data.
 \end{enumerate}
 
 \end{document}
