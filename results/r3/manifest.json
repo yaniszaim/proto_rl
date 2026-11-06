@@ -1,0 +1,35 @@
+{
+  "git_commit": "d514b0fad159e7cf3e0b215e89e6cd218757e30b+dirty",
+  "python": "3.12.2",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "experiment": "r3_hedging",
+  "tickers": [
+    "SPY",
+    "QQQ",
+    "IWM",
+    "XLF"
+  ],
+  "seeds": [
+    1234,
+    2025,
+    31415,
+    27182
+  ],
+  "families": [
+    "dh",
+    "dh_belief",
+    "proto",
+    "proto_belief",
+    "proto_regime"
+  ],
+  "recipes": [
+    "study",
+    "dn",
+    "res"
+  ],
+  "epochs": 110,
+  "K": 100,
+  "lam": 19.0,
+  "wall_seconds": 1787.4096157550812
+}

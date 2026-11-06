@@ -2501,3 +2501,37 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - deep RL with and without the belief.
 
   Pre-registered separately.
+
+## 2026-11-06 — R3 outcome: 0 of 3; on real hedging, regime-aware ProtoHedge does not beat single-library ProtoHedge, and learned hedgers trained on CVaR5 lead the classical hedges
+
+- **Pre-registered:** 0/3 checks hold. All three use the confirmation window 2022 to August 2025, as relative CVaR5 changes.
+  - **P1, the recipe fix.** Selected proto (dn) against proto (study): −1.1% [−3.2%, +0.3%]. The drift-neutral recipe does not help. Under the corrected protocol's CVaR5 objective, unlike D3's CVaR50, the study recipe already avoids drift-chasing; study and dn are nearly identical everywhere.
+  - **P2.** proto_regime against dh: −17.0% [−45.4%, −6.6%].
+  - **P3.** proto_regime against mv: +7.4% [−37.5%, +16.1%]; the lower bound misses the −5% margin.
+  - Recipe selection on 2019–2021 chose res for dh and dh_belief, dn for proto, res for proto_belief, and **study for proto_regime**. In the confirmation windows proto_regime under study was its worst recipe (−0.0112 / −0.0183 against res −0.0086 / −0.0160 in 2022–24 / 2025). So the selection on the analysis window transferred poorly for this arm.
+- **The pre-registered relative statistic was unstable.** CVaR5 values are small (about −0.01 of the initial spot), and moving-block resamples that drop the clustered tail episodes (2022, April 2025) move the denominator a lot. This produced lopsided intervals such as [−390%, +9%]. A post-hoc check (labelled as such; `results/r3/posthoc_absolute_gaps.csv`) uses the researcher's own primary form, the absolute CVaR5 gap in basis points of the initial spot, with the same bootstrap.
+
+  | Comparison (positive = less tail risk) | 2022 to Aug 2025 | 2025 | Tickers better |
+  |---|---|---|---|
+  | proto vs dh | −3.6 [−23.9, +12.3] | +21.8 [−27.7, +46.0] | 2/4, 3/4 |
+  | proto vs mv | +24.9 [−18.3, +48.8] | +56.2 [−33.6, +79.9] | 4/4, 4/4 |
+  | proto vs delta | +54.4 [−6.1, +87.6] | +97.0 [−11.6, +118.0] | 4/4, 4/4 |
+  | dh vs mv | +28.5 [−8.1, +52.2] | +34.4 [−36.4, +81.6] | 3/4, 3/4 |
+  | mv vs delta | +29.5 [+8.9, +40.5] | +40.7 [+16.9, +45.2] | 4/4, 4/4 |
+  | proto_regime (selected) vs proto | −13.3 [−23.4, −2.6] | −27.4 [−38.8, +1.6] | 2/4, 1/4 |
+  | proto_regime (res, not selected) vs proto | +8.8 [−7.6, +29.0] | −3.6 [−41.6, +57.6] | 2/4, 2/4 |
+
+- **Means over tickers and seeds** (CVaR5):
+
+  | Arm | 2022–24 | 2025 |
+  |---|---|---|
+  | proto | −0.0087 to −0.0104 | −0.0154 to −0.0156 |
+  | dh | −0.0090 to −0.0112 | −0.0177 to −0.0178 |
+  | mv | −0.0088 | −0.0212 |
+  | delta | −0.0101 | −0.0253 |
+  | unhedged | −0.0453 | −0.0543 |
+
+- **Reading.**
+  1. With the corrected protocol's tail objective, learned hedgers no longer have the fat tails that D3 found under CVaR50. Case-based ProtoHedge leads delta and minimum-variance hedging in all four tickers out of sample, especially in 2025, which includes the April shock. The intervals still include 0 because the tail episodes are few and clustered.
+  2. Regime awareness does not help real spot hedging. This is consistent with R1 (the regime moves the best hedge ratio by 0.02–0.03) and D3 (−3.8%). Per-regime libraries split the training data and add selection risk; the selected regime arm is significantly worse than a single library.
+  3. For the paper: hedging is the real-data case where the theory predicts little regime value (the action barely changes) and the data agree. The real-data regime gain is in inventory (R4, R4b).
