@@ -37,7 +37,7 @@ OUT = ROOT / "results" / "r5f"
 CR = 0.7
 WINDOWS = (7, 14, 28, 56, 112)
 GAMMAS = D.GAMMAS
-ES_ALPHAS = (0.05, 0.1, 0.2, 0.3, 0.5)
+ES_ALPHAS = (0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9)
 
 
 def tracking(x: np.ndarray, cr: float) -> dict:

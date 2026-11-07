@@ -2985,3 +2985,8 @@ Every choice that later results depend on is recorded here *before* the runs tha
 
 - **Fill rates:** R6b 0.911, the highest of all methods (KM window 0.867, HDPO 0.816, R6's forecaster 0.814). R6b over-orders in every setting.
 - **Reading.** On Zipkin's lost-sales benchmark with M5 demand, a Kaplan–Meier moving window is the best forecaster, and neither of our regime-aware forecasters nor HDPO beats it. This is reported as a failure. The lead-time benchmark is closed for this paper; no forecaster is tuned on these 600 series.
+- **R5f amendment (2026-11-07), after grading Rossmann.**
+  - **What I saw.** R5f-1 is **not met** on Rossmann: the best hindsight baseline, weekday-adjusted ES with α = 0.5, is cheaper than ours by 1.2% [−1.7, −0.8]; ours is cheaper in 531 of 1,115 stores.
+  - Against the rest: the √T window +14.4% (reproduces R5c), windows tuned in hindsight +12.9%, quantile tracking tuned in hindsight +9.6%.
+  - **The change.** α = 0.5 was the top of the grid, so the grid is extended to 0.7 and 0.9 and the baselines are rerun on all three panels.
+  - This can only strengthen the baseline, so R5f-1 stays not met.
