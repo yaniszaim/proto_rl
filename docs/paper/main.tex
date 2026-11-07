@@ -3,6 +3,8 @@
 \setcopyright{none}
 \renewcommand\footnotetextcopyrightpermission[1]{}
 \pagestyle{plain}
+\acmConference[KDD '27]{Proceedings of the 33rd ACM SIGKDD Conference on Knowledge Discovery and Data Mining}{2027}{}
+\acmYear{2027}
 
 % acmart loads amsmath and its own math fonts (amssymb would clash)
 \usepackage{booktabs}
@@ -38,9 +40,11 @@ Ant), SIW beats end-to-end learners, including meta-RL agents that learn their o
 episode when identification is slow and mistakes are costly, and is not beaten when they are not; libraries learned
 without regime labels keep most of the gain. On real operations data, against the published methods for the
 non-stationary newsvendor on their public benchmarks, a regime-aware case-based policy is 14\% cheaper than the best
-published method on 1,115 Rossmann stores, and 27--78\% cheaper than published censored-demand methods when only sales
-are observed. On 17 months of held-out Walmart sales it matches gradient-boosted forecasters and beats standard
-practice by 31--39\%. In option hedging and battery storage, where regimes barely
+published method on 1,115 Rossmann stores and 10--75\% cheaper than the published censored-demand methods when only
+sales are observed, and its regimes add 4--11\% over the same policy without them. Simple smoothing tuned in hindsight
+remains competitive, and on intermittent Walmart items, notably with lead times, a Kaplan--Meier window is best. On 17
+months of held-out Walmart sales the policy matches gradient-boosted forecasters and beats standard practice by
+31--39\%. In option hedging and battery storage, where regimes barely
 change the right action or are revealed at once, regime awareness adds little, as the theory predicts. Every action
 remains an exact combination of real cases.
 \end{abstract}
@@ -124,8 +128,10 @@ over the augmented state $(x_t,b_t)$, which treats the belief as one more featur
 
 \paragraph{The rule.} SIW chooses
 \begin{equation}\label{eq:siw}
-c^\star\in\argmin_{c\in\mathcal C}\;\Big[\underbrace{\sum_ib_i\big(Q_i(x,a(c))-Q_i(x,\mu_i(x))\big)}_{\text{stakes: belief-weighted regret}}
-\;-\;\lambda\,\underbrace{I\big(z;\,y'\mid b,\,x,\,a(c)\big)}_{\text{information}}\Big],
+\begin{split}
+c^\star\in\argmin_{c\in\mathcal C}\;\Big[&\underbrace{\textstyle\sum_ib_i\big(Q_i(x,a(c))-Q_i(x,\mu_i(x))\big)}_{\text{stakes: belief-weighted regret}}\\
+&-\;\lambda\,\underbrace{I\big(z;\,y'\mid b,\,x,\,a(c)\big)}_{\text{information}}\Big],
+\end{split}
 \end{equation}
 where $y'$ is the next observation and $\mathcal C\subset\Delta_R$ is a finite candidate set (a simplex grid that always
 contains the stakes blend and the vertices). The first term is the expected cost of the blend relative to each regime's
@@ -221,7 +227,8 @@ tape with fresh seeds.
 O/S: opposite or same-direction recommendations; E/U: equal or $4\times$ unequal stakes. 95\% intervals are within
 $\pm0.6$ points for SIW.}
 \label{tab:lq}
-\small
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
 \begin{tabular}{lrrrrrrrr}
 \toprule
 Rule & AO-E & AO-U & XO-E & XO-U & XS-E & XS-U & AS-E & AS-U\\
@@ -230,7 +237,7 @@ Averaging & 239.3 & 200.4 & 0.1 & 3.3 & $-0.1$ & 2.4 & 0.0 & 1.5\\
 Stakes blend & 239.3 & 102.1 & 0.1 & 0.1 & $-0.1$ & 0.0 & 0.0 & 0.1\\
 MAP & 1.7 & 14.6 & 3.3 & 7.7 & 2.4 & 5.8 & 1.7 & 4.8\\
 Thompson & 18.0 & 28.8 & 12.0 & 16.6 & 7.4 & 10.9 & 2.8 & 5.3\\
-Belief-feature library (60) & 11.0 & 54.3 & 1.7 & 2.1 & 1.0 & 2.0 & 1.6 & 2.7\\
+Belief-feature lib.\ (60) & 11.0 & 54.3 & 1.7 & 2.1 & 1.0 & 2.0 & 1.6 & 2.7\\
 \textbf{SIW} & \textbf{2.0} & \textbf{2.6} & \textbf{0.1} & \textbf{0.1} & $\mathbf{-0.1}$ & \textbf{0.0} & \textbf{0.0} & \textbf{0.1}\\
 \bottomrule
 \end{tabular}
@@ -259,25 +266,27 @@ network trained with the true regime as input; and the recurrent agent at three 
 the same tasks; SIW's libraries use the same total budget.
 
 \begin{table}[t]
-\caption{Mean return over 10 fresh seeds $\times$ 100 test episodes. Hard: slow identification, lopsided stakes.}
+\caption{Mean return over 10 fresh seeds $\times$ 100 test episodes. Hard: slow identification, lopsided stakes. Cost-sensitive MAP equals MAP when stakes are equal; --: not run.}
 \label{tab:robots}
-\small
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{lrrrr}
 \toprule
 & \multicolumn{2}{c}{HalfCheetah} & \multicolumn{2}{c}{Ant (4 goals)}\\
 Agent & standard & hard & easy & hard\\
 \midrule
 Oracle (goal known) & 3{,}319 & 2{,}024 & 2{,}395 & 2{,}307\\
-\textbf{SIW} (frozen case libraries) & \textbf{3{,}274} & \textbf{1{,}662} & \textbf{2{,}468} & \textbf{1{,}778}\\
+\textbf{SIW} (frozen libraries) & \textbf{3{,}274} & \textbf{1{,}662} & \textbf{2{,}468} & \textbf{1{,}778}\\
 Averaging & 3{,}258 & 1{,}049 & 2{,}507 & 982\\
-MAP / cost-sensitive MAP & 3{,}166 & 991 / 1{,}359 & 2{,}065 & 911 / 1{,}031\\
+MAP & 3{,}166 & 991 & 2{,}065 & 911\\
+Cost-sensitive MAP & -- & 1{,}359 & -- & 1{,}031\\
 \midrule
 Network on (state, belief) & 3{,}364 & 496 & 1{,}123 & 938\\
 Case library on (state, belief) & 3{,}145 & 629 & 1{,}636 & 1{,}000\\
 Recurrent (RL$^2$-style) & 2{,}065 & 389 & -- & --\\
 \quad at $3\times$ budget & 3{,}307 & -- & -- & --\\
 VariBAD-style & 2{,}872 & $-98$ & -- & --\\
-Network trained with true regime & 3{,}359 & $-262$ & -- & --\\
+Network given the true regime & 3{,}359 & $-262$ & -- & --\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -313,29 +322,59 @@ Table~\ref{tab:newsvendor}.
 
 \begin{table}[t]
 \caption{Non-stationary newsvendor on data unseen during design (critical ratio 0.7): cost reduction of our method
-relative to each method (positive: ours is cheaper), with 95\% bootstrap intervals over series. Best published: the
-cheapest of SAA, moving window, shrinking window and detect-and-restart, each raw or weekday-adjusted, chosen on the
-evaluation data. Hindsight: window length tuned on the evaluation data.}
+relative to each baseline (positive: ours is cheaper). Every method sees the 60-day burn-in; with only sales observed it
+then sees sales and stockout flags. Published: the cheapest published method as specified, raw or weekday-adjusted.
+Hindsight: the cheapest of moving windows (7--112 days), exponential smoothing and quantile tracking, raw or
+weekday-adjusted, with parameters tuned on the evaluation data; with only sales observed, Kaplan--Meier windows and the
+subgradient method of~\cite{huh2009nonparametric} instead. Last row: four regimes against one, same policy (Rossmann / COVID-19 / M5). Intervals in the text.}
 \label{tab:newsvendor}
-\small
-\begin{tabular}{lrrrr}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lrrrrr}
 \toprule
-& \multicolumn{2}{c}{Demand observed} & \multicolumn{2}{c}{Only sales observed}\\
-Data (series) & Best published & 7-day window & Kaplan--Meier & Restart~\cite{chen2025restart}\\
+& \multicolumn{2}{c}{Demand observed} & \multicolumn{3}{c}{Only sales observed}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}
+Data (series) & Published & Hindsight & Hindsight & KM-SAA & Restart\\
 \midrule
-Rossmann stores (1,115) & $+14.4\%$ & $+27.0\%$ & $+26.6\%$ & $+78.2\%$\\
-COVID-19 tests, 55 countries & $-0.7\%$ & $-35.2\%$ & $+47.3\%$ & $+75.2\%$\\
-Walmart M5 items (600) & \todo{} & \todo{} & \todo{} & \todo{}\\
+Rossmann (1,115) & $+14.4\%$ & $-4.4\%$ & $+1.6\%$ & $+10.3\%$ & $+74.7\%$\\
+COVID-19 (55) & $-0.7\%$ & $-35.2\%$ & $-25.3\%$ & $+47.4\%$ & $+75.2\%$\\
+M5 items (600) & $-8.7\%$ & \todo{} & \todo{} & \todo{} & \todo{}\\
+\midrule
+Regimes vs none & \multicolumn{2}{c}{$+11.1$ / $+3.5$ / \todo{}\%} & \multicolumn{3}{c}{$+4.3$ / $+2.1$ / \todo{}\%}\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-On 1,115 Rossmann stores, our method is 14\% cheaper than the best published method (intervals within $\pm0.6$ points,
-cheaper in 1,083 stores) and 27\% cheaper than a moving window whose length was tuned in hindsight. When only sales are
-seen, it is 27\% cheaper than the Kaplan--Meier policy and 78\% cheaper than the censored restart algorithm. COVID-19
-testing grew roughly twentyfold over the period, a trend rather than recurring regimes. On those 55 series our method ties
-the best published method and loses to a short window tuned in hindsight, but with censored sales it beats every
-published method by 47--75\%.
+On 1,115 Rossmann stores, our method is 14\% cheaper than the best published method (interval $[14.0, 14.9]$, cheaper
+in 1,083 stores). Simple methods tuned on the evaluation data are stronger than the published ones as specified.
+Ours stays 13\% ahead of a 14-day window and 10\% ahead of quantile tracking, but exponential smoothing with a weekday
+profile and a high smoothing constant (0.7) is 4.4\% cheaper than ours ($[3.9, 4.8]$), so our pre-registered prediction
+that ours would beat every baseline tuned in hindsight failed. When only sales are seen, every method observes the same
+burn-in. Ours is then 10\% cheaper than the Kaplan--Meier policy, 75\% cheaper than the censored restart algorithm, and
+1.6\% cheaper ($[0.9, 2.2]$) than the best baseline tuned in hindsight, the subgradient method
+of~\cite{huh2009nonparametric} with a tuned step. COVID-19 testing grew roughly twentyfold over the period, a trend
+rather than recurring regimes. On those 55 series ours beats the published methods as specified (the moving window by
+15\%, the censored methods by 47--75\%), but a 7-day window tuned in hindsight beats every variant of ours, by 25--35\%.
+\todo{M5 sentence.}
+
+\paragraph{What the regimes add.} The last row of Table~\ref{tab:newsvendor} isolates the regimes. The same policy with
+one regime (the tracked level and one case library of past deviations) costs 11.1\% more on Rossmann when demand is
+observed ($[10.7, 11.4]$, 1,096 of 1,115 stores) and 4.3\% more when only sales are seen ($[3.9, 4.6]$). On the trending
+COVID-19 series the regimes add 2--4\%. The regimes are therefore what puts our policy ahead of the strongest censored
+baseline on Rossmann. The weak part is the level tracker. Its speed was frozen at 0.3 on two development series, and
+the best smoothing on Rossmann adapts faster. \todo{R8: with its speed tuned in hindsight like the baselines' ...}
+Figure~\ref{fig:trap} shows why learning from sales alone fails.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{censoring_trap.png}
+\caption{The censoring trap on one M5 item: only sales are observed after the burn-in, critical ratio 0.7. Exponential
+smoothing on sales, even with the usual stockout correction, orders almost nothing, sees almost nothing, and stays
+there. The Kaplan--Meier window and our censored-likelihood policy follow demand. The item was chosen by a fixed rule
+(the first in the panel on which smoothing orders nothing for 90 consecutive days); on it, the window is 7\% cheaper
+than ours.}
+\label{fig:trap}
+\end{figure}
 
 \paragraph{Inventory with censored demand.} We use daily sales of 400 Walmart item--store series from the public M5
 data (200 with 3--30 units a day, 200 with 0.5--3), as the demand of a daily perishable newsvendor with overage cost 1
@@ -352,13 +391,13 @@ MAP over the same libraries. Models are fitted on 2013--2014 and tested on 2015-
 \caption{Inventory on held-out Walmart M5 sales (400 series, 507 days): cost reduction of the case-based SIW policy
 relative to each baseline (positive: SIW is cheaper; 95\% bootstrap intervals over series).}
 \label{tab:inventory}
-\small
+\footnotesize
 \begin{tabular}{lrr}
 \toprule
-Baseline & critical ratio 0.5 & critical ratio 0.8\\
+Baseline & Critical ratio 0.5 & Critical ratio 0.8\\
 \midrule
 Adaptive empirical quantile & $+25.4\%$ & $+44.0\%$\\
-Exponential smoothing (stockout-corrected) & $+30.5\%$ & $+32.5\%$\\
+Exp.\ smoothing, stockout-corrected & $+30.5\%$ & $+32.5\%$\\
 Gradient boosting & $+31.1\%$ & $+31.4\%$\\
 Gradient boosting, censoring-aware & $+10.3\%$ & $-3.1\%$\\
 Gradient boosting with the belief & $+8.8\%$ & $-2.5\%$\\
@@ -376,6 +415,23 @@ cost ratios ($+1.6\%$ and $+1.4\%$, intervals $[0.0, 3.3]$ and $[-0.1, 2.8]$). I
 less is optimal and about 3\% worse when stocking more is. Following the most likely regime instead of the stakes rule
 costs 12\% more. One prediction failed. In a pre-registered sweep over volume and critical ratio, the information term
 did not pay anywhere: stockouts are themselves informative, and the fitted demand regimes last only days.
+
+\paragraph{Lost sales with lead times.} Zipkin's lost-sales model~\cite{zipkin2008old} is the standard test-bed for
+inventory with lead times. An order placed today arrives $L$ days later, unmet demand is lost, and only sales are
+observed. Our simulator reproduces Zipkin's published costs to within 0.5\%. We run the model on 600 further M5 items,
+with lead times of 1, 2 and 4 days and lost-sales penalties of 4, 9 and 19 per unit (holding cost 1), after a one-year
+burn-in. Every forecaster feeds the same published decision rule, Zipkin's myopic policy. The baselines are
+Kaplan--Meier moving-window, SAA and exponential-smoothing forecasters; base-stock and capped base-stock
+policies~\cite{xin2021cbs} optimised on the burn-in year; and a neural policy trained by differentiable simulation of
+the inventory system (HDPO~\cite{alvo2023hdpo}). Our pre-registered forecaster was a Poisson HMM fitted only on
+stockout-free days. It lost to the Kaplan--Meier moving window in every setting, by 2--12\%. High-demand days are the
+ones censored, so the fit underestimates demand (fill rate 0.81 against 0.87). It beat the static policies by
+11--17\%, but lost to HDPO by 0--7\%. HDPO in turn trails the moving window in eight of nine settings, by 2--8\%.
+A second pre-registered forecaster, the frozen newsvendor model of Table~\ref{tab:newsvendor}, also lost in every
+setting, by 4--17\% (10.5\% at $L=2$, $p=9$, interval $[9.1, 11.9]$). It over-orders (fill rate 0.91 against
+0.87), mostly on intermittent items, because its log-scale deviations fit low counts poorly at the high quantiles that
+lead times require. On this benchmark, neither of
+our forecasters nor HDPO beats the Kaplan--Meier window.
 
 \paragraph{Option hedging.} On ten years of listed options on SPY, QQQ, IWM and XLF (a fixed listed-call liability,
 self-financing total-return spot hedges with trading costs; training before 2016 and confirmation from 2022 to August
@@ -396,7 +452,12 @@ of battery profit over a persistence forecast that already uses the latest price
 Each SIW decision is an exact sum of case contributions. On HalfCheetah, a decision is carried by about two effective
 cases ($1/\sum_kw_k^2$), against 2.7--4.3 for a ProtoSAC-style library over (state, belief), and those cases matter:
 removing each decision's single most-weighted case lowers the return from 3{,}318 to 1{,}357. A probing step is
-explained by the belief, the stakes, and the information the chosen blend buys.
+explained by the belief, the stakes, and the information the chosen blend buys. A newsvendor order names a single
+real day. For Rossmann store 262 on Monday 1 December 2014, the tracked level and the Monday effect forecast 3{,}550
+customers. The belief over the four deviation regimes is (0.17, 0.22, 0.20, 0.41), and each regime's library alone
+would order between 3{,}278 and 4{,}619. The order, 3{,}908, is the forecast shifted by the deviation observed on
+Saturday 18 May 2013 ($+359$), a day of the most likely regime. That deviation is the 70\% quantile of the
+belief-weighted libraries; realized demand was 3{,}608.
 
 % =====================================================================================================================
 \section{When does knowing the regime pay?}\label{sec:when}
@@ -410,15 +471,20 @@ Table~\ref{tab:when} lines up our domains on these three properties. Large gains
 \begin{table}[t]
 \caption{When regime-aware decisions pay: the three properties and the gain over the strongest regime-blind policy.}
 \label{tab:when}
-\small
-\begin{tabular}{p{2.2cm}p{1.2cm}p{1.4cm}p{1.0cm}p{1.6cm}}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{2.15cm}ccc p{2.55cm}}
 \toprule
-Domain & Action changes & Identified slowly & Lopsided stakes & Gain\\
+Domain & Action & Slow & Lopsided & Gain over the strongest\\
+ & changes & identif. & stakes & regime-blind policy\\
 \midrule
-Exact Bayes, AO & yes & yes (only by acting) & both & averaging $+239\%$, SIW $+2\%$\\
-Robots, hard & yes & yes & yes & $+780$ to $+1{,}920$\\
+Exact Bayes, AO & yes & by acting & both & SIW within 2\% of Bayes; averaging $+239\%$\\
+Robots, hard & yes & yes & yes & $+780$ to $+1{,}920$ return\\
 Robots, standard & yes & no & no & tie\\
-Inventory (M5) & yes & partly & yes & $\approx$ best learner; $+31$--$39\%$ vs practice\\
+Newsvendor, Rossmann & yes & partly & yes & regimes $+11\%$ over none; $-4\%$ vs tuned smoothing\\
+Newsvendor, sales only & yes & yes & yes & regimes $+4\%$ over none; $+2\%$ vs best tuned\\
+Inventory, M5 & yes & partly & yes & $\approx$ best learner\\
+Lead times, M5 & yes & partly & yes & none (window best)\\
 Option hedging & barely & partly & yes & none\\
 Battery storage & yes & no & yes & $+1.7\%$ (n.s.)\\
 \bottomrule
@@ -458,10 +524,11 @@ evidence at scale.
 regret guarantees: moving windows~\cite{keskin2023nonstationary}, shrinking windows with and without
 predictions~\cite{an2025nonstationary}, and detection with restarts~\cite{chen2025restart}. With censored demand, the
 Bayesian literature shows that the optimal order is higher than the myopic one, to learn~\cite{lariviere1999stalking,ding2002censored},
-and Kaplan--Meier policies learn the demand distribution from sales~\cite{huh2011kaplanmeier}; feature-based
-newsvendor models learn orders from covariates~\cite{ban2019bignewsvendor}. Lost-sales inventory with lead times has a
-standard test-bed~\cite{zipkin2008old}, capped base-stock policies~\cite{xin2021cbs} and deep RL
-studies~\cite{gijsbrechts2022drl}; the M5 data~\cite{makridakis2022m5} has been used to study how forecast accuracy
+Kaplan--Meier policies learn the demand distribution from sales~\cite{huh2011kaplanmeier}, and adaptive subgradient
+methods learn the order from stockout indicators alone~\cite{huh2009nonparametric}. Feature-based newsvendor models learn
+orders from covariates~\cite{ban2019bignewsvendor}. Lost-sales inventory with lead times has a standard
+test-bed~\cite{zipkin2008old}, capped base-stock policies~\cite{xin2021cbs}, deep RL studies~\cite{gijsbrechts2022drl}
+and neural policies trained by differentiating through the simulator~\cite{alvo2023hdpo}; the M5 data~\cite{makridakis2022m5} has been used to study how forecast accuracy
 translates into inventory performance~\cite{theodorou2025m5inventory}. We benchmark against these methods on their
 public datasets.
 
@@ -476,11 +543,23 @@ in asset allocation~\cite{hamilton1989new,ang2002international,nystrup2015regime
 SIW needs per-regime libraries and a regime filter; we show that both can be learned without labels, but a fitted filter
 can misidentify regimes, and our real-data regime models are simple. The bound on SIW's carried belief risk relative to
 the Bayes agent is open. The quadratic regret assumes that blending actions blends outcomes; when it does not, SIW
-falls back to whole library actions.
+falls back to whole library actions. On real demand, our policy's level tracker was frozen on two development series.
+It adapts more slowly than the best smoothing on some panels, and its log-scale deviations fit intermittent counts
+poorly. Pairing regime-aware case libraries with stronger level forecasters is the obvious next step.
 
 \section{Conclusion}
 
-\todo{}
+Making case-based policies regime-aware comes down to how the per-regime libraries are combined. Averaging and
+following the most likely regime fail in the ways the theory predicts, and treating the belief as one more feature
+inherits the turn-off of continuous blends. Stakes-and-information weighting stays within a few percent of the Bayes
+agent where it can be computed. It beats end-to-end and meta-RL learners where identification is slow and mistakes are
+costly, and every action remains an exact combination of real cases. On published operations benchmarks the gains are
+real but smaller and uneven. A case-based newsvendor that tracks demand through its censored likelihood beats the
+published methods on Rossmann stores and when only sales are seen, and its regimes add a few percent there. It does
+not beat a Kaplan--Meier window on intermittent items or with lead times. The wins follow the criterion of
+Section~\ref{sec:when}: knowing the regime pays where regimes change the right action, are revealed slowly, and make
+mistakes lopsided. The losses on intermittent items come from a demand model that fits low counts poorly, not from the
+combination rule.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{../related_work/references}

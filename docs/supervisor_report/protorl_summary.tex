@@ -23,7 +23,7 @@
 
 \title{\vspace{-1.5em}\textbf{Interpretable Case-Based Policies\\under Hidden, Switching Regimes}\\
 \large Progress Summary and Research Priorities\vspace{-0.5em}}
-\author{Yanis Zaim \quad\textbullet\quad October 30, 2026}
+\author{Yanis Zaim \quad\textbullet\quad November 7, 2026}
 \date{\vspace{-1.6em}}
 
 \begin{document}
@@ -88,14 +88,14 @@ regime yields only about $\log(1/\epsilon)$ nats worth buying per switch, so its
 \clearpage
 \section{Results}
 
-\textbf{Main finding: SIW is close to Bayes-optimal where that can be computed, beats end-to-end learners by a wide
-margin when wrong guesses are costly and the regime is identified slowly, and on published retail benchmarks beats
-the best published methods by 14\% (27--78\% when only sales are observed).} All results were repeated on new seeds or held-out
-data.
+\textbf{Main finding: SIW is close to Bayes-optimal where that can be computed, and beats end-to-end learners by a wide
+margin when wrong guesses are costly and the regime is identified slowly. On published retail benchmarks it beats the
+published methods as specified, and its regimes add 4--11\%, but simple methods tuned in hindsight remain
+competitive.} All results were repeated on new seeds or held-out data.
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=0.85\textwidth]{../../results/a5/x3e/hard_world_summary.png}
+\includegraphics[width=0.64\textwidth]{../../results/a5/x3e/hard_world_summary.png}
 \caption{HalfCheetah runs forward or backward according to a hidden goal that switches about five times per
 episode and is identified slowly; running the wrong way costs eight times more when the goal is backward. SIW
 reuses libraries trained on an easy version of the task. The learners (orange) see the exact belief, except the
@@ -118,21 +118,23 @@ gain: black-box networks combined by SIW also win, and case libraries score with
 No. Libraries learned without regime labels keep SIW 660--790 ahead, and a fitted regime model keeps 99\% of its gain.
 
 \textbf{4. Does it help on real data?}
-Yes, on published benchmarks. Against the recent methods for the non-stationary newsvendor (moving and shrinking
-windows, change detection with restarts, and Kaplan--Meier for censored sales), on data never used to design our method,
-it is 14\% cheaper than the best published method across 1,115 Rossmann stores, and 27--78\% cheaper than the
-published censored-demand methods when only sales are observed. On 17 months of held-out Walmart sales it matches
-gradient-boosted forecasters and beats standard practice by 31--39\%. In option hedging, regime awareness adds
-nothing (regimes barely move the hedge ratio), though our case-based hedgers beat delta and minimum-variance hedging.
+Partly. All comparisons are against published methods on their public data, and all were pre-registered.
+\emph{Demand observed:} 14\% cheaper than the best published method on 1,115 Rossmann stores, level on COVID-19
+testing, 9\% costlier on intermittent Walmart items; simple smoothing tuned on the test data is 4\% cheaper than ours
+on Rossmann. \emph{Only sales observed} (after correcting an advantage our method had, an uncensored first 60 days):
+10--75\% cheaper than the published censored-demand methods M5CENS, 2\% ahead of baselines tuned on the test data on
+Rossmann, 25\% behind them on the trending COVID-19 series. \emph{The regimes} add 11\% on Rossmann (4\% with sales
+only) over the same policy with one regime M5REG. \emph{With lead times}, a Kaplan--Meier window beats our forecasters
+and a deep-learning policy (HDPO). In hedging, regimes add nothing.
 
 \textbf{5. Are the explanations good?}
-Every action is an exact combination of real cases: about two per robot decision, and named past days per regime for a
-stock level. Removing each decision's top case cuts the return from 3,318 to 1,357.
+Every action is an exact combination of real cases: about two per robot decision, and one named past day per stock
+order. Removing each robot decision's top case cuts the return from 3,318 to 1,357.
 
 \textbf{6. What did not work?}
-SIW's information term, decisive for the robots, did not pay on real demand (stockouts are informative; demand regimes
-last days). Regime-aware hedging did not beat single-library ProtoHedge in three attempts, and in battery storage the
-price reveals the regime at once, as the theory predicts.
+The information term on real demand (stockouts are informative; demand regimes last days); regime-aware hedging, in
+three attempts; batteries, where the price reveals the regime at once. And our demand tracker adapts more slowly
+than the best smoothing and fits intermittent counts poorly.
 
 \clearpage
 \section{Next Steps}
@@ -141,15 +143,20 @@ price reveals the regime at once, as the theory predicts.
 
 \begin{enumerate}
 \item \textbf{Finish the paper.}\par
-\emph{Problem:} the draft (7 pages) has the method, theory, benchmarks, real data and proofs; the remaining runs and
-an internal review round are missing.\par
+\emph{Problem:} the draft (8 pages) now has every benchmark, failures included; it needs an internal review round.\par
 \emph{Test:} complete draft by early December, then review and submission.
 
-\item \textbf{Complete the operations benchmarks (running).}\par
-\emph{Problem:} reviewers will expect lead times and a deep-learning baseline.\par
-\emph{Test:} the newsvendor benchmark on 600 Walmart items; lost-sales inventory with lead times (Zipkin's model,
-whose published costs our simulator reproduces) on real demand, against base-stock, capped base-stock and a
-neural policy trained by differentiable simulation.
+\item \textbf{Regime libraries on a stronger forecaster.}\par
+\emph{Problem:} the regimes add 4--11\%, but our underlying demand tracker is weaker than simple smoothing tuned on
+the test data.\par
+\emph{Test:} put the regime-aware case libraries on top of the best simple forecaster, with its speed chosen online
+(no test-set tuning), and confirm on fresh series.
+
+\item \textbf{A published deep-learning inventory benchmark.}\par
+\emph{Problem:} reviewers will ask how an interpretable policy compares with the current neural method (HDPO) on
+its own real-data benchmark (Favorita grocery sales, public code and data).\par
+\emph{Test:} a case-based ordering policy trained the same way: within 2\% of HDPO's profit, and ahead of every
+published heuristic.
 
 \item \textbf{Hedging with the new WRDS data.}\par
 \emph{Problem:} spot hedging barely depends on the regime, so regime awareness cannot help there.\par
@@ -160,10 +167,6 @@ costs, on more underlyings and the untouched 2025 window.
 \emph{Problem:} SIW's spending on information is bounded, but not its remaining belief risk relative to Bayes.\par
 \emph{Test (proof, then check):} bound the excess cost by (switch rate)~$\times$~(detection time), and check it in the
 worlds already solved exactly.
-
-\item \textbf{Fairness and release.}\par
-\emph{Problem:} reviewers can argue the learners were under-tuned, and results must be reproducible.\par
-\emph{Test:} tune the main learners at equal compute; release code and configurations without the licensed data.
 \end{enumerate}
 
 \end{document}
