@@ -3023,3 +3023,24 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - The tracker itself (log-scale EWMA, α = 0.3) is slower than the best smoothing on these panels. α = 0.3 was the top of R5c's development grid; K = 4 was also at its edge.
   - So against simple methods tuned on the evaluation data, our policy loses on the uncensored panels, and with only sales observed it is level with them or slightly ahead.
 - **Next idea (not run; it would need its own pre-registration and fresh data).** Put the regime-aware libraries on top of the strongest simple forecaster (weekday-adjusted ES, α selected online by past cost, with no test-set tuning), and test whether the libraries improve that existing model.
+
+## 2026-11-07 — R8 pre-registration: every method tuned in hindsight, ours included
+
+- **Why.**
+  - R5f showed that a weekday-adjusted ES tuned on the evaluation data beats our frozen policy on Rossmann (−4.4%).
+  - The baselines got hindsight tuning, while our level-tracking speed stayed frozen at α = 0.3, the top of R5c's development grid.
+  - A symmetric comparison tunes ours the same way.
+- **Design.**
+  - R5c with α ∈ {0.1, 0.3, 0.5, 0.7, 0.9}, everything else frozen (K = 4, refits every 28 days, 5 EM starts).
+  - α is chosen per panel and setting on the evaluation data, as the lowest pooled cost.
+  - **Baselines:** R5f's best variant (uncensored) and R5d's best variant (censored), each chosen in hindsight over their own grids.
+  - Critical ratio 0.7. Countries and Rossmann first, M5 as compute allows.
+  - The α = 0.3 costs come from R5e (uncensored) and R5d (censored), same code.
+- **Predictions** (bootstrap over series):
+  - **R8-1:** Rossmann uncensored: ours with α tuned in hindsight is cheaper than the best baseline tuned in hindsight (lower bound > 0).
+  - **R8-2:** Rossmann censored: the same.
+  - No prediction for the countries or M5.
+- **Reporting.**
+  - Labelled "all methods tuned on the evaluation data", next to the comparisons as specified. It is an upper-bound comparison of model classes, not a deployable result.
+  - Selecting α online by past cost would be deployable; it needs fresh data.
+- **Code:** `scripts/r8_symmetric_tuning.py`. Each run is R5c's `run_level` with a different α; there is no new modelling code.
