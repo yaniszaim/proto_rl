@@ -3089,3 +3089,32 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - In the realistic retail case, where only sales are observed, the regime-aware case-based policy beats the best of the published and adaptive methods tuned the same way by 5% on 1,115 Rossmann stores. That holds both in hindsight and with tuning on other stores, which is deployable.
   - When demand is observed, weekday-adjusted smoothing remains 3.5% better.
 - **Diagnostic for the next step.** In R5d's baselines, re-estimating the weekday profile online instead of fixing it from the burn-in lowers costs by 1.5–3% on Rossmann and up to 13% on the countries. Our policy fixes its weekday offsets from the burn-in.
+
+## 2026-11-07 — R9 pre-registration: online weekday offsets (R5c-v2), confirmed on fresh M5 panels
+
+- **Why.**
+  - R8 showed that the gap to tuned smoothing on uncensored Rossmann is not about tracking speed.
+  - In R5d's baselines, re-estimating the weekday profile online instead of fixing it from the burn-in lowers costs by 1.5–3% on Rossmann and up to 13% on the countries.
+  - R5c fixes its weekday offsets from the 60-day burn-in.
+- **The change (v2).** The weekday offsets are re-estimated every 7 days from the observed history: demand when uncensored, sales when censored, as the baselines' online factors are. Nothing else changes: α = 0.3, K = 4, refits every 28 days, 5 EM starts. With the offsets fixed, the new code reproduces R5c exactly (largest difference 0.0 on synthetic demand, both settings).
+- **Fresh panels** from the M5 hierarchy, never used to evaluate any method of ours:
+  - **store × department** (level 9): all 70 series; median burn-in mean 236 units a day.
+  - **item × state** (level 11): 600 series sampled with seed 2 among the 3,369 with a burn-in mean of 3–300 units a day.
+  - Each series starts at its first sale; critical ratio 0.7; 60-day burn-in.
+- **Baselines.** Computed per series:
+  - the published methods as specified (uncensored: SAA, √T moving window, shrinking window, NSAA, each raw or adjusted; censored: KM-SAA, KM window, Chen Algorithm 2, ES-cens, each raw, fixed or online-adjusted);
+  - R5f's families (uncensored) and R5d's families (censored, equal information), tuned in hindsight.
+- **Runs.**
+  - v2 with K = 4 at α = 0.3, both settings: the primary candidate.
+  - v1 (R5c unchanged) with K = 4 at α = 0.3: the effect of the online offsets.
+  - v2 with K = 1 at α = 0.3: the regimes ablation.
+  - v2 with K = 4 at α ∈ {0.1, 0.5}: for the R8b protocol.
+- **Predictions** (bootstrap over series):
+  - **R9-1 (primary):** with only sales observed, v2 is cheaper than the best published censored-demand method as specified, on each fresh panel (lower bound > 0).
+  - **R9-2:** with demand observed, v2 is cheaper than the best published method as specified, on each fresh panel.
+  - **R9-3:** v2 is cheaper than v1 (lower bound > 0) in at least 3 of the 4 panel × setting cells.
+  - **R9-4:** K = 4 is cheaper than K = 1 for v2 in at least 3 of the 4 cells.
+  - **R9-5:** with only sales observed and both tuned on other series (R8b protocol, α from {0.1, 0.3, 0.5}), v2 is cheaper than the best baseline on each fresh panel.
+  - Reported without prediction: the comparisons tuned in hindsight, and the uncensored R8b comparison.
+- **Also run, as exploratory and labelled so:** v2 on Rossmann and the countries. The change was motivated by those panels.
+- **Code:** `scripts/r9_online_offsets.py`.
