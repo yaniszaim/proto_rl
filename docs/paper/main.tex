@@ -272,6 +272,17 @@ SIW is within $2.6\%$ of Bayes everywhere. With three regimes (twelve fresh worl
 three-regime Bayes agent, while MAP is $33$--$141\%$ worse whenever one regime is inert. The measured rate at which a
 continuous blend leaves the 50/50 belief matches $1/\Lambda$ of Proposition~\ref{p:turnoff} within 1\%.
 
+\paragraph{Learned libraries and fitted regime models.} With libraries learned by TD3 inside each rule and the regime
+hidden, SIW is within 6\% of Bayes in every world where the regime matters, and within 10\% in all eight. Averaging,
+trained the same way, stays 100--158\% above Bayes where only acting reveals the regime. A network given (state, belief)
+matches SIW within 2 points everywhere. A ProtoSAC-style case library over (state, belief) is comparable where the
+regime is revealed passively, but 25 points behind SIW in AO-U, as the turn-off analysis predicts. Regime models fitted
+by EM from 100 exploratory episodes keep 99.7--100\% of SIW's gain over averaging. In the passive worlds this holds once
+the information weight is capped; otherwise nearly equal fitted gains inflate it into pointless probing. One prediction
+failed in both learning runs: with learned libraries, MAP's stakes penalty is clear only in AO-U, because learning noise
+swamps the small one-step penalty elsewhere. Choosing the number of regimes by return rather than fit keeps the
+decision-relevant regimes and merges nuisance ones. Appendix~\ref{app:experiments} gives every number.
+
 \subsection{Robot locomotion with a hidden, switching goal}
 
 \paragraph{Tasks.} \emph{HalfCheetah}: the goal is to run forward or backward and switches about five times per
@@ -324,6 +335,17 @@ equally label-free learners, and a regime model fitted from exploratory episodes
 $99\%$ of SIW's hard-world advantage. Nor does it rely on the case-based actors: black-box per-goal networks combined by
 SIW beat the learners by a similar margin, and case libraries score within $2.6$--$5.1\%$ of them, so interpretability
 costs little.
+
+\subsection{Simulated hedging: ProtoHedge's own benchmarks}\label{sec:simhedge}
+
+ProtoHedge~\cite{faloughi2025protohedge} hedges a call with a case library trained on a CVaR objective. On its own
+simulated benchmarks, regime-aware ProtoHedge (one library per volatility regime, combined by the stakes rule, which SIW
+reduces to when trades do not move prices, P4) improves single-library ProtoHedge's test CVaR5 by $+0.9\%$ $[0.6, 1.1]$
+under Black--Scholes, where there are no regimes, and by $+3.7\%$ $[2.9, 4.5]$ under stochastic volatility. There it also
+beats averaging by $+2.3\%$ and closes about half of ProtoHedge's gap to Deep Hedging~\cite{buehler2019deep}. In a
+calibrated market whose minimum-variance hedge flips sign with a correlation regime, regime-aware ProtoHedge has 7\%
+less tail risk than the single library and matches Deep Hedging given the belief. In a market where volatility regimes
+barely change the best hedge, no learned agent gains from the regime.
 
 \subsection{Real data}\label{sec:real}
 
