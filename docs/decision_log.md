@@ -3152,3 +3152,27 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - **R5d-1** (beats the best baseline tuned in hindsight): met on Rossmann (+1.6%); not met on the countries (−25.3%) or M5 (−9.0%).
   - **R5d-2** (beats KM-SAA and Chen): met on Rossmann and the countries; **not met on M5**, where KM-SAA is a tie. Chen is beaten everywhere (+54.7% to +75.2%).
 - **Reading.** With equal information, the published censored-demand methods as specified are beaten by 10–75% on Rossmann and the countries. On intermittent M5 items, our method ties KM-SAA and loses to a tuned subgradient method. The earlier "16–78%" claim is withdrawn.
+
+## 2026-11-07 — R11 pre-registration: buying protection by turbulence regime (calibration before any learning)
+
+- **Why.** In real hedging with the underlying alone, the regimes we can identify only shade the hedge ratio, by 0.02–0.03 (D3, R1, R3), so regime awareness could not pay. By the paper's own criterion, it should pay where the regime changes the action. A hedger who can buy protection faces such a choice:
+  - in calm markets, a wing's premium is wasted;
+  - in turbulent ones, gaps make delta hedging leak, and the wing caps the loss.
+- **Design.**
+  - The v3 panel (SPY, QQQ, IWM, XLF), with 20-day episodes and a short listed at-the-money call. R3's accounting: 2 bp spot costs, CRSP total-return gains.
+  - **The wing:** the listed call on the same expiry with the smallest strike ≥ 1.05 × the initial spot that is quoted on the episode's first and last days.
+    - Found for 96–99% of episodes. The median ask is 0.11% of spot for SPY, 0.41% for QQQ, 0.59% for IWM and 0.40% for XLF.
+    - k wings are bought at the ask on day 0 and sold at the bid on the last day, or settled at intrinsic value when the episode ends on the expiry date. The spot position is the net delta of the call and the wings.
+    - Quotes come from OptionMetrics (licensed). Per-episode arrays stay in `~/deephedging/.deephedging_real_runs/protorl_r11/`; only aggregates are committed.
+  - **Regime:** R3's volatility HMM, fitted on returns before 2016, with the causal belief at the episode start.
+  - **Analytic policies**, with k from {0, 0.25, 0.5, 0.75, 1, 1.5, 2} chosen by training-year CVaR5 (before 2016):
+    - delta only (k = 0);
+    - **blind:** one k for all episodes;
+    - **regime, MAP at the start:** k_calm and k_turb, each chosen on the training episodes of its regime;
+    - **regime, stakes blend:** SIW's stakes weight between k_calm and k_turb.
+- **Primary quantity.** V = the CVaR5 gap, in basis points of the initial spot, of the stakes-blend policy over the blind policy on the validation and analysis windows (2016–2021). It is pooled as the mean over tickers, with a moving-block bootstrap (block length 20) for the interval.
+- **Rule, fixed now.**
+  - **Material** if V ≥ +5 bp and its 95% interval lies above 0. Then a learning comparison is pre-registered separately: ProtoHedge with spot and wing actions, single-library against regime-aware with SIW, plus Deep Hedging with and without the belief, on 2022–2024 and 2025.
+  - Otherwise, a documented null.
+- **Known before this run.** R3 used these windows to select spot-only hedgers, and 2022–2025 were its confirmation windows. No wing policy has been computed on any window.
+- **Code:** `scripts/r11_protection_calibration.py` (`--extract`, `--calibrate`).
