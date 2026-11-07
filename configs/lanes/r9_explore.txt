@@ -1,0 +1,7 @@
+# R9 exploratory (pre-registered as exploratory): v2 (online weekday offsets) on the panels that motivated it
+results/r9/rossmann/ours_v2_K4_a0.3_unc.csv python scripts/r9_online_offsets.py --dataset rossmann --ours --variant v2 --K 4 --alpha 0.3 --setting unc
+results/r9/rossmann/ours_v2_K4_a0.3_cens.csv python scripts/r9_online_offsets.py --dataset rossmann --ours --variant v2 --K 4 --alpha 0.3 --setting cens
+results/r9/owid_countries/ours_v2_K4_a0.3_unc.csv python scripts/r9_online_offsets.py --dataset owid_countries --ours --variant v2 --K 4 --alpha 0.3 --setting unc
+results/r9/owid_countries/ours_v2_K4_a0.3_cens.csv python scripts/r9_online_offsets.py --dataset owid_countries --ours --variant v2 --K 4 --alpha 0.3 --setting cens
+results/r9/rossmann/ours_v2_K4_a0.1_cens.csv python scripts/r9_online_offsets.py --dataset rossmann --ours --variant v2 --K 4 --alpha 0.1 --setting cens
+results/r9/rossmann/ours_v2_K4_a0.5_unc.csv python scripts/r9_online_offsets.py --dataset rossmann --ours --variant v2 --K 4 --alpha 0.5 --setting unc
