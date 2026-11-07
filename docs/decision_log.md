@@ -2967,3 +2967,21 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Prediction R5f-1 (primary):** on Rossmann, R5c is cheaper than the best baseline tuned in hindsight (bootstrap over stores, lower bound > 0). No prediction for the countries or M5, where simpler methods are already known to win.
 - **Reporting.** The paper's uncensored column will add "best tuned in hindsight", whatever it shows.
 - **Code:** `scripts/r5f_uncensored_hindsight.py`; smoke test on synthetic demand only.
+
+## 2026-11-07 — R6b secondary outcomes: all nine settings run; R6b loses to the KM window in every one
+
+- The bootstrap is now seeded per setting. The primary interval is −10.5% [−11.9, −9.1]; the first grading gave [−11.8, −9.1].
+- **R6b against the other methods, over the 9 settings (L ∈ {1, 2, 4} × p ∈ {4, 9, 19}):**
+
+  | Against | Range |
+  |---|---|
+  | KM moving window | −4.3% to −17.4%, worse in every setting |
+  | The best forecaster (ES at L = 4, p = 4 and 9) | −10.2% and −19.0% |
+  | R6's Poisson-HMM forecaster | −7.7% to +0.9% (ties at L = 1) |
+  | HDPO | −13.1% to −1.1% |
+  | SAA | +1.2% to +6.6% |
+  | Base-stock | +4.4% to +15.2% |
+  | Capped base-stock | +5.4% to +16.1% |
+
+- **Fill rates:** R6b 0.911, the highest of all methods (KM window 0.867, HDPO 0.816, R6's forecaster 0.814). R6b over-orders in every setting.
+- **Reading.** On Zipkin's lost-sales benchmark with M5 demand, a Kaplan–Meier moving window is the best forecaster, and neither of our regime-aware forecasters nor HDPO beats it. This is reported as a failure. The lead-time benchmark is closed for this paper; no forecaster is tuned on these 600 series.
