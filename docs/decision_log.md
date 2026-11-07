@@ -3044,3 +3044,10 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Labelled "all methods tuned on the evaluation data", next to the comparisons as specified. It is an upper-bound comparison of model classes, not a deployable result.
   - Selecting α online by past cost would be deployable; it needs fresh data.
 - **Code:** `scripts/r8_symmetric_tuning.py`. Each run is R5c's `run_level` with a different α; there is no new modelling code.
+- **Correction to the partial outcomes above.** The countries line for R5d was graded before amendment 2 added short windows.
+  - After amendment 2, the best censored baseline on the countries is the KM window of **7 days** with online factors, and ours is **−25.3% [−41.8, −13.8]** against it (7/55 countries). R5d-1 stays not met.
+  - The +1.3% figure is against the √T KM window as published.
+- **R8, countries (graded).** Our best α is the frozen 0.3 in both settings; 0.1, 0.5, 0.7 and 0.9 are all worse. Against the best baseline tuned in hindsight:
+  - uncensored, the 7-day adjusted window: −35.2%;
+  - censored, the 7-day online KM window: −25.3%.
+  - On these trending series, short windows beat every variant of ours.
