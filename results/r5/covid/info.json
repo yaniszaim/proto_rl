@@ -1,0 +1,24 @@
+{
+  "covid": {
+    "n_series": 1,
+    "mean_length": 833.0,
+    "nsaa_restarts_mean": 0.0,
+    "hindsight_choice": {
+      "mw_hindsight@0.5": 7,
+      "mw_hindsight@0.7": 7,
+      "mw_hindsight@0.9": 7,
+      "mw_adj_hindsight@0.5": 7,
+      "mw_adj_hindsight@0.7": 7,
+      "mw_adj_hindsight@0.9": 7,
+      "nsaa_hindsight@0.5": 0.25,
+      "nsaa_hindsight@0.7": 0.25,
+      "nsaa_hindsight@0.9": 0.25,
+      "nsaa_adj_hindsight@0.5": 0.25,
+      "nsaa_adj_hindsight@0.7": 0.25,
+      "nsaa_adj_hindsight@0.9": 0.25,
+      "es_hindsight@0.5": 0.3,
+      "es_hindsight@0.7": 0.2,
+      "es_hindsight@0.9": 0.2
+    }
+  }
+}

@@ -2768,3 +2768,41 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Run online with the R6 protocol (censored observation, no retraining).
 - R6's primary comparison is unchanged. HDPO is a secondary comparison, reported alongside.
 - **Code:** `scripts/r6_hdpo.py`. Smoke-tested on synthetic demand only.
+
+## 2026-11-06 — R5c results so far (countries and Rossmann complete; M5 running)
+
+- **Fresh countries** (Our World in Data daily tests per 1,000, 55 countries, US excluded). Cost reduction of R5c relative to each method; positive = R5c cheaper; bootstrap over countries.
+
+  | Comparison | Ratio 0.5 | Ratio 0.7 | Ratio 0.9 | Countries better (0.7) |
+  |---|---|---|---|---|
+  | best published (An et al.'s shrinking window, weekday-adjusted) | +3.4% [−4.3, +11.7] | −0.7% [−12.8, +10.6] | −9.0% [−22.2, +4.5] | 35/55 |
+  | √T moving window (Keskin et al.) | | **+15.4% [+4.0, +26.1]** | | 46/55 |
+  | NSAA (Chen et al.) | | +55.4% | | |
+  | ES α = 0.1 | | +22.7% | | |
+  | hindsight 7-day window | | −35.2% [−45.0, −24.2] | | 6/55 |
+  | hindsight ES | | +12.4% | | |
+  | censored: KM-SAA (Huh et al.) | +42.5% | **+47.3% [+40.9, +53.4]** | +50.6% | 54/55 |
+  | censored: Chen Algorithm 2 | +62.8% | +75.2% | +87.4% | 55/55 |
+  | censored: ES-cens | | +83.5% | | |
+
+  - **C2 met** (cheaper than the √T moving window, pooled).
+  - On these trending epidemic series, a short window tuned in hindsight is still better uncensored. Under censoring, R5c beats every published method.
+- **Rossmann** (1,115 stores, never used in development):
+
+  | Comparison | Ratio 0.5 | Ratio 0.7 | Ratio 0.9 | Stores better (0.7) |
+  |---|---|---|---|---|
+  | best published (Keskin et al.'s moving window, weekday-adjusted) | +15.2% | **+14.4% [+13.9, +14.9]** | +10.2% | 1,083/1,115 |
+  | NSAA (Chen et al.), adjusted | | +19.2% | | |
+  | ES α = 0.1 | | +33.1% | | |
+  | hindsight 7-day window | | +27.0% [+26.4, +27.6] | | 1,103/1,115 |
+  | hindsight ES | | +32.9% | | |
+  | censored: KM-SAA (Huh et al.) | | **+26.6% [+25.7, +27.5]** | | 1,099/1,115 |
+  | censored: Chen Algorithm 2 | | **+78.2% [+77.9, +78.5]** | | 1,115/1,115 |
+  | censored: ES-cens | | +78.7% | | |
+
+  - **C1 met for Rossmann; C3 met for Rossmann.**
+- **R5 (original method) and R5b on the two development series**, for the record:
+  - Uncensored at 0.7: COVID −42.3% and ILI −0.2% against the best published method; +53.9% and +52.8% against NSAA.
+  - Censored at 0.7: COVID −114.6% against KM-SAA and −58.1% against Chen Algorithm 2; ILI +44.2% and +92.0%.
+  - R5's P2 failed, as noted before; it will be graded formally with M5.
+- These runs keep the unfloored orders (see the note above), which is slightly pessimistic for R5c.
