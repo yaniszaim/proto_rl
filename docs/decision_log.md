@@ -2916,3 +2916,11 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - **R5e-2 (uncensored):** K = 4 is cheaper than K = 1 on Rossmann (lower bound > 0).
 - **Reporting.** The paper reports this as the no-regime ablation whatever it shows. If the regimes do not matter, the newsvendor section will attribute the gain to the tracked level with the censored update, not to regimes.
 - **Code:** `scripts/r5e_no_regime_ablation.py`; smoke test on synthetic demand only.
+- **Amendment 2 (2026-11-07), after the amended countries panel and before Rossmann and M5.**
+  - **What I saw on the countries (amendment 1).**
+    - The best baseline is the KM window with online factors; ours is +1.3% [−9.7, +8.7] against it.
+    - Against the others: KM-SAA +47.4%, Chen +75.2%, AIM +20.6% [+1.7, +32.6].
+  - **The changes.**
+    - AIM's hindsight-best step was γ = 1, the top of the grid, so the grid is extended to γ = 3 and 10.
+    - For parity with the uncensored table's hindsight-window column, the KM window also gets lengths of 7, 14, 28, 56 and 112 days, each raw, fixed and online. These are reported as "KM window, length tuned in hindsight" and enter the hindsight best.
+  - Both changes can only strengthen the baselines.

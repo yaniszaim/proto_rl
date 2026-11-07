@@ -37,7 +37,8 @@ import r5c_level_regimes as L
 OUT = ROOT / "results" / "r5d"
 CR = 0.7
 ALPHA, K = 0.3, 4                                 # R5c, frozen
-GAMMAS = (0.01, 0.03, 0.1, 0.3, 1.0)
+GAMMAS = (0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0)
+WINDOWS = (7, 14, 28, 56, 112)                    # hindsight window lengths for the KM window
 DATASETS = ("owid_countries", "rossmann", "m5")
 
 
@@ -179,6 +180,8 @@ def baselines_one(s: dict) -> dict:
     for tag, adj in (("", None), ("_adj", "fixed"), ("_onl", "online")):
         res["km_saa" + tag] = c(km_policy(x, wd, CR, adj=adj))
         res["km_mw" + tag] = c(km_policy(x, wd, CR, W, adj=adj))
+        for w in WINDOWS:
+            res[f"km_w{w}{tag}"] = c(km_policy(x, wd, CR, w, adj=adj))
         for decay in (True, False):
             Q = aim_policy(x, wd, CR, decay, adj=adj)
             for gi, g in enumerate(GAMMAS):
@@ -241,6 +244,7 @@ def grade() -> None:
         aim = [c for c in cols if c.startswith("aim_")]
         named = {"KM-SAA (Huh et al. 2011)": ["km_saa", "km_saa_adj", "km_saa_onl"],
                  "KM moving window (Keskin et al. + KM)": ["km_mw", "km_mw_adj", "km_mw_onl"],
+                 "KM window, length tuned in hindsight": [c for c in cols if c.startswith(("km_mw", "km_w"))],
                  "Chen et al. (2025) Alg. 2": ["chen", "chen_adj"], "ES, stockout-corrected": ["es_cens"],
                  "AIM (Huh & Rusmevichientong 2009), step tuned in hindsight": aim, "best published, chosen in hindsight": cols}
         for label, cand in named.items():
