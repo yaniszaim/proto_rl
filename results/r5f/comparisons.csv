@@ -1,0 +1,11 @@
+dataset,baseline,variant,cost_reduction,lo,hi,series_better,n
+owid_countries,"moving window, as published (sqrt T)",mwsqrt_adj,0.15406958694029127,0.0384588210273198,0.2593795100798114,46,55
+owid_countries,"moving window, length tuned in hindsight",mw7_adj,-0.35191856349923634,-0.45042639050208594,-0.2421562338998713,6,55
+owid_countries,"exponential smoothing, tuned in hindsight",es_0.5_adj,-0.3004602326332182,-0.36682573905768506,-0.2208501835851224,6,55
+owid_countries,"quantile tracking (AIM rule), tuned in hindsight",track_const_adj_3.0,0.1084241179891634,0.014552803490659023,0.19219999543985394,40,55
+owid_countries,"best of all, tuned in hindsight",mw7_adj,-0.35191856349923634,-0.45042639050208594,-0.2421562338998713,6,55
+rossmann,"moving window, as published (sqrt T)",mwsqrt_adj,0.1442107171153565,0.1395748480390414,0.1492515554008495,1083,1115
+rossmann,"moving window, length tuned in hindsight",mw14_adj,0.12885902769258528,0.12426639579768134,0.13337060816421037,1063,1115
+rossmann,"exponential smoothing, tuned in hindsight",es_0.7_adj,-0.04350775962322673,-0.047566840670312305,-0.03944340742855708,304,1115
+rossmann,"quantile tracking (AIM rule), tuned in hindsight",track_const_adj_0.1,0.09575032170874709,0.09082147956058256,0.10041938468686323,1031,1115
+rossmann,"best of all, tuned in hindsight",es_0.7_adj,-0.04350775962322673,-0.047566840670312305,-0.03944340742855708,304,1115

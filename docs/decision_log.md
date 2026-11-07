@@ -2990,3 +2990,36 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Against the rest: the √T window +14.4% (reproduces R5c), windows tuned in hindsight +12.9%, quantile tracking tuned in hindsight +9.6%.
   - **The change.** α = 0.5 was the top of the grid, so the grid is extended to 0.7 and 0.9 and the baselines are rerun on all three panels.
   - This can only strengthen the baseline, so R5f-1 stays not met.
+
+## 2026-11-07 — Partial outcomes, countries and Rossmann: R5d, R5e, R5f (M5 still running)
+
+- **R5d (censored, equal information), against the best baseline chosen in hindsight:**
+  - Countries: the online KM window, +1.3% [−9.7, +8.7]. **R5d-1 not met.**
+  - Rossmann: AIM with a constant step of 0.1 and online factors, +1.6% [+0.9, +2.2]. R5d-1 met.
+  - **R5d-2 met on both panels.**
+    - Countries: KM-SAA +47.4%, Chen +75.2%.
+    - Rossmann: KM-SAA +10.3% [+9.5, +11.3], Chen +74.7%.
+  - Other Rossmann comparisons: KM window as published +6.0%, KM window length tuned in hindsight +5.4%, ES-cens +41.5%.
+  - **The correction matters.** On Rossmann, KM-SAA was +26.6% under the old asymmetric protocol and is +10.3% with equal information.
+- **R5e (four regimes against one):**
+
+  | Panel | Censored | Uncensored |
+  |---|---|---|
+  | Countries | +2.1% [−0.2, +4.6] | +3.5% [+0.5, +7.3] |
+  | Rossmann | +4.3% [+3.9, +4.6], 946/1,115 | **+11.1% [+10.7, +11.4], 1,096/1,115** |
+
+  - **R5e-2 met.** R5e-1 needs M5.
+  - On Rossmann (censored), the regimes are worth more than the margin over the best baseline (4.3% against 1.6%).
+- **R5f (uncensored, adaptive baselines tuned in hindsight):**
+
+  | Panel | √T window as published | Window tuned in hindsight | Quantile tracking tuned | ES tuned in hindsight |
+  |---|---|---|---|---|
+  | Countries | +15.4% | −35.2% (7 days) | +10.8% | −30.0% |
+  | Rossmann | +14.4% (reproduces R5c) | +12.9% | +9.6% | **−4.4% [−4.8, −3.9]** (α 0.7, adjusted; ours better in 304/1,115) |
+
+  - **R5f-1 not met.**
+- **Reading.**
+  - Our policy is a level tracker plus regime-aware case libraries. The libraries add 4–11% over the same tracker without regimes.
+  - The tracker itself (log-scale EWMA, α = 0.3) is slower than the best smoothing on these panels. α = 0.3 was the top of R5c's development grid; K = 4 was also at its edge.
+  - So against simple methods tuned on the evaluation data, our policy loses on the uncensored panels, and with only sales observed it is level with them or slightly ahead.
+- **Next idea (not run; it would need its own pre-registration and fresh data).** Put the regime-aware libraries on top of the strongest simple forecaster (weekday-adjusted ES, α selected online by past cost, with no test-set tuning), and test whether the libraries improve that existing model.
