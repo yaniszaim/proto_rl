@@ -2892,3 +2892,13 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - AIM converges to the true quantile on i.i.d. demand.
   - The smoke test ran on synthetic demand only.
 - **Correction to the R6 amendment:** HDPO is by Alvo, Russo & Kanoria (arXiv:2306.11246). A fourth author was named in error.
+- **Amendment (2026-11-07), after the countries panel had run and before Rossmann and M5.**
+  - **What I saw.** The first version on the countries: ours +12.1% [+5.6, +18.6] against the best baseline, the raw KM window. That number is superseded by the amended run.
+  - **The problem.** With weekday factors fixed from the burn-in, the KM window was weaker than in the exploratory check: total cost 216k, against about 192k when the factors are re-estimated online.
+  - **The change.**
+    - KM-SAA, the KM window and AIM get a third variant whose weekday factors are re-estimated from observed sales every 7 days, as in R5's `adjusted` and in the exploratory check.
+    - Chen Algorithm 2 keeps only its raw and fixed variants; it is far behind.
+    - This can only strengthen the baselines.
+  - **Two implementation notes.**
+    - Stockouts are tested in adjusted units, so the existing variants reproduce exactly (largest relative difference 5e-16).
+    - The candidate is deterministic, so its per-series costs are computed once and cached (`ours.csv`).

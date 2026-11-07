@@ -42,19 +42,40 @@ DATASETS = ("owid_countries", "rossmann", "m5")
 
 
 # ----------------------------------------------------------------------------------------------- baselines
-def km_policy(x: np.ndarray, cr: float, window: int | None = None) -> np.ndarray:
+def wfac(obs: np.ndarray, wd: np.ndarray, t: int) -> np.ndarray:
+    """R.weekday_factors for G sales histories at once: obs (G, T) -> (G, 7)."""
+    past, w = obs[:, :t], wd[:t]
+    mu = past.mean(1)
+    f = np.ones((len(obs), 7))
+    for k in range(7):
+        sel = w == k
+        if sel.sum() >= 2:
+            f[:, k] = np.where(mu > 0, np.maximum(past[:, sel].mean(1) / np.where(mu > 0, mu, 1.0), 1e-3), 1.0)
+    return f
+
+
+def km_policy(x: np.ndarray, wd: np.ndarray, cr: float, window: int | None = None, adj: str | None = None) -> np.ndarray:
     """KM-SAA (Huh et al. 2011) over all past days, or over the last `window` days (Keskin et al.'s moving window);
-    orders 10% above the largest observation when the estimate does not reach the ratio."""
+    orders 10% above the largest observation when the estimate does not reach the ratio. adj: None (raw), "fixed"
+    (weekday factors from the uncensored burn-in) or "online" (factors re-estimated from observed sales every 7 days).
+    Stockouts are tested in adjusted units, so exact ties do not depend on rounding."""
+    if adj == "fixed":
+        fw = R.weekday_factors(x, wd, R.BURN)[wd]
+        return km_policy(x / fw, wd, cr, window) * fw
     T = len(x)
     q = np.full(T, np.nan)
     obs, cf = x.copy(), np.zeros(T, bool)
+    f = R.weekday_factors(x, wd, R.BURN) if adj else np.ones(7)
     for t in range(R.BURN, T):
+        if adj and t % 7 == 0:
+            f = R.weekday_factors(obs, wd, t)
         lo = 0 if window is None else max(0, t - window)
-        v = B.km_quantile(obs[lo:t], cf[lo:t], cr)
+        y = obs[lo:t] / f[wd[lo:t]] if adj else obs[lo:t]
+        v = B.km_quantile(y, cf[lo:t], cr)
         if not np.isfinite(v):
-            v = obs[lo:t].max() * 1.1
-        q[t] = v
-        obs[t], cf[t] = min(x[t], v), x[t] >= v
+            v = y.max() * 1.1
+        q[t] = v * f[wd[t]] if adj else v
+        obs[t], cf[t] = min(x[t], q[t]), (x[t] / f[wd[t]] if adj else x[t]) >= v
     return q
 
 
@@ -125,38 +146,45 @@ def es_policy(x: np.ndarray, cr: float) -> np.ndarray:
     return q
 
 
-def aim_policy(x: np.ndarray, cr: float, decay: bool) -> np.ndarray:
+def aim_policy(x: np.ndarray, wd: np.ndarray, cr: float, decay: bool, adj: str | None = None) -> np.ndarray:
     """Huh & Rusmevichientong (2009): projected subgradient steps on the order level using only the stockout indicator
     (gradient h without a stockout, -b with one, divided by max(h, b)); step gamma / sqrt(n) (decay) or gamma
-    (constant, for drifting demand); warm start at the burn-in critical-ratio quantile. Rows: GAMMAS."""
+    (constant, for drifting demand); warm start at the burn-in critical-ratio quantile; adj as in km_policy (the level
+    is in weekday-adjusted units). Rows: GAMMAS."""
     b = R.H_COST * cr / (1 - cr)
     m = max(R.H_COST, b)
-    T = len(x)
+    T, G = len(x), len(GAMMAS)
     g = np.asarray(GAMMAS, float)
-    y = np.full(len(g), np.sort(x[:R.BURN])[R.k_index(R.BURN, cr)])
-    Q = np.full((len(g), T), np.nan)
+    f = np.repeat(R.weekday_factors(x, wd, R.BURN)[None], G, 0) if adj else np.ones((G, 7))
+    obs = np.repeat(x[None], G, 0)
+    y = np.full(G, np.sort(x[:R.BURN] / f[0, wd[:R.BURN]])[R.k_index(R.BURN, cr)])
+    Q = np.full((G, T), np.nan)
     for t in range(R.BURN, T):
-        Q[:, t] = y
-        grad = np.where(x[t] >= y, -b, R.H_COST) / m
-        y = np.maximum(0.0, y - (g / np.sqrt(t - R.BURN + 1) if decay else g) * grad)
+        if adj == "online" and t % 7 == 0:
+            f = wfac(obs, wd, t)
+        q = y * f[:, wd[t]]
+        Q[:, t] = q
+        so = x[t] / f[:, wd[t]] >= y
+        obs[:, t] = np.minimum(x[t], q)
+        y = np.maximum(0.0, y - (g / np.sqrt(t - R.BURN + 1) if decay else g) * np.where(so, -b, R.H_COST) / m)
     return Q
 
 
 def baselines_one(s: dict) -> dict:
     x, wd, T = s["x"], s["wday"], len(s["x"])
-    f = R.weekday_factors(x, wd, R.BURN)          # weekday profile from the uncensored burn-in, then fixed
-    fw = f[wd]
+    fw = R.weekday_factors(x, wd, R.BURN)[wd]     # fixed weekday profile from the uncensored burn-in (Chen's variant)
     W = int(np.ceil(np.sqrt(T)))
     c = lambda q: float(R.cost(q[R.BURN:], x[R.BURN:], CR).sum())
     res = {}
-    for tag, xs, mult in (("", x, np.ones(T)), ("_adj", x / fw, fw)):
-        res["km_saa" + tag] = c(km_policy(xs, CR) * mult)
-        res["km_mw" + tag] = c(km_policy(xs, CR, W) * mult)
-        res["chen" + tag] = c(chen_policy(xs, CR, xbar=3 * xs[:R.BURN].max()) * mult)
+    for tag, adj in (("", None), ("_adj", "fixed"), ("_onl", "online")):
+        res["km_saa" + tag] = c(km_policy(x, wd, CR, adj=adj))
+        res["km_mw" + tag] = c(km_policy(x, wd, CR, W, adj=adj))
         for decay in (True, False):
-            Q = aim_policy(xs, CR, decay) * mult
+            Q = aim_policy(x, wd, CR, decay, adj=adj)
             for gi, g in enumerate(GAMMAS):
                 res[f"aim_{'dec' if decay else 'const'}{tag}_{g}"] = c(Q[gi])
+    res["chen"] = c(chen_policy(x, CR, xbar=3 * x[:R.BURN].max()))
+    res["chen_adj"] = c(chen_policy(x / fw, CR, xbar=3 * (x / fw)[:R.BURN].max()) * fw)
     res["es_cens"] = c(es_policy(x, CR))
     return res
 
@@ -181,14 +209,18 @@ def run_dataset(name: str, workers: int) -> None:
     out = OUT / name
     out.mkdir(parents=True, exist_ok=True)
     print(f"{name}: {len(series)} series", flush=True)
+    ours_f = out / "ours.csv"
     with ProcessPoolExecutor(max_workers=workers) as pool:
         fut = pool.map(baselines_one, series, chunksize=4)
-        o = ours(series)
-        print(f"[{time.time() - t0:6.0f}s] ours done", flush=True)
+        if not ours_f.exists():                   # the candidate is deterministic; computed once
+            pd.DataFrame({"id": [s["id"] for s in series], "r5c_cens": ours(series)}).to_csv(ours_f, index=False)
+            print(f"[{time.time() - t0:6.0f}s] ours done", flush=True)
         base = list(fut)
+    o = pd.read_csv(ours_f)
+    assert list(o.id) == [s["id"] for s in series]
     df = pd.DataFrame(base)
-    df.insert(0, "r5c_cens", o)
-    df.insert(0, "id", [s["id"] for s in series])
+    df.insert(0, "r5c_cens", o.r5c_cens.values)
+    df.insert(0, "id", o.id.values)
     df.to_csv(out / "costs.csv", index=False)
     print(f"[{time.time() - t0:6.0f}s] {name} done", flush=True)
 
@@ -207,7 +239,8 @@ def grade() -> None:
         cols = [c for c in df.columns if c not in ("id", "r5c_cens")]
         tot = df[cols].sum()
         aim = [c for c in cols if c.startswith("aim_")]
-        named = {"KM-SAA (Huh et al. 2011)": ["km_saa", "km_saa_adj"], "KM moving window (Keskin et al. + KM)": ["km_mw", "km_mw_adj"],
+        named = {"KM-SAA (Huh et al. 2011)": ["km_saa", "km_saa_adj", "km_saa_onl"],
+                 "KM moving window (Keskin et al. + KM)": ["km_mw", "km_mw_adj", "km_mw_onl"],
                  "Chen et al. (2025) Alg. 2": ["chen", "chen_adj"], "ES, stockout-corrected": ["es_cens"],
                  "AIM (Huh & Rusmevichientong 2009), step tuned in hindsight": aim, "best published, chosen in hindsight": cols}
         for label, cand in named.items():
@@ -264,7 +297,7 @@ def main() -> None:
         base = pd.DataFrame([baselines_one(s) for s in series])
         tot = base.sum()
         print(f"[{time.time() - t0:5.0f}s] synthetic totals: ours {o.sum():.1f}; "
-              + "; ".join(f"{k} {tot[k]:.1f}" for k in ("km_saa", "km_saa_adj", "km_mw_adj", "chen", "chen_adj", "es_cens"))
+              + "; ".join(f"{k} {tot[k]:.1f}" for k in ("km_saa", "km_saa_onl", "km_mw_adj", "km_mw_onl", "chen", "chen_adj", "es_cens"))
               + f"; best AIM {tot[[c for c in tot.index if c.startswith('aim_')]].min():.1f}")
         return
     if args.grade:
