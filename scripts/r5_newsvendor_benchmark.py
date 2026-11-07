@@ -166,7 +166,10 @@ def run_sw(x: np.ndarray, crs, T: int) -> dict:
     return out
 
 
-def run_nsaa(x: np.ndarray, crs, T: int) -> tuple[dict, list]:
+NSAA_BACKS = (7, 10, 14, 20, 28, 40, 56, 80, 112, 160, 224, 320, 448, 640)
+
+
+def run_nsaa(x: np.ndarray, crs, T: int, kappa: float = None) -> tuple[dict, list]:
     """NSAA (Chen, Lyu, Yuan & Zhou 2025, Algorithm 1): SAA over the current epoch; restart when, for some recent start
     s, sup_y |G_epoch(y) - G_[s,t](y)| > kappa [sqrt(ln(2T^2/delta)/(t - l)) + sqrt(ln(2T^2/delta)/(t - s + 1))],
     with the experimental kappa = 1 (the theoretical threshold uses 2 and never fires at these horizons)."""
@@ -185,7 +188,7 @@ def run_nsaa(x: np.ndarray, crs, T: int) -> tuple[dict, list]:
         if n_ep >= 2:
             ep = np.asarray(srt)
             fired = False
-            for back in (7, 14, 28, 56, 112, 224, 448):
+            for back in NSAA_BACKS:
                 s = t - back + 1
                 if s <= l:
                     break
@@ -193,7 +196,7 @@ def run_nsaa(x: np.ndarray, crs, T: int) -> tuple[dict, list]:
                 pts = np.concatenate([ep, rec])
                 g1 = np.searchsorted(ep, pts, side="right") / len(ep)
                 g2 = np.searchsorted(rec, pts, side="right") / len(rec)
-                thr = NSAA_KAPPA * (np.sqrt(lg / n_ep) + np.sqrt(lg / (t - s + 1)))
+                thr = (NSAA_KAPPA if kappa is None else kappa) * (np.sqrt(lg / n_ep) + np.sqrt(lg / (t - s + 1)))
                 if np.max(np.abs(g1 - g2)) > thr:
                     fired = True
                     break
@@ -205,7 +208,7 @@ def run_nsaa(x: np.ndarray, crs, T: int) -> tuple[dict, list]:
     return out, restarts
 
 
-def run_es(x: np.ndarray, crs) -> dict:
+def run_es(x: np.ndarray, crs, alpha: float = ES_ALPHA) -> dict:
     out = {cr: np.full(len(x), np.nan) for cr in crs}
     level, ratios = x[0], []
     for t in range(1, len(x)):
@@ -217,7 +220,7 @@ def run_es(x: np.ndarray, crs) -> dict:
             for cr in crs:
                 out[cr][t] = level
         ratios.append(x[t] / max(level, 1e-9))
-        level = level + ES_ALPHA * (x[t] - level)
+        level = level + alpha * (x[t] - level)
     return out
 
 
@@ -271,11 +274,13 @@ def fit_ghmm_batch(Y: np.ndarray, M: np.ndarray, K: int, starts: int, seed: int,
             beta[:, t] = np.einsum("bkj,bj->bk", A, e[:, t + 1] * beta[:, t + 1]) / c[:, t + 1:t + 2]
         gam = alpha * beta
         gam /= gam.sum(2, keepdims=True)
-        xi = alpha[:, :-1, :, None] * A[:, None] * (e[:, 1:] * beta[:, 1:])[:, :, None, :] / c[:, 1:, None, None]
+        # expected transition counts sum_t xi_t without materialising xi (B, T-1, K, K): A * (alpha^T @ w)
+        wnext = e[:, 1:] * beta[:, 1:] / c[:, 1:, None]
+        xis = A * np.matmul(alpha[:, :-1].transpose(0, 2, 1), wnext)
         ll = ((np.log(c) + m[..., 0]) * Mr).sum(1)
         gw = gam * Mr[:, :, None]
         pi = gam[:, 0]
-        A = xi.sum(1) + 1e-6
+        A = xis + 1e-6
         A /= A.sum(2, keepdims=True)
         w = gw.sum(1) + 1e-9
         mu = (gw * Yz[:, :, None]).sum(1) / w
@@ -363,6 +368,8 @@ def evaluate(dataset: str) -> tuple[pd.DataFrame, dict]:
         scale = scale if scale > 0 else 1.0
         series.append({**s, "x": s["d"] / scale})
     costs = {}                                          # (method, cr) -> per-series total cost after burn-in
+    hindsight_choice = {}
+    daily = {}                                          # (method, cr) -> per-day cost of the first series (for 1-series data)
     restarts = []
     for name in PUBLISHED + ("es",):
         for adj in (False, True):
@@ -370,6 +377,7 @@ def evaluate(dataset: str) -> tuple[pd.DataFrame, dict]:
             if name == "es" and adj:
                 continue
             tot = {cr: [] for cr in CRS}
+            first_daily = {}
             for s in series:
                 x, wd, T = s["x"], s["wday"], len(s["x"])
                 fn = {"saa": run_saa, "mw": run_window, "sw": run_sw, "nsaa": run_nsaa, "es": run_es}[name]
@@ -384,26 +392,59 @@ def evaluate(dataset: str) -> tuple[pd.DataFrame, dict]:
                     q = res
                 for cr in CRS:
                     tot[cr].append(cost(q[cr][BURN:], x[BURN:], cr).sum())
+                    first_daily.setdefault(cr, cost(q[cr][BURN:], x[BURN:], cr))
             for cr in CRS:
                 costs[(m, cr)] = np.array(tot[cr])
+                daily[(m, cr)] = first_daily[cr]
         print(f"[{time.time() - t0:6.0f}s] {dataset}: {name} done", flush=True)
+    # exploratory: published methods with their best setting chosen on the evaluation data (in their favour)
+    tuned = {"mw": [("w", w) for w in (7, 14, 28, 56, 112)], "nsaa": [("kappa", k) for k in (0.25, 0.5, 1.0)],
+             "es": [("alpha", a) for a in (0.05, 0.1, 0.2, 0.3)]}
+    for name, grid in tuned.items():
+        fn = {"mw": run_window, "nsaa": run_nsaa, "es": run_es}[name]
+        for adj in ((False, True) if name != "es" else (False,)):
+            best = None
+            for key, val in grid:
+                tot = {cr: [] for cr in CRS}
+                fd = {}
+                for s in series:
+                    x, wd, T = s["x"], s["wday"], len(s["x"])
+                    kw = {key: val, **({"T": T} if name == "nsaa" else {})}
+                    q = adjusted(fn, x, wd, CRS, **kw) if adj else fn(x, CRS, **kw)
+                    q = q[0] if isinstance(q, tuple) else q
+                    for cr in CRS:
+                        tot[cr].append(cost(q[cr][BURN:], x[BURN:], cr).sum())
+                        fd.setdefault(cr, cost(q[cr][BURN:], x[BURN:], cr))
+                for cr in CRS:
+                    v = np.array(tot[cr])
+                    m = f"{name}{'_adj' if adj else ''}_hindsight"
+                    if (m, cr) not in costs or v.sum() < costs[(m, cr)].sum():
+                        costs[(m, cr)] = v
+                        daily[(m, cr)] = fd[cr]
+                        hindsight_choice[(m, cr)] = val
+        print(f"[{time.time() - t0:6.0f}s] {dataset}: hindsight-tuned {name} done", flush=True)
     q_ours = run_ours(series, CRS)
     for cr in CRS:
         costs[("ours", cr)] = np.array([cost(q_ours[i][cr][BURN:], s["x"][BURN:], cr).sum() for i, s in enumerate(series)])
+        daily[("ours", cr)] = cost(q_ours[0][cr][BURN:], series[0]["x"][BURN:], cr)
     print(f"[{time.time() - t0:6.0f}s] {dataset}: ours done ({len(series)} series)", flush=True)
     rows = []
     for (m, cr), v in costs.items():
         rows.append({"dataset": dataset, "method": m, "critical_ratio": cr, "total_cost": float(v.sum()),
                      "n_series": len(v)})
     info = {"n_series": len(series), "mean_length": float(np.mean([len(s["x"]) for s in series])),
-            "nsaa_restarts_mean": float(np.mean(restarts)) if restarts else 0.0}
-    return pd.DataFrame(rows), {"costs": costs, "info": info, "series": series}
+            "nsaa_restarts_mean": float(np.mean(restarts)) if restarts else 0.0,
+            "hindsight_choice": {f"{m}@{cr}": v for (m, cr), v in hindsight_choice.items()}}
+    return pd.DataFrame(rows), {"costs": costs, "info": info, "series": series, "daily": daily}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--datasets", nargs="+", default=["covid", "ili", "rossmann", "m5"])
     args = ap.parse_args()
+    global OUT
+    if len(args.datasets) == 1:
+        OUT = OUT / args.datasets[0]
     OUT.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(20261106)
     all_rows, comp_rows, infos = [], [], {}
@@ -418,19 +459,17 @@ def main() -> None:
             pub = {m: costs[(m, cr)] for m in [f"{p}{a}" for p in PUBLISHED for a in ("", "_adj")]}
             best = min(pub, key=lambda m: pub[m].sum())
             ours = costs[("ours", cr)]
-            for base in (best, "nsaa", "nsaa_adj", "saa_adj", "mw_adj", "es"):
+            hs = {m: costs[(m, cr)] for m in ("mw_hindsight", "mw_adj_hindsight", "nsaa_hindsight", "nsaa_adj_hindsight", "es_hindsight")}
+            best_h = min(hs, key=lambda m: hs[m].sum())
+            for base in (best, "nsaa", "nsaa_adj", "saa_adj", "mw_adj", "es", best_h):
                 bc = costs[(base, cr)]
                 est = 1 - ours.sum() / bc.sum()
                 if len(series) > 1:
                     idx = rng.integers(0, len(series), (2000, len(series)))
                     bs = 1 - ours[idx].sum(1) / bc[idx].sum(1)
                 else:                                               # one series: moving blocks of 28 days over time
-                    s = series[0]
-                    x = s["x"][BURN:]
-                    qo = run_ours([s], [cr])[0][cr][BURN:]
-                    qb = recompute(base, s, cr)[BURN:]
-                    co, cb = cost(qo, x, cr), cost(qb, x, cr)
-                    n = len(x)
+                    co, cb = res["daily"][("ours", cr)], res["daily"][(base, cr)]
+                    n = len(co)
                     nb = int(np.ceil(n / 28))
                     starts = rng.integers(0, n - 28 + 1, (2000, nb))
                     ii = (starts[:, :, None] + np.arange(28)[None, None]).reshape(2000, -1)[:, :n]
