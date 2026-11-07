@@ -49,6 +49,7 @@ DATA = ROOT / "external" / "hdpo" / "data_files" / "favorita"
 FORECASTER = ROOT / "external" / "hdpo" / "quantile_forecasters" / "1700580865.pt"
 OUT = ROOT / "results" / "r7"
 RAW = OUT / "raw"                                        # per-trace profits (git-ignored)
+CKPT = OUT / "checkpoints"                               # resumable training state (git-ignored)
 N, PAST, IGNORE, SLOTS = 32768, 16, 16, 6
 SPLITS = {"train": (0, 111), "dev": (88, 141), "test": (118, 171)}
 K_CASES = 64
@@ -191,13 +192,22 @@ class JustInTime(nn.Module):
         return torch.where(o["t"] + PAST + o["L"] < o["D"].shape[1], q, torch.zeros_like(q))
 
 
-def train(model, data: dict, seed: int, lr: float, max_epochs: int, patience: int = 100, smoke: bool = False):
+def train(model, data: dict, seed: int, lr: float, max_epochs: int, patience: int = 100, smoke: bool = False,
+          ckpt: Path | None = None):
+    """With ckpt, the trainer's full state (model, optimiser, best model, RNG) is saved at every dev check and a rerun
+    resumes from it; the result is identical to an uninterrupted run."""
     torch.manual_seed(seed)
     tr, dev = split(data, "train"), split(data, "dev")
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     best, best_state, best_epoch = np.inf, copy.deepcopy(model.state_dict()), 0
-    t0 = time.time()
-    for ep in range(max_epochs):
+    start, stopped, ep, t0 = 0, False, -1, time.time()
+    if ckpt is not None and ckpt.exists():
+        c = torch.load(ckpt, weights_only=False)
+        model.load_state_dict(c["model"]); opt.load_state_dict(c["opt"]); torch.set_rng_state(c["rng"])
+        best, best_state, best_epoch, ep, stopped = c["best"], c["best_state"], c["best_epoch"], c["ep"], c["stopped"]
+        start, t0 = ep + 1, t0 - c["seconds"]
+        print(f"  resumed after epoch {ep}", flush=True)
+    for ep in range(start, 0 if stopped else max_epochs):
         perm = torch.randperm(N)
         for b in range(0, N, 8192):
             loss, _ = rollout(model, split(data, "train", perm[b:b + 8192]))
@@ -208,9 +218,16 @@ def train(model, data: dict, seed: int, lr: float, max_epochs: int, patience: in
             dev_loss = -float(p.mean())
             if dev_loss < best:
                 best, best_state, best_epoch = dev_loss, copy.deepcopy(model.state_dict()), ep
-            if smoke:
-                print(f"  epoch {ep}: dev profit {-dev_loss:.2f} ({time.time() - t0:.0f}s)", flush=True)
-            if ep - best_epoch >= patience:
+            print(f"  epoch {ep}: dev profit {-dev_loss:.2f}, best {-best:.2f} at {best_epoch} ({time.time() - t0:.0f}s)",
+                  flush=True)
+            stopped = ep - best_epoch >= patience
+            if ckpt is not None:
+                ckpt.parent.mkdir(parents=True, exist_ok=True)
+                torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "rng": torch.get_rng_state(),
+                            "best": best, "best_state": best_state, "best_epoch": best_epoch, "ep": ep,
+                            "stopped": stopped, "seconds": time.time() - t0}, ckpt.with_suffix(".tmp"))
+                os.replace(ckpt.with_suffix(".tmp"), ckpt)
+            if stopped:
                 break
     model.load_state_dict(best_state)
     return {"best_dev_profit": -best, "epochs": ep + 1, "best_epoch": best_epoch, "seconds": time.time() - t0}
@@ -231,10 +248,12 @@ def main() -> None:
     info = {}
     if args.method == "hdpo":
         torch.manual_seed(args.seed); model = HDPONet()
-        info = train(model, data, args.seed, 0.003, 3 if args.smoke else args.max_epochs, smoke=args.smoke)
+        info = train(model, data, args.seed, 0.003, 3 if args.smoke else args.max_epochs, smoke=args.smoke,
+                     ckpt=None if args.smoke else CKPT / f"hdpo_{args.seed}.pt")
     elif args.method == "case":
         model = CaseOrderUpTo(split(data, "train"), args.seed)
-        info = train(model, data, args.seed, 0.01, 3 if args.smoke else args.max_epochs, smoke=args.smoke)
+        info = train(model, data, args.seed, 0.01, 3 if args.smoke else args.max_epochs, smoke=args.smoke,
+                     ckpt=None if args.smoke else CKPT / f"case_{args.seed}.pt")
     elif args.method == "newsvendor":
         model = Newsvendor()
     else:

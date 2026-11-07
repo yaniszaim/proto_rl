@@ -79,11 +79,13 @@ def run_baselines(name: str, cr: float, workers: int) -> None:
 def run_ours(name: str, cr: float, alpha: float) -> None:
     t0 = time.time()
     series = D.scaled(C5.load(name))
-    q = N.run_level(series, alpha, 4, True, False, cr=cr)
+    ck = OUT / name / "checkpoints" / f"ours_cr{cr}_a{alpha}.pkl"
+    q = N.run_level(series, alpha, 4, True, False, cr=cr, ckpt=ck)
     c = [R.cost(qi[R.BURN:], s["x"][R.BURN:], cr).sum() for qi, s in zip(q, series)]
     out = OUT / name
     out.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"id": [s["id"] for s in series], "cost": c}).to_csv(out / f"ours_cr{cr}_a{alpha}.csv", index=False)
+    ck.unlink(missing_ok=True)
     print(f"[{time.time() - t0:6.0f}s] {name} cr {cr} alpha {alpha} done", flush=True)
 
 

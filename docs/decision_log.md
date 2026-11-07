@@ -3234,3 +3234,15 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - window length tuned in hindsight (28 days): −9.5%;
   - smoothing tuned in hindsight: −7.6%;
   - quantile tracking tuned in hindsight: −6.8%.
+
+## 2026-11-07 — Machine restart: runs in progress lost and relaunched with checkpoints (no change to any protocol)
+
+- **What was lost.** The laptop restarted at about 15:33 and stopped every run in progress:
+  - all six R7 training runs (HDPO and the case-based policy, three seeds each);
+  - the four R9 runs on item × state;
+  - the R9 store × department chain, after six of its ten runs;
+  - the R10 Rossmann chain, after the 0.5 baselines and α = 0.1.
+- **What was kept.** Outputs are written only when a run finishes, so no file was left half-written. Every finished output is unchanged.
+- **Change (implementation only).** R9/R10's `run_level` now saves its full state at refit points, at most every 10 minutes. R7's trainer saves model, optimiser, best model and random-number state at every dev check. A rerun resumes from the saved state.
+  - **Check:** a run crashed on purpose mid-way and resumed gives exactly the uninterrupted output. Largest difference 0.0 for R9 censored and uncensored, with offsets online and fixed; identical parameters for R7's HDPO and case-based trainers.
+- **Relaunch.** The lost runs restart from scratch with unchanged settings, through `scripts/lanes.py` (job list in `configs/lanes/nov7.txt`; finished outputs are skipped).

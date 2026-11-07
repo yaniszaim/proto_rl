@@ -1,0 +1,36 @@
+# 2026-11-07 relaunch after the machine restarted (R7, R9, R10 runs in progress were lost; finished outputs kept)
+# R9 primary on item x state
+results/r9/m5_item_state/ours_v2_K4_a0.3_cens.csv python scripts/r9_online_offsets.py --dataset m5_item_state --ours --variant v2 --K 4 --alpha 0.3 --setting cens
+results/r9/m5_item_state/ours_v2_K4_a0.3_unc.csv python scripts/r9_online_offsets.py --dataset m5_item_state --ours --variant v2 --K 4 --alpha 0.3 --setting unc
+# R7 (HDPO's Favorita benchmark): trainable methods, 3 seeds each
+results/r7/raw/hdpo_0.npz python scripts/r7_favorita_benchmark.py --method hdpo --seed 0
+results/r7/raw/hdpo_1.npz python scripts/r7_favorita_benchmark.py --method hdpo --seed 1
+results/r7/raw/hdpo_2.npz python scripts/r7_favorita_benchmark.py --method hdpo --seed 2
+results/r7/raw/case_0.npz python scripts/r7_favorita_benchmark.py --method case --seed 0
+results/r7/raw/case_1.npz python scripts/r7_favorita_benchmark.py --method case --seed 1
+results/r7/raw/case_2.npz python scripts/r7_favorita_benchmark.py --method case --seed 2
+# R9 store x dept, remaining censored runs
+results/r9/m5_store_dept/ours_v1_K4_a0.3_cens.csv python scripts/r9_online_offsets.py --dataset m5_store_dept --ours --variant v1 --K 4 --alpha 0.3 --setting cens
+results/r9/m5_store_dept/ours_v2_K1_a0.3_cens.csv python scripts/r9_online_offsets.py --dataset m5_store_dept --ours --variant v2 --K 1 --alpha 0.3 --setting cens
+results/r9/m5_store_dept/ours_v2_K4_a0.1_cens.csv python scripts/r9_online_offsets.py --dataset m5_store_dept --ours --variant v2 --K 4 --alpha 0.1 --setting cens
+results/r9/m5_store_dept/ours_v2_K4_a0.5_cens.csv python scripts/r9_online_offsets.py --dataset m5_store_dept --ours --variant v2 --K 4 --alpha 0.5 --setting cens
+# R10 Rossmann, remaining runs
+results/r10/rossmann/ours_cr0.5_a0.3.csv python scripts/r10_critical_ratios.py --dataset rossmann --cr 0.5 --alpha 0.3
+results/r10/rossmann/ours_cr0.5_a0.5.csv python scripts/r10_critical_ratios.py --dataset rossmann --cr 0.5 --alpha 0.5
+results/r10/rossmann/ours_cr0.5_a0.7.csv python scripts/r10_critical_ratios.py --dataset rossmann --cr 0.5 --alpha 0.7
+results/r10/rossmann/ours_cr0.5_a0.9.csv python scripts/r10_critical_ratios.py --dataset rossmann --cr 0.5 --alpha 0.9
+results/r10/rossmann/baselines_cr0.9.csv python scripts/r10_critical_ratios.py --dataset rossmann --cr 0.9 --baselines --workers 2
+results/r10/rossmann/ours_cr0.9_a0.1.csv python scripts/r10_critical_ratios.py --dataset rossmann --cr 0.9 --alpha 0.1
+results/r10/rossmann/ours_cr0.9_a0.3.csv python scripts/r10_critical_ratios.py --dataset rossmann --cr 0.9 --alpha 0.3
+results/r10/rossmann/ours_cr0.9_a0.5.csv python scripts/r10_critical_ratios.py --dataset rossmann --cr 0.9 --alpha 0.5
+results/r10/rossmann/ours_cr0.9_a0.7.csv python scripts/r10_critical_ratios.py --dataset rossmann --cr 0.9 --alpha 0.7
+results/r10/rossmann/ours_cr0.9_a0.9.csv python scripts/r10_critical_ratios.py --dataset rossmann --cr 0.9 --alpha 0.9
+# R9 item x state, secondary runs
+results/r9/m5_item_state/ours_v1_K4_a0.3_cens.csv python scripts/r9_online_offsets.py --dataset m5_item_state --ours --variant v1 --K 4 --alpha 0.3 --setting cens
+results/r9/m5_item_state/ours_v1_K4_a0.3_unc.csv python scripts/r9_online_offsets.py --dataset m5_item_state --ours --variant v1 --K 4 --alpha 0.3 --setting unc
+results/r9/m5_item_state/ours_v2_K1_a0.3_cens.csv python scripts/r9_online_offsets.py --dataset m5_item_state --ours --variant v2 --K 1 --alpha 0.3 --setting cens
+results/r9/m5_item_state/ours_v2_K1_a0.3_unc.csv python scripts/r9_online_offsets.py --dataset m5_item_state --ours --variant v2 --K 1 --alpha 0.3 --setting unc
+results/r9/m5_item_state/ours_v2_K4_a0.1_cens.csv python scripts/r9_online_offsets.py --dataset m5_item_state --ours --variant v2 --K 4 --alpha 0.1 --setting cens
+results/r9/m5_item_state/ours_v2_K4_a0.1_unc.csv python scripts/r9_online_offsets.py --dataset m5_item_state --ours --variant v2 --K 4 --alpha 0.1 --setting unc
+results/r9/m5_item_state/ours_v2_K4_a0.5_cens.csv python scripts/r9_online_offsets.py --dataset m5_item_state --ours --variant v2 --K 4 --alpha 0.5 --setting cens
+results/r9/m5_item_state/ours_v2_K4_a0.5_unc.csv python scripts/r9_online_offsets.py --dataset m5_item_state --ours --variant v2 --K 4 --alpha 0.5 --setting unc

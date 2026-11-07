@@ -17,6 +17,7 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB
     os.environ.setdefault(_v, "1")
 
 import argparse
+import pickle
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -37,6 +38,7 @@ import r5d_censored_equal as D
 import r5f_uncensored_hindsight as F
 
 OUT = ROOT / "results" / "r9"
+CKPT_EVERY = 600                                          # seconds between checkpoints
 _LOG2PI = 0.5 * np.log(2 * np.pi)
 
 
@@ -74,9 +76,12 @@ def load(name: str) -> list[dict]:
 
 
 # ----------------------------------------------------------------------------------------------- ours
-def run_level(series: list[dict], alpha: float, K: int, censored: bool, online: bool, cr: float = CR) -> list[np.ndarray]:
+def run_level(series: list[dict], alpha: float, K: int, censored: bool, online: bool, cr: float = CR,
+              ckpt: Path | None = None) -> list[np.ndarray]:
     """r5c_level_regimes.run_level at one critical ratio, with optional online weekday offsets (re-estimated every 7
-    days from the observed history: demand, or sales when censored). online=False reproduces R5c exactly."""
+    days from the observed history: demand, or sales when censored). online=False reproduces R5c exactly.
+    With ckpt, the full state is saved at refit points (every 10 minutes at most) and a rerun resumes from it; the
+    output is identical to an uninterrupted run (the EM is seeded per refit call)."""
     S = len(series)
     out = [np.full(len(s["x"]), np.nan) for s in series]
     Ln = np.array([len(s["x"]) for s in series])
@@ -96,7 +101,13 @@ def run_level(series: list[dict], alpha: float, K: int, censored: bool, online: 
             lvl = lvl + alpha * (yd - lvl)
         yobs = np.full(len(y), np.nan); yobs[:R.BURN] = y[:R.BURN]
         st.append({"cf": np.zeros(len(y), bool), "dev": dev, "lvl": lvl, "off": off, "yobs": yobs})
-    for t0 in range(R.BURN, Ln.max(), R.REFIT):
+    start, last = R.BURN, time.time()
+    if ckpt is not None and ckpt.exists():
+        with open(ckpt, "rb") as f:
+            saved = pickle.load(f)
+        start, out, st = saved["t0"], saved["out"], saved["st"]
+        print(f"resumed from day {start}", flush=True)
+    for t0 in range(start, Ln.max(), R.REFIT):
         live = np.where(Ln > t0)[0]
         if not len(live):
             break
@@ -156,17 +167,27 @@ def run_level(series: list[dict], alpha: float, K: int, censored: bool, online: 
                     dev_used = dev
                 z["dev"][t], z["cf"][t] = dev, so
                 z["lvl"] = z["lvl"] + alpha * dev_used
+        if ckpt is not None and time.time() - last > CKPT_EVERY:
+            ckpt.parent.mkdir(parents=True, exist_ok=True)
+            tmp = ckpt.with_suffix(".tmp")
+            with open(tmp, "wb") as f:
+                pickle.dump({"t0": t0 + R.REFIT, "out": out, "st": st}, f, protocol=5)
+            os.replace(tmp, ckpt)
+            last = time.time()
     return out
 
 
 def run_ours(name: str, variant: str, K: int, alpha: float, setting: str) -> None:
     t0 = time.time()
     series = D.scaled(load(name))
-    q = run_level(series, alpha, K, setting == "cens", variant == "v2")
+    tag = f"ours_{variant}_K{K}_a{alpha}_{setting}"
+    ck = OUT / name / "checkpoints" / f"{tag}.pkl"
+    q = run_level(series, alpha, K, setting == "cens", variant == "v2", ckpt=ck)
     c = [R.cost(qi[R.BURN:], s["x"][R.BURN:], CR).sum() for qi, s in zip(q, series)]
     out = OUT / name
     out.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame({"id": [s["id"] for s in series], "cost": c}).to_csv(out / f"ours_{variant}_K{K}_a{alpha}_{setting}.csv", index=False)
+    pd.DataFrame({"id": [s["id"] for s in series], "cost": c}).to_csv(out / f"{tag}.csv", index=False)
+    ck.unlink(missing_ok=True)
     print(f"[{time.time() - t0:6.0f}s] {name} {variant} K={K} alpha={alpha} {setting} done", flush=True)
 
 
