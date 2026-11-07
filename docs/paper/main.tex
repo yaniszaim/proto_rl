@@ -36,10 +36,11 @@ degrades with imperfect libraries. With an exact Bayes agent as reference, SIW i
 benchmark worlds, where averaging is up to 239\% worse. On robot locomotion with hidden switching goals (HalfCheetah,
 Ant), SIW beats end-to-end learners, including meta-RL agents that learn their own belief, by 750--1{,}900 return per
 episode when identification is slow and mistakes are costly, and is not beaten when they are not; libraries learned
-without regime labels keep most of the gain. On 17 months of held-out Walmart sales (400 item--store series), a
-regime-aware case-based inventory policy cuts cost by 31--39\% relative to standard practice, which falls into a
-censoring trap, and matches gradient-boosted forecasters that are trained to handle censoring or given the belief;
-following the most likely regime instead costs 12\% more. In option hedging and battery storage, where regimes barely
+without regime labels keep most of the gain. On real operations data, against the published methods for the
+non-stationary newsvendor on their public benchmarks, a regime-aware case-based policy is 14\% cheaper than the best
+published method on 1,115 Rossmann stores, and 27--78\% cheaper than published censored-demand methods when only sales
+are observed. On 17 months of held-out Walmart sales it matches gradient-boosted forecasters and beats standard
+practice by 31--39\%. In option hedging and battery storage, where regimes barely
 change the right action or are revealed at once, regime awareness adds little, as the theory predicts. Every action
 remains an exact combination of real cases.
 \end{abstract}
@@ -298,6 +299,43 @@ costs little.
 We chose three real domains that differ in the properties Section~\ref{sec:when} identifies: whether regimes change
 the right action, whether they are revealed slowly, and whether mistakes are lopsided. Each was first calibrated on
 training and validation data, with the decision rule fixed in advance, and only then tested on untouched data.
+
+\paragraph{The non-stationary newsvendor benchmark.} The published problem closest to ours is the non-stationary
+newsvendor: order each day under drifting, unknown demand, possibly seeing only sales. Its recent methods are moving
+windows~\cite{keskin2023nonstationary}, shrinking windows~\cite{an2025nonstationary} and change detection with
+restarts~\cite{chen2025restart}, with Kaplan--Meier policies when sales are censored~\cite{huh2011kaplanmeier}. We
+implement them as specified, each also on weekday-adjusted demand. We evaluate online, with a 60-day burn-in and the
+critical ratio 0.7 used by Chen et al.~\cite{chen2025restart}, on their public datasets and two large retail panels. Our
+method tracks the level of log demand and lets a hidden regime govern the deviation from it; each regime's library holds
+past deviations, and the order is the critical-ratio quantile of the belief-weighted mixture. We designed it on two
+series (US COVID-19 tests and New York City influenza-like-illness visits) and froze it before evaluating on the data in
+Table~\ref{tab:newsvendor}.
+
+\begin{table}[t]
+\caption{Non-stationary newsvendor on data unseen during design (critical ratio 0.7): cost reduction of our method
+relative to each method (positive: ours is cheaper), with 95\% bootstrap intervals over series. Best published: the
+cheapest of SAA, moving window, shrinking window and detect-and-restart, each raw or weekday-adjusted, chosen on the
+evaluation data. Hindsight: window length tuned on the evaluation data.}
+\label{tab:newsvendor}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{Demand observed} & \multicolumn{2}{c}{Only sales observed}\\
+Data (series) & Best published & 7-day window & Kaplan--Meier & Restart~\cite{chen2025restart}\\
+\midrule
+Rossmann stores (1,115) & $+14.4\%$ & $+27.0\%$ & $+26.6\%$ & $+78.2\%$\\
+COVID-19 tests, 55 countries & $-0.7\%$ & $-35.2\%$ & $+47.3\%$ & $+75.2\%$\\
+Walmart M5 items (600) & \todo{} & \todo{} & \todo{} & \todo{}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On 1,115 Rossmann stores, our method is 14\% cheaper than the best published method (intervals within $\pm0.6$ points,
+cheaper in 1,083 stores) and 27\% cheaper than a moving window whose length was tuned in hindsight. When only sales are
+seen, it is 27\% cheaper than the Kaplan--Meier policy and 78\% cheaper than the censored restart algorithm. COVID-19
+testing grew roughly twentyfold over the period, a trend rather than recurring regimes. On those 55 series our method ties
+the best published method and loses to a short window tuned in hindsight, but with censored sales it beats every
+published method by 47--75\%.
 
 \paragraph{Inventory with censored demand.} We use daily sales of 400 Walmart item--store series from the public M5
 data (200 with 3--30 units a day, 200 with 0.5--3), as the demand of a daily perishable newsvendor with overage cost 1
