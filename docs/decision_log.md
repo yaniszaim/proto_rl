@@ -3067,3 +3067,25 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - **R8b-1:** Rossmann uncensored: ours is cheaper than the baselines' chosen variant on the evaluation stores (lower bound > 0).
   - **R8b-2:** Rossmann censored: the same.
 - **Known before writing this:** the countries R8 grid (our α = 0.3 best; short windows win by 25–35%), and the hindsight comparisons of R5d and R5f. Not known: any R8 Rossmann run with α ≠ 0.3.
+
+## 2026-11-07 — R8 and R8b outcomes on Rossmann: with only sales observed, ours wins under both fair protocols; with demand observed, tuned smoothing wins
+
+- **Our costs over the α grid on Rossmann:**
+
+  | Setting | α = 0.1 | 0.3 | 0.5 | 0.7 | 0.9 |
+  |---|---|---|---|---|---|
+  | Uncensored | **124,933** | 125,995 | 127,054 | 128,324 | 131,218 |
+  | Censored | **137,780** | 142,595 | 141,520 | 139,525 | 140,442 |
+
+- **Faster tracking does not help us.** The gap to smoothing on uncensored Rossmann is not about α.
+- **R8, everything tuned on the evaluation data:**
+  - Uncensored: ours (α 0.1) against adjusted ES (α 0.7), −3.5% [−3.9, −3.0], 386/1,115. **R8-1 not met.**
+  - Censored: ours (α 0.1) against AIM (constant step 0.1, online factors), **+4.9% [+4.3, +5.5]**, 835/1,115. **R8-2 met.**
+- **R8b, every method tuned on 30% of the stores and scored on the other 70%:**
+  - Uncensored: −3.4% [−3.9, −2.8], 278/781; −3.9% to −3.2% over 20 splits. **R8b-1 not met.**
+  - Censored: **+5.0% [+4.3, +5.8]**, 597/781; +4.3% to +5.1% over 20 splits. **R8b-2 met.** The tuning stores choose α = 0.1 for us and the same AIM variant for the baselines in every split.
+- **Countries:** our α = 0.3 is already the best; short windows win by 24–36% under both protocols.
+- **Reading.**
+  - In the realistic retail case, where only sales are observed, the regime-aware case-based policy beats the best of the published and adaptive methods tuned the same way by 5% on 1,115 Rossmann stores. That holds both in hindsight and with tuning on other stores, which is deployable.
+  - When demand is observed, weekday-adjusted smoothing remains 3.5% better.
+- **Diagnostic for the next step.** In R5d's baselines, re-estimating the weekday profile online instead of fixing it from the burn-in lowers costs by 1.5–3% on Rossmann and up to 13% on the countries. Our policy fixes its weekday offsets from the burn-in.
