@@ -74,7 +74,7 @@ def load(name: str) -> list[dict]:
 
 
 # ----------------------------------------------------------------------------------------------- ours
-def run_level(series: list[dict], alpha: float, K: int, censored: bool, online: bool) -> list[np.ndarray]:
+def run_level(series: list[dict], alpha: float, K: int, censored: bool, online: bool, cr: float = CR) -> list[np.ndarray]:
     """r5c_level_regimes.run_level at one critical ratio, with optional online weekday offsets (re-estimated every 7
     days from the observed history: demand, or sales when censored). online=False reproduces R5c exactly."""
     S = len(series)
@@ -130,12 +130,12 @@ def run_level(series: list[dict], alpha: float, K: int, censored: bool, online: 
                 wts = np.concatenate([np.full(len(v), bp[k] / len(v)) for k, (v, _) in enumerate(libs) if len(v)])
                 base = z["lvl"] + z["off"][w[t]]
                 if censored:
-                    dq = B.km_quantile(vals, cfs, CR, wts / wts.sum())
+                    dq = B.km_quantile(vals, cfs, cr, wts / wts.sum())
                     dq = dq if np.isfinite(dq) else vals.max() + 0.1
                 else:
                     o = np.argsort(vals)
                     cw = np.cumsum(wts[o]) / wts.sum()
-                    dq = vals[o][min(np.searchsorted(cw, CR - 1e-12), len(vals) - 1)]
+                    dq = vals[o][min(np.searchsorted(cw, cr - 1e-12), len(vals) - 1)]
                 out[i][t] = max(0.0, float(np.expm1(base + dq)))
                 x = s["x"][t]
                 if censored:

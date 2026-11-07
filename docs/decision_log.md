@@ -3122,3 +3122,14 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - **Change.** For speed, the R9 code now filters the beliefs through each refit point for all series at once, and uses closed-form normal densities instead of `scipy.stats` calls. The slow version would take many hours per run on 600 long series.
   - **Reproduction.** Uncensored, it still reproduces R5c exactly. Censored, the different floating-point summation order flips a few ties between an order and a past sale: on the synthetic check, 2 of 2,160 days change, and total cost changes by −6×10⁻⁶.
   - **Consequence.** "v1" is therefore R5c up to rounding-level ties. The R9 runs were restarted with this code; the baselines, which do not use it, were not.
+
+## 2026-11-07 — R10 pre-registration: the censored newsvendor result at other service levels (critical ratios 0.5 and 0.9)
+
+- **Why.** The censored win under fair tuning (R8b: +5.0% on Rossmann) is at critical ratio 0.7 only. A reviewer will ask whether it depends on the service level.
+- **Design.**
+  - R5d's equal-information protocol at critical ratios 0.5 and 0.9, with every R5d baseline family recomputed at each ratio.
+  - **Ours:** R5c via R9's fast code with fixed weekday offsets, which equals R5c up to rounding-level ties, over the level-speed grid {0.1, 0.3, 0.5, 0.7, 0.9}.
+  - **Grading:** R8b's protocol (every method tuned on 30% of the series, scored on the other 70%; split 0 primary, 20 splits for spread), plus tuning in hindsight.
+  - **Panels:** Rossmann (primary); the countries and M5 as compute allows.
+- **Prediction R10-1 (primary):** on Rossmann, under the R8b protocol, ours is cheaper than the best baseline at both 0.5 and 0.9 (lower bounds > 0). No prediction for the other panels; short windows won on the countries at 0.7.
+- **Code:** `scripts/r10_critical_ratios.py`, checked on synthetic demand. R9's `run_level` gained a critical-ratio argument whose default leaves its output unchanged (re-checked).
