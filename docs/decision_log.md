@@ -2924,3 +2924,25 @@ Every choice that later results depend on is recorded here *before* the runs tha
     - AIM's hindsight-best step was γ = 1, the top of the grid, so the grid is extended to γ = 3 and 10.
     - For parity with the uncensored table's hindsight-window column, the KM window also gets lengths of 7, 14, 28, 56 and 112 days, each raw, fixed and online. These are reported as "KM window, length tuned in hindsight" and enter the hindsight best.
   - Both changes can only strengthen the baselines.
+
+## 2026-11-07 — R6b outcome (primary): not met. The frozen R5c forecaster loses to the KM moving window by 10.5%
+
+- **Primary** (L = 2, p = 9, 600 M5 series): R6b against the KM moving window is −10.5% [−11.8, −9.1], cheaper on 124 of 600 items. **R6b-P is not met**: the lower bound, −11.8%, is below −2%.
+- **Against the other methods at L = 2, p = 9:**
+  - ES −8.3%; SAA +4.2%.
+  - R6's Poisson-HMM forecaster −3.0% [−5.1, −0.7]; HDPO −3.5% [−5.3, −1.7].
+  - Base-stock +10.6%; capped base-stock +11.4%.
+- **Diagnosis.** R6b over-orders: fill rate 0.929 against the window's 0.885 (R6's forecaster under-ordered, at 0.844).
+
+  | Against the KM window | Low-volume items (0.5–3 units a day) | Mid-volume items (3–30 units a day) |
+  |---|---|---|
+  | R6b | −16.6% | −3.1% |
+  | R6's Poisson HMM | −0.7% | −15.2% |
+  | HDPO | −3.2% | −10.9% |
+
+  The log-scale Gaussian deviation model fits intermittent counts poorly at the high quantiles the lead-time problem needs (critical ratio 0.9). This is consistent with R5c's −21.6% on M5 at 0.9 in the newsvendor.
+- **Reading.**
+  - On Zipkin's lost-sales benchmark with M5 demand, neither regime-aware forecaster beats the KM moving window, and neither does HDPO.
+  - Choosing between the two forecasters by volume group is a post-hoc idea and would at best tie the window. It is not pursued.
+- The secondary settings are still running.
+- **Correction to the R6 outcomes entry.** R6's forecaster lost to the moving window by 1.9–12.2% (−1.9% at L = 4, p = 4), not 3.8–12.2%. The latter range was against the best forecaster.
