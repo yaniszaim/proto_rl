@@ -2946,3 +2946,24 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Choosing between the two forecasters by volume group is a post-hoc idea and would at best tie the window. It is not pursued.
 - The secondary settings are still running.
 - **Correction to the R6 outcomes entry.** R6's forecaster lost to the moving window by 1.9–12.2% (−1.9% at L = 4, p = 4), not 3.8–12.2%. The latter range was against the best forecaster.
+
+## 2026-11-07 — R5f pre-registration: the uncensored newsvendor against adaptive baselines tuned in hindsight
+
+- **Why.** R5d gave the censored comparison hindsight-tuned windows and quantile tracking. The uncensored comparison, which holds our best real-data result (Rossmann +14.4% against the best published method), faced only the published methods as specified plus one hindsight window length (7 days). It should face the same bar.
+- **Design.**
+  - Uncensored, critical ratio 0.7, 60-day burn-in, the three R5c panels.
+  - **Our costs:** R5e's K = 4 uncensored column (R5c's code, orders floored at 0).
+  - **Baselines,** each raw and weekday-adjusted with online factors (R5's `adjusted`), the best of each family chosen on the evaluation data:
+    - moving windows of 7, 14, 28, 56 and 112 days and ⌈√T⌉;
+    - exponential smoothing with ratio quantiles, α ∈ {0.05, 0.1, 0.2, 0.3, 0.5};
+    - online quantile tracking (AIM's update, which uses only whether demand exceeded the order, so it is the same rule with demand observed), constant or 1/√n step, γ ∈ {0.01, …, 10}.
+  - **"Best of all":** the cheapest variant over all families.
+- **Known before this run** (R5c at 0.7):
+  - Rossmann: √T adjusted window +14.4%, 7-day adjusted window +27.0%, raw ES (α 0.1, 0.3) about +33%.
+  - Countries: the 7-day adjusted window beats us by 35%.
+  - M5: the √T adjusted window beats us by 8.7%.
+  - Untested: windows of 14–112 days, adjusted ES, quantile tracking.
+  - On the synthetic smoke-test demand, adjusted ES (α 0.2) was slightly cheaper than R5c (1,330 vs 1,341).
+- **Prediction R5f-1 (primary):** on Rossmann, R5c is cheaper than the best baseline tuned in hindsight (bootstrap over stores, lower bound > 0). No prediction for the countries or M5, where simpler methods are already known to win.
+- **Reporting.** The paper's uncensored column will add "best tuned in hindsight", whatever it shows.
+- **Code:** `scripts/r5f_uncensored_hindsight.py`; smoke test on synthetic demand only.
