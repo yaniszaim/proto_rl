@@ -2757,3 +2757,14 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - P2: ours is cheaper than the best published method on ≥ 3 of 4 datasets.
 - The published baselines are deterministic and identical in R5c's runner, which computes them for Rossmann and M5 (raw and weekday-adjusted). R5's original level-band method is computed for Rossmann and M5 by `scripts/r5_grade.py` with the R5 code unchanged, and R5 is graded on totals from these.
 - The hindsight-tuned variants for Rossmann and M5 come from R5c: the 7-day window and ES with α = 0.3.
+
+## 2026-11-06 — R6 amendment before any R6 result is read: a learned baseline (HDPO)
+
+- Deep learning for inventory is the obvious reviewer request (Gijsbrechts et al. 2022 used A3C). The current state of the art for neural inventory policies is hindsight differentiable policy optimisation (Alvo, Russo, Kanoria & Lee 2023), which backpropagates the total cost through the inventory simulator on historical demand.
+- **Added baseline `hdpo`:**
+  - One network per (L, p), pooled over the 600 series, with units scaled by each series' burn-in mean.
+  - Inputs: on-hand stock, orders in transit, the last 14 days of sales and stockout flags, and the weekday.
+  - Trained on the burn-in year: 300 Adam steps on random 120-day windows; the checkpoint is the best full-year cost.
+  - Run online with the R6 protocol (censored observation, no retraining).
+- R6's primary comparison is unchanged. HDPO is a secondary comparison, reported alongside.
+- **Code:** `scripts/r6_hdpo.py`. Smoke-tested on synthetic demand only.
