@@ -47,9 +47,6 @@ def run_dataset(name: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
     f = out / "costs.csv"
     df = pd.read_csv(f) if f.exists() else pd.DataFrame({"id": [s["id"] for s in series]})
-    cens4 = pd.read_csv(D.OUT / name / "ours.csv")          # R5d's candidate: the same code with K = 4, censored
-    assert list(cens4.id) == list(df.id)
-    df["cens_K4"] = cens4.r5c_cens.values
     for col, K, cens in (("cens_K1", 1, True), ("unc_K1", 1, False), ("unc_K4", 4, False)):
         if col not in df:
             df[col] = costs(series, K, cens)
@@ -64,6 +61,11 @@ def grade() -> None:
         if not f.exists():
             continue
         df = pd.read_csv(f)
+        c4 = D.OUT / name / "ours.csv"                       # R5d's candidate: the same code with K = 4, censored
+        if c4.exists():
+            cens4 = pd.read_csv(c4)
+            assert list(cens4.id) == list(df.id)
+            df["cens_K4"] = cens4.r5c_cens.values
         n = len(df)
         rng = np.random.default_rng([20261107, D.DATASETS.index(name)])
         idx = rng.integers(0, n, (2000, n))
