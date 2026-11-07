@@ -90,7 +90,7 @@ regime yields only about $\log(1/\epsilon)$ nats worth buying per switch, so its
 
 \textbf{Main finding: SIW is close to Bayes-optimal where that can be computed, and beats end-to-end learners by a wide
 margin when wrong guesses are costly and the regime is identified slowly. On published retail benchmarks it beats the
-published methods as specified, and its regimes add 4--11\%, but simple methods tuned in hindsight remain
+published methods as specified, and its regimes add 4--11\% on stores (nothing on intermittent items), but simple methods tuned in hindsight remain
 competitive.} All results were repeated on new seeds or held-out data.
 
 \begin{figure}[!ht]
@@ -118,15 +118,15 @@ gain: black-box networks combined by SIW also win, and case libraries score with
 No. Libraries learned without regime labels keep SIW 660--790 ahead, and a fitted regime model keeps 99\% of its gain.
 
 \textbf{4. Does it help on real data?}
-Partly. All comparisons are against published methods on their public data, and all were pre-registered.
+Partly. All comparisons are pre-registered, against published methods on their public data.
 \emph{Demand observed:} 14\% cheaper than the best published method on 1,115 Rossmann stores, level on COVID-19
-testing, 9\% costlier on intermittent Walmart items; simple smoothing tuned on the test data is 4\% cheaper than ours
-on Rossmann. \emph{Only sales observed} (after correcting an advantage our method had, an uncensored first 60 days):
-10--75\% cheaper than the published censored-demand methods on Rossmann and COVID-19 (a tie on Walmart items); and when every method, ours included, is tuned on 30\%
-of the Rossmann stores and tested on the other 70\%, ours is 5\% cheaper than the best ($[4.3, 5.8]$). Short windows
-still win on the trending COVID-19 series. \emph{The regimes} add 11\% on Rossmann (4\% with sales
-only) over the same policy with one regime. \emph{With lead times}, a Kaplan--Meier window beats our forecasters
-and a deep-learning policy (HDPO). In hedging, regimes add nothing.
+testing, 9\% costlier on intermittent Walmart items; smoothing tuned on the test data is 4\% cheaper than ours on
+Rossmann. \emph{Only sales observed} (every method gets the same uncensored first 60 days): 10--75\% cheaper than the
+published censored-demand methods on Rossmann and COVID-19, a tie on Walmart items; with every method, ours included,
+tuned on 30\% of the stores and tested on the rest, 5\% cheaper than the best on Rossmann ($[4.3, 5.8]$), while short
+windows win on COVID-19. \emph{The regimes} add 11\% on Rossmann (4\% with sales only) and nothing on Walmart items.
+\emph{With lead times}, a Kaplan--Meier window beats our forecasters and a deep-learning policy (HDPO). In hedging,
+regimes add nothing.
 
 \textbf{5. Are the explanations good?}
 Every action is an exact combination of real cases: about two per robot decision, and one named past day per stock
@@ -144,11 +144,12 @@ smoothing and poor on intermittent counts.
 
 \begin{enumerate}
 \item \textbf{Finish the paper.}\par
-\emph{Problem:} the draft (8 pages) now has every benchmark, failures included; it needs an internal review round.\par
+\emph{Problem:} the draft (24 pages with appendices) has every benchmark, failures included; it needs an internal
+review round and a shorter main text.\par
 \emph{Test:} complete draft by early December, then review and submission.
 
 \item \textbf{Regime libraries on a stronger forecaster.}\par
-\emph{Problem:} the regimes add 4--11\%, but our underlying demand tracker is weaker than simple smoothing tuned on
+\emph{Problem:} the regimes add 4--11\% on stores, but our underlying demand tracker is weaker than simple smoothing tuned on
 the test data.\par
 \emph{Test:} put the regime-aware case libraries on top of the best simple forecaster, with its speed chosen online
 (no test-set tuning), and confirm on fresh series.
@@ -160,9 +161,11 @@ its own real-data benchmark (Favorita grocery sales, public code and data).\par
 published heuristic.
 
 \item \textbf{Hedging with the new WRDS data.}\par
-\emph{Problem:} spot hedging barely depends on the regime, so regime awareness cannot help there.\par
-\emph{Test:} whether to buy option protection or hedge dynamically, by a turbulence regime, using observed bid--ask
-costs, on more underlyings and the untouched 2025 window.
+\emph{Problem:} spot hedging barely depends on the regime. Buying protection (out-of-the-money calls at observed
+bid--ask prices) cuts the 5\% tail loss by 10--66 basis points, but the best amount is the same in calm and turbulent
+markets, so the regime adds nothing there either (pre-registered, $+0.9$ bp, not significant).\par
+\emph{Test:} hedges whose direction flips with the regime (cross-hedges under correlation regimes, which worked in
+simulation), on more underlyings and the untouched 2025 window.
 
 \item \textbf{Bound SIW's gap to the Bayes agent (optional for KDD).}\par
 \emph{Problem:} SIW's spending on information is bounded, but not its remaining belief risk relative to Bayes.\par

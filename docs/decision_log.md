@@ -3215,3 +3215,22 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - **R7-2:** the case-based policy beats the published newsvendor heuristic (lower bound > 0).
 - **Smoke runs** (dev only, 1–3 epochs) were pipeline checks, not results: HDPO 252 per period, case policy 358, newsvendor 349, just-in-time 468.
 - **Code:** `scripts/r7_favorita_benchmark.py`. Per-trace profits go to `results/r7/raw` (git-ignored); summaries are committed.
+
+## 2026-11-07 — R5e final (all three panels) and R5f on M5
+
+- **R5e, four regimes against one, same policy:**
+
+  | Panel | Demand observed | Only sales observed |
+  |---|---|---|
+  | Rossmann | **+11.1% [+10.7, +11.4]**, 1,096/1,115 | **+4.3% [+3.9, +4.6]**, 946/1,115 |
+  | Countries | +3.5% [+0.5, +7.3] | +2.1% [−0.2, +4.6] |
+  | M5 items | −0.3% [−1.2, +0.4] | −0.3% [−1.1, +0.6] |
+
+  - **R5e-1 not met:** with only sales observed, the lower bound is above 0 on Rossmann only (1 of 3; 2 needed).
+  - **R5e-2 met:** Rossmann, demand observed.
+  - **Reading.** The regimes pay where demand has recurring states (stores with promotions and holidays), and give nothing on intermittent item-level counts.
+- **R5f on M5,** reported without a prediction. Ours (K = 4, demand observed) against each family's best variant:
+  - √T window as published: −8.5% (reproduces R5c's −8.7%);
+  - window length tuned in hindsight (28 days): −9.5%;
+  - smoothing tuned in hindsight: −7.6%;
+  - quantile tracking tuned in hindsight: −6.8%.

@@ -316,12 +316,14 @@ added online weekday factors and widened two grids whose optimum sat at an edge.
 
 \paragraph{What the regimes add (R5e).} The same policy with one regime instead of four costs 11.1\% more on Rossmann
 with demand observed ($[10.7, 11.4]$) and 4.3\% more with only sales; on the countries 3.5\% and 2.1\% (the latter not
-significant); \todo{M5}.
+significant); on M5 items $-0.3\%$ in both settings. The regimes pay where demand has recurring states (promotions,
+holidays), not on intermittent item-level counts. R5e-1 is not met (Rossmann only); R5e-2 is met.
 
 \paragraph{Simple baselines tuned in hindsight (R5f).} With demand observed, moving windows of 7--112 days, exponential
 smoothing and quantile tracking, each tuned on the evaluation data, were added. On Rossmann, weekday-adjusted smoothing
 with constant 0.7 is 4.4\% cheaper than ours (not met); ours still beats tuned windows by 12.9\% and tuned quantile
-tracking by 9.6\%.
+tracking by 9.6\%. On M5 items every tuned family beats ours, by 6.8--9.5\% (the best is a 28-day
+weekday-adjusted window).
 
 \paragraph{Symmetric tuning (R8, R8b).} Tuning our method's level speed the same way does not close the uncensored gap
 (our best speed, 0.1, stays 3.5\% behind tuned smoothing), but with only sales observed it widens our lead: 4.9\% over the

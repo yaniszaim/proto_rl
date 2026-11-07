@@ -14,3 +14,8 @@ Cost reduction of R5c (K = 4, uncensored) relative to each baseline family's bes
 | rossmann | exponential smoothing, tuned in hindsight | es_0.7_adj | -4.4% | [-4.8%, -3.9%] | 304/1115 |
 | rossmann | quantile tracking (AIM rule), tuned in hindsight | track_const_adj_0.1 | +9.6% | [+9.1%, +10.0%] | 1031/1115 |
 | rossmann | best of all, tuned in hindsight | es_0.7_adj | -4.4% | [-4.8%, -3.9%] | 304/1115 |
+| m5 | moving window, as published (sqrt T) | mwsqrt_adj | -8.5% | [-13.3%, -4.9%] | 127/600 |
+| m5 | moving window, length tuned in hindsight | mw28_adj | -9.5% | [-14.3%, -6.0%] | 101/600 |
+| m5 | exponential smoothing, tuned in hindsight | es_0.1 | -7.6% | [-11.8%, -4.4%] | 127/600 |
+| m5 | quantile tracking (AIM rule), tuned in hindsight | track_const_adj_0.3 | -6.8% | [-10.1%, -4.2%] | 152/600 |
+| m5 | best of all, tuned in hindsight | mw28_adj | -9.5% | [-14.3%, -6.0%] | 101/600 |

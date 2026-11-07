@@ -13,7 +13,8 @@ Benchmark (the authors' config `one_store_real_data_lost_demand`):
     Christmas.
 Methods:
   * hdpo: the authors' data-driven network (26 raw inputs, 64x64 ELU, ReLU output, output bias 1), Adam lr 0.003,
-    batch 8192, dev every 10 epochs, early stopping after 500 epochs without improvement, best dev model;
+    batch 8192, dev every 10 epochs, best dev model (the authors stop after 500 epochs without improvement; we stop
+    after 100, capped at 1,000 epochs, for compute: see the decision log);
   * case: our interpretable case-based order-up-to policy (order = max(0, S(x) - position), S(x) an exact combination
     of the targets of K = 64 real training situations), same trainer, lr 0.01;
   * newsvendor: the published heuristic, base-stock at the critical-ratio quantile of the authors' pre-trained

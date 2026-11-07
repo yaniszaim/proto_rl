@@ -64,7 +64,7 @@ without regime labels keep most of the gain. On real operations data, against th
 non-stationary newsvendor on their public benchmarks, a regime-aware case-based policy is 14\% cheaper than the best
 published method on 1,115 Rossmann stores. When only sales are observed it is 10--75\% cheaper than the published
 censored-demand methods on Rossmann stores and COVID-19 testing, and ties the best of them on intermittent Walmart items;
-its regimes add 4--11\% over the same policy without them. When every method is tuned on some
+its regimes add 4--11\% over the same policy without them where demand has recurring states (none on Walmart items). When every method is tuned on some
 stores and tested on others, it still beats the best baseline by 5\% when only sales are observed, while simple smoothing
 is better when demand is observed; on intermittent Walmart items, notably with lead times, a Kaplan--Meier window is
 best. On 17
@@ -385,9 +385,9 @@ Data (series) & Published & Hindsight & Hindsight & KM-SAA & Restart\\
 \midrule
 Rossmann (1,115) & $+14.4\%$ & $-4.4\%$ & $+1.6\%$ & $+10.3\%$ & $+74.7\%$\\
 COVID-19 (55) & $-0.7\%$ & $-35.2\%$ & $-25.3\%$ & $+47.4\%$ & $+75.2\%$\\
-M5 items (600) & $-8.7\%$ & \todo{} & $-9.0\%$ & $+0.4\%$ & $+54.7\%$\\
+M5 items (600) & $-8.7\%$ & $-9.5\%$ & $-9.0\%$ & $+0.4\%$ & $+54.7\%$\\
 \midrule
-Regimes vs none & \multicolumn{2}{c}{$+11.1$ / $+3.5$ / \todo{}\%} & \multicolumn{3}{c}{$+4.3$ / $+2.1$ / \todo{}\%}\\
+Regimes vs none & \multicolumn{2}{c}{$+11.1$ / $+3.5$ / $-0.3$\%} & \multicolumn{3}{c}{$+4.3$ / $+2.1$ / $-0.3$\%}\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -407,7 +407,7 @@ On 600 Walmart M5 items, mostly intermittent counts, the published moving window
 \paragraph{What the regimes add.} The last row of Table~\ref{tab:newsvendor} isolates the regimes. The same policy with
 one regime (the tracked level and one case library of past deviations) costs 11.1\% more on Rossmann when demand is
 observed ($[10.7, 11.4]$, 1,096 of 1,115 stores) and 4.3\% more when only sales are seen ($[3.9, 4.6]$). On the trending
-COVID-19 series the regimes add 2--4\%. The regimes are therefore what puts our policy ahead of the strongest censored
+COVID-19 series the regimes add 2--4\%, and on intermittent Walmart items nothing ($-0.3\%$ in both settings). The regimes are therefore what puts our policy ahead of the strongest censored
 baseline on Rossmann. The weak part is the level tracker. Its speed was frozen at 0.3 on two development series, and
 the best smoothing on Rossmann adapts faster. Giving our policy the same tuning as the baselines does not close the
 gap when demand is observed: with its best speed, ours stays 3.5\% behind tuned smoothing. When only sales are seen,

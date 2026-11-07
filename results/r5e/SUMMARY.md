@@ -8,3 +8,5 @@ Cost reduction from the regimes (positive = K = 4 cheaper); 95% interval: bootst
 | owid_countries | uncensored | +3.5% | [+0.5%, +7.3%] | 45/55 |
 | rossmann | censored | +4.3% | [+3.9%, +4.6%] | 946/1115 |
 | rossmann | uncensored | +11.1% | [+10.7%, +11.4%] | 1096/1115 |
+| m5 | censored | -0.3% | [-1.1%, +0.6%] | 164/600 |
+| m5 | uncensored | -0.3% | [-1.2%, +0.4%] | 329/600 |
