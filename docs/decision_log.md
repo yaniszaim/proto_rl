@@ -3051,3 +3051,19 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - uncensored, the 7-day adjusted window: −35.2%;
   - censored, the 7-day online KM window: −25.3%.
   - On these trending series, short windows beat every variant of ours.
+
+## 2026-11-07 — R8b pre-registration (before R8's Rossmann runs finish): tuning on other series, a deployable protocol
+
+- **Why.** Tuning every method on the evaluation data (R5d, R5f, R8) is an upper bound that no retailer can use. A retailer can tune on some stores or items and deploy on the others.
+- **Design.** A pure re-analysis of the per-series costs already computed in R5d, R5f and R8; no new runs.
+  - Each panel's series are split at random into 30% tuning and 70% evaluation (seed 20261107).
+  - Each method picks its variant on the tuning series, by the lowest pooled cost:
+    - ours, its α from {0.1, 0.3, 0.5, 0.7, 0.9};
+    - the baselines, the best variant over all their families and parameters.
+  - The chosen variants are compared on the evaluation series, with a bootstrap over evaluation series.
+  - The split is repeated with 20 seeds to show its variability; the primary result uses the first split.
+  - Uncensored and censored, critical ratio 0.7, on every panel where R8's grid is complete.
+- **Predictions.**
+  - **R8b-1:** Rossmann uncensored: ours is cheaper than the baselines' chosen variant on the evaluation stores (lower bound > 0).
+  - **R8b-2:** Rossmann censored: the same.
+- **Known before writing this:** the countries R8 grid (our α = 0.3 best; short windows win by 25–35%), and the hindsight comparisons of R5d and R5f. Not known: any R8 Rossmann run with α ≠ 0.3.
