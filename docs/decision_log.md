@@ -3176,3 +3176,19 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Otherwise, a documented null.
 - **Known before this run.** R3 used these windows to select spot-only hedgers, and 2022–2025 were its confirmation windows. No wing policy has been computed on any window.
 - **Code:** `scripts/r11_protection_calibration.py` (`--extract`, `--calibrate`).
+
+## 2026-11-07 — R11 outcome: a documented null. A tail-risk hedger wants about one wing per call in both regimes
+
+- **Number of wings chosen on the training years:**
+
+  | Ticker | Regime-blind | Calm | Turbulent | Wing cost |
+  |---|---|---|---|---|
+  | SPY | 1.0 | 1.5 | 1.0 | 11 bp |
+  | QQQ | 1.0 | 1.0 | 0.75 | 41 bp |
+  | IWM | 1.0 | 1.0 | 1.0 | 59 bp |
+  | XLF | 1.0 | 0.5 | 1.0 | 40 bp |
+
+  The regime does not change the action in a consistent direction.
+- **Primary result.** The stakes blend against the blind policy gives V = +0.9 bp [−4.0, +6.5] (per ticker +4.8, −8.6, 0.0, +7.5). MAP at the start gives +1.6 bp [−4.1, +7.5]. **Not material:** this is a documented null, so no learning comparison is run on this design.
+- **Exploratory, not regime-related.** The wing itself is valuable on 2016–2021. One wing per call (a call spread) raises CVaR5 from −155 to −112 bp (SPY), −171 to −105 (QQQ), −112 to −86 (IWM) and −123 to −113 (XLF), at a mean cost of 0–28 bp.
+- **Reading.** Under a tail objective, protection pays in calm and turbulent markets alike, so the turbulence regime does not change the best protection. This is the fourth real-data hedging design (D3, R1, R3, R11) in which the identifiable regimes do not change the best action. It is consistent with the paper's criterion.
