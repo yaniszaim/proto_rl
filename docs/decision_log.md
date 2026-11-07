@@ -2864,3 +2864,31 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Prediction R6b-P:** R6b is not worse than the KM moving window, meaning the interval's lower bound is above −2%.
 - **Secondary:** the other 8 settings, run as compute allows, and against HDPO.
 - **Code:** `scripts/r6b_r5c_forecaster.py`.
+
+## 2026-11-07 — R5d pre-registration: the censored newsvendor with equal information, two added baselines, intervals for every comparison
+
+- **Why.**
+  - **Correction.** In R5b and R5c, the censored baselines (KM-SAA, Chen Algorithm 2, ES-cens) were censored from day 1, while our method saw the 60-day burn-in uncensored. This asymmetry favours us. Every censored number reported so far carries it: the paper's last two newsvendor columns, and the supervisor summary's "27–78%".
+  - The KM moving-window check was exploratory, with point estimates only.
+  - The classic censored-demand learning method was missing: the adaptive subgradient method (AIM) of Huh & Rusmevichientong (2009).
+- **Design.**
+  - The three R5c confirmation panels: 55 countries, 1,115 Rossmann stores, 600 M5 items. Critical ratio 0.7; costs after the 60-day burn-in, in burn-in-mean units.
+  - **Equal information:** every method observes days 0–59 uncensored, and afterwards only sales with stockout flags.
+  - **Candidate:** R5c-censored unchanged (α = 0.3, K = 4), with the current code, whose orders are floored at 0 (the bug fix noted earlier; R5c's reported runs were unfloored). A check compares its totals with R5c's run.
+  - **Baselines:** each runs raw and on weekday-adjusted demand (weekday factors fixed from the uncensored burn-in), and the better of the two is chosen in hindsight.
+    - KM-SAA (Huh, Levi, Rusmevichientong & Orlin 2011).
+    - A KM estimate over Keskin et al.'s moving window, w = ⌈√T⌉.
+    - Chen et al. (2025) Algorithm 2, κ = 1.
+    - AIM (Huh & Rusmevichientong 2009): projected subgradient steps driven only by the stockout indicator, warm-started at the burn-in quantile. The step is γ/√n or a constant γ, with γ ∈ {0.01, 0.03, 0.1, 0.3, 1}; the schedule and γ are chosen in hindsight.
+    - Exponential smoothing with the stockout correction (raw).
+  - **"Best published, chosen in hindsight":** the cheapest of all of the above on each panel.
+- **Predictions** (bootstrap over series, 2,000 resamples):
+  - **R5d-1 (primary):** on each of the three panels, R5c-censored is cheaper than the best published censored method chosen in hindsight (lower bound > 0).
+  - **R5d-2:** on each panel, it is cheaper than KM-SAA and than Chen Algorithm 2 with equal information (lower bounds > 0). This re-tests C3.
+  - **Known before this run:** the exploratory KM-window check (online weekday factors, burn-in uncensored, point estimates) gave us +1.3% on countries, +5.8% on Rossmann and +18.3% on M5. R5d-1 may therefore fail on the countries.
+- **Reporting.** The paper and the summary will use R5d's censored numbers, whatever they show.
+- **Code:** `scripts/r5d_censored_equal.py`.
+  - With the burn-in disabled, its Chen and ES implementations reproduce R5b's exactly.
+  - AIM converges to the true quantile on i.i.d. demand.
+  - The smoke test ran on synthetic demand only.
+- **Correction to the R6 amendment:** HDPO is by Alvo, Russo & Kanoria (arXiv:2306.11246). A fourth author was named in error.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """R6 learned baseline: a neural ordering policy trained by hindsight differentiable policy optimisation (HDPO; Alvo,
-Russo, Kanoria & Lee 2023): the lost-sales dynamics are simulated in PyTorch on historical demand paths and the total
+Russo & Kanoria 2023, arXiv:2306.11246): the lost-sales dynamics are simulated in PyTorch on historical demand paths and the total
 cost is minimised by backpropagation through the simulator. One policy per (lead time, penalty), pooled over the 600
 M5 series (units scaled by each series' burn-in mean), trained on the burn-in year, then run online with the R6
 protocol (censored observation: the policy sees its own sales and stockout flags, not demand).
