@@ -169,14 +169,14 @@ def grade() -> None:
     ours = pd.concat([pd.read_csv(f) for f in sorted(RUNS.glob("L*_p*.csv"))])
     df = pd.concat([base, hd, ours])
     piv = df.pivot_table(index=["L", "p", "id"], columns="method", values="cost")
-    rng = np.random.default_rng(20261107)
     rows = []
     for (L, p), g in piv.groupby(level=[0, 1]):
         g = g.droplevel([0, 1])
         if "r6b" not in g or g["r6b"].isna().any():
             continue
         ids = g.index.values; n = len(ids)
-        idx = rng.integers(0, n, (2000, n))
+        rng = np.random.default_rng([20261107, int(L), int(p)])     # per-setting seed: intervals do not depend on
+        idx = rng.integers(0, n, (2000, n))                          # which other settings have finished
         best = min(("mw", "saa", "es"), key=lambda m: g[m].sum())
         for b_ in ("mw", "es", "saa", "ours", "hdpo", "base_stock", "capped_base_stock"):
             o, b = g["r6b"].values, g[b_].values

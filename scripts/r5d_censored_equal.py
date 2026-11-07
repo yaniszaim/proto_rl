@@ -229,7 +229,6 @@ def run_dataset(name: str, workers: int) -> None:
 
 
 def grade() -> None:
-    rng = np.random.default_rng(20261107)
     rows = []
     for name in DATASETS:
         f = OUT / name / "costs.csv"
@@ -237,6 +236,7 @@ def grade() -> None:
             continue
         df = pd.read_csv(f)
         n = len(df)
+        rng = np.random.default_rng([20261107, DATASETS.index(name)])
         idx = rng.integers(0, n, (2000, n))
         o = df["r5c_cens"].values
         cols = [c for c in df.columns if c not in ("id", "r5c_cens")]

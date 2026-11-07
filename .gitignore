@@ -44,3 +44,6 @@ data_public/
 results/queue/
 results/p12_separation/done/
 results/*.log
+
+# third-party code and data used for benchmarks (not ours, not committed)
+external/

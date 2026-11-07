@@ -58,7 +58,6 @@ def run_dataset(name: str) -> None:
 
 
 def grade() -> None:
-    rng = np.random.default_rng(20261107)
     rows = []
     for name in D.DATASETS:
         f = OUT / name / "costs.csv"
@@ -66,6 +65,7 @@ def grade() -> None:
             continue
         df = pd.read_csv(f)
         n = len(df)
+        rng = np.random.default_rng([20261107, D.DATASETS.index(name)])
         idx = rng.integers(0, n, (2000, n))
         for setting in ("cens", "unc"):
             if f"{setting}_K1" not in df or f"{setting}_K4" not in df:
