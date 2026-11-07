@@ -89,8 +89,8 @@ regime yields only about $\log(1/\epsilon)$ nats worth buying per switch, so its
 \section{Results}
 
 \textbf{Main finding: SIW is close to Bayes-optimal where that can be computed, beats end-to-end learners by a wide
-margin when wrong guesses are costly and the regime is identified slowly, and on real retail data matches strong
-black-box forecasters while beating standard practice by 31--39\%.} All results were repeated on new seeds or held-out
+margin when wrong guesses are costly and the regime is identified slowly, and on published retail benchmarks beats
+the best published methods by 14\% (27--78\% when only sales are observed).} All results were repeated on new seeds or held-out
 data.
 
 \begin{figure}[!ht]
@@ -118,12 +118,12 @@ gain: black-box networks combined by SIW also win, and case libraries score with
 No. Libraries learned without regime labels keep SIW 660--790 ahead, and a fitted regime model keeps 99\% of its gain.
 
 \textbf{4. Does it help on real data?}
-Where regimes change the decision, yes. On 17 months of held-out Walmart sales (400 products), our regime-aware
-case-based stocking policy is 31--39\% cheaper than standard practice, which falls into a censoring trap: learning from
-sales, it stocks less after stockouts and ends up stocking nothing on 40--86\% of days. It matches gradient-boosted
-forecasters trained to handle censoring or given the regime belief, and following the most likely regime costs 12\% more.
-In real option hedging, our case-based hedgers beat delta and minimum-variance hedging in all four underlyings, but
-per-regime libraries add nothing: the regimes we can identify move the best hedge ratio by only 2--3\%.
+Yes, on published benchmarks. Against the recent methods for the non-stationary newsvendor (moving and shrinking
+windows, change detection with restarts, and Kaplan--Meier for censored sales), on data never used to design our method,
+it is 14\% cheaper than the best published method across 1,115 Rossmann stores, and 27--78\% cheaper than the
+published censored-demand methods when only sales are observed. On 17 months of held-out Walmart sales it matches
+gradient-boosted forecasters and beats standard practice by 31--39\%. In option hedging, regime awareness adds
+nothing (regimes barely move the hedge ratio), though our case-based hedgers beat delta and minimum-variance hedging.
 
 \textbf{5. Are the explanations good?}
 Every action is an exact combination of real cases: about two per robot decision, and named past days per regime for a
@@ -137,24 +137,24 @@ price reveals the regime at once, as the theory predicts.
 \clearpage
 \section{Next Steps}
 
-\textbf{Priority: submit to KDD 2027 (February) with the inventory application as the real-data result and hedging as
-the case where regimes barely change the action.}
+\textbf{Priority: submit to KDD 2027 (February), with published operations benchmarks as the real-data evidence.}
 
 \begin{enumerate}
-\item \textbf{Write the paper.}\par
-\emph{Problem:} the draft has the method, theory, benchmarks and real data; related work, the appendix of proofs and
-the figures remain.\par
-\emph{Test:} a full draft by early December, an internal review round, then submission.
+\item \textbf{Finish the paper.}\par
+\emph{Problem:} the draft (7 pages) has the method, theory, benchmarks, real data and proofs; the remaining runs and
+an internal review round are missing.\par
+\emph{Test:} complete draft by early December, then review and submission.
 
-\item \textbf{Strengthen the real-data inventory result.}\par
-\emph{Problem:} one dataset, and the information term did not pay there.\par
-\emph{Test:} more M5 stores and categories, or a second retail dataset; lead times and carried-over stock, where an
-order commits the retailer for longer and the theory predicts larger gains; and a deep-RL baseline.
+\item \textbf{Complete the operations benchmarks (running).}\par
+\emph{Problem:} reviewers will expect lead times and a deep-learning baseline.\par
+\emph{Test:} the newsvendor benchmark on 600 Walmart items; lost-sales inventory with lead times (Zipkin's model,
+whose published costs our simulator reproduces) on real demand, against base-stock, capped base-stock and a
+neural policy trained by differentiable simulation.
 
-\item \textbf{Hedging: a decision where regimes matter.}\par
+\item \textbf{Hedging with the new WRDS data.}\par
 \emph{Problem:} spot hedging barely depends on the regime, so regime awareness cannot help there.\par
 \emph{Test:} whether to buy option protection or hedge dynamically, by a turbulence regime, using observed bid--ask
-costs. The repo has SPY puts; puts for the other underlyings would need a WRDS pull.
+costs, on more underlyings and the untouched 2025 window.
 
 \item \textbf{Bound SIW's gap to the Bayes agent (optional for KDD).}\par
 \emph{Problem:} SIW's spending on information is bounded, but not its remaining belief risk relative to Bayes.\par
@@ -163,8 +163,7 @@ worlds already solved exactly.
 
 \item \textbf{Fairness and release.}\par
 \emph{Problem:} reviewers can argue the learners were under-tuned, and results must be reproducible.\par
-\emph{Test:} tune the main learners on development seeds at equal compute, then repeat the hard-world comparison;
-release the code and configurations without the licensed data.
+\emph{Test:} tune the main learners at equal compute; release code and configurations without the licensed data.
 \end{enumerate}
 
 \end{document}
