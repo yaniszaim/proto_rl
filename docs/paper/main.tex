@@ -63,8 +63,10 @@ episode when identification is slow and mistakes are costly, and is not beaten w
 without regime labels keep most of the gain. On real operations data, against the published methods for the
 non-stationary newsvendor on their public benchmarks, a regime-aware case-based policy is 14\% cheaper than the best
 published method on 1,115 Rossmann stores and 10--75\% cheaper than the published censored-demand methods when only
-sales are observed, and its regimes add 4--11\% over the same policy without them. Simple smoothing tuned in hindsight
-remains competitive, and on intermittent Walmart items, notably with lead times, a Kaplan--Meier window is best. On 17
+sales are observed, and its regimes add 4--11\% over the same policy without them. When every method is tuned on some
+stores and tested on others, it still beats the best baseline by 5\% when only sales are observed, while simple smoothing
+is better when demand is observed; on intermittent Walmart items, notably with lead times, a Kaplan--Meier window is
+best. On 17
 months of held-out Walmart sales the policy matches gradient-boosted forecasters and beats standard practice by
 31--39\%. In option hedging and battery storage, where regimes barely
 change the right action or are revealed at once, regime awareness adds little, as the theory predicts. Every action
