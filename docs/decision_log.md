@@ -3133,3 +3133,22 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - **Panels:** Rossmann (primary); the countries and M5 as compute allows.
 - **Prediction R10-1 (primary):** on Rossmann, under the R8b protocol, ours is cheaper than the best baseline at both 0.5 and 0.9 (lower bounds > 0). No prediction for the other panels; short windows won on the countries at 0.7.
 - **Code:** `scripts/r10_critical_ratios.py`, checked on synthetic demand. R9's `run_level` gained a critical-ratio argument whose default leaves its output unchanged (re-checked).
+
+## 2026-11-07 — R5d outcome on M5 (censored, equal information)
+
+- **M5 (600 items):**
+
+  | Ours against | Result |
+  |---|---|
+  | KM-SAA | **+0.4% [−5.6, +4.9]**, a tie (+15.9% under the old asymmetric protocol) |
+  | KM window as published | +18.6% [+14.3, +23.0] |
+  | KM window, length tuned in hindsight (112 days) | +7.8% [+0.6, +14.0] |
+  | Chen et al. Algorithm 2 | +54.7% |
+  | ES-cens | +36.5% |
+  | AIM, constant step 0.3, tuned in hindsight (the best baseline) | **−9.0% [−13.5, −5.5]** |
+
+  Check: this run's candidate costs 0.5% less than R5c's run (orders floored at 0).
+- **Final R5d grading over the three panels.**
+  - **R5d-1** (beats the best baseline tuned in hindsight): met on Rossmann (+1.6%); not met on the countries (−25.3%) or M5 (−9.0%).
+  - **R5d-2** (beats KM-SAA and Chen): met on Rossmann and the countries; **not met on M5**, where KM-SAA is a tie. Chen is beaten everywhere (+54.7% to +75.2%).
+- **Reading.** With equal information, the published censored-demand methods as specified are beaten by 10–75% on Rossmann and the countries. On intermittent M5 items, our method ties KM-SAA and loses to a tuned subgradient method. The earlier "16–78%" claim is withdrawn.

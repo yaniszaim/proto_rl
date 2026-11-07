@@ -62,8 +62,9 @@ Ant), SIW beats end-to-end learners, including meta-RL agents that learn their o
 episode when identification is slow and mistakes are costly, and is not beaten when they are not; libraries learned
 without regime labels keep most of the gain. On real operations data, against the published methods for the
 non-stationary newsvendor on their public benchmarks, a regime-aware case-based policy is 14\% cheaper than the best
-published method on 1,115 Rossmann stores and 10--75\% cheaper than the published censored-demand methods when only
-sales are observed, and its regimes add 4--11\% over the same policy without them. When every method is tuned on some
+published method on 1,115 Rossmann stores. When only sales are observed it is 10--75\% cheaper than the published
+censored-demand methods on Rossmann stores and COVID-19 testing, and ties the best of them on intermittent Walmart items;
+its regimes add 4--11\% over the same policy without them. When every method is tuned on some
 stores and tested on others, it still beats the best baseline by 5\% when only sales are observed, while simple smoothing
 is better when demand is observed; on intermittent Walmart items, notably with lead times, a Kaplan--Meier window is
 best. On 17
@@ -384,7 +385,7 @@ Data (series) & Published & Hindsight & Hindsight & KM-SAA & Restart\\
 \midrule
 Rossmann (1,115) & $+14.4\%$ & $-4.4\%$ & $+1.6\%$ & $+10.3\%$ & $+74.7\%$\\
 COVID-19 (55) & $-0.7\%$ & $-35.2\%$ & $-25.3\%$ & $+47.4\%$ & $+75.2\%$\\
-M5 items (600) & $-8.7\%$ & \todo{} & \todo{} & \todo{} & \todo{}\\
+M5 items (600) & $-8.7\%$ & \todo{} & $-9.0\%$ & $+0.4\%$ & $+54.7\%$\\
 \midrule
 Regimes vs none & \multicolumn{2}{c}{$+11.1$ / $+3.5$ / \todo{}\%} & \multicolumn{3}{c}{$+4.3$ / $+2.1$ / \todo{}\%}\\
 \bottomrule
@@ -401,7 +402,7 @@ burn-in. Ours is then 10\% cheaper than the Kaplan--Meier policy, 75\% cheaper t
 of~\cite{huh2009nonparametric} with a tuned step. COVID-19 testing grew roughly twentyfold over the period, a trend
 rather than recurring regimes. On those 55 series ours beats the published methods as specified (the moving window by
 15\%, the censored methods by 47--75\%), but a 7-day window tuned in hindsight beats every variant of ours, by 25--35\%.
-\todo{M5 sentence.}
+On 600 Walmart M5 items, mostly intermittent counts, the published moving window beats ours by 9\% when demand is observed. When only sales are seen, ours ties Kaplan--Meier SAA ($+0.4\%$, $[-5.6, 4.9]$), beats the censored restart algorithm by 55\%, and loses by 9\% to the subgradient method with a tuned step.
 
 \paragraph{What the regimes add.} The last row of Table~\ref{tab:newsvendor} isolates the regimes. The same policy with
 one regime (the tracked level and one case library of past deviations) costs 11.1\% more on Rossmann when demand is

@@ -308,9 +308,10 @@ countries $-0.7\%$, and M5 items $-8.7\%$ (the pre-registered prediction for bot
 \paragraph{Equal information (R5d).} The censored baselines of R5b and R5c had been censored from day 1 while our method
 saw the 60-day burn-in uncensored, an advantage we found and corrected. With equal information, and with Kaplan--Meier
 windows and the subgradient method of~\cite{huh2009nonparametric} added and tuned in hindsight, ours beats the published
-censored methods as specified on every panel (Kaplan--Meier SAA by 10.3\% on Rossmann and 47.4\% on the countries;
-\todo{M5}), and beats the best baseline tuned in hindsight by 1.6\% on Rossmann but loses to a 7-day Kaplan--Meier window
-by 25\% on the countries. Two amendments, both made before the later panels ran and both strengthening the baselines,
+censored methods as specified on Rossmann and the countries (Kaplan--Meier SAA by 10.3\% and 47.4\%, restarts by
+75\%), and ties Kaplan--Meier SAA on M5 items ($+0.4\%$, $[-5.6, 4.9]$) while beating restarts by 55\%. Against the
+best baseline tuned in hindsight it is 1.6\% ahead on Rossmann, but 25\% behind a 7-day Kaplan--Meier window on the
+countries and 9\% behind the tuned subgradient method on M5. Two amendments, both made before the later panels ran and both strengthening the baselines,
 added online weekday factors and widened two grids whose optimum sat at an edge.
 
 \paragraph{What the regimes add (R5e).} The same policy with one regime instead of four costs 11.1\% more on Rossmann
