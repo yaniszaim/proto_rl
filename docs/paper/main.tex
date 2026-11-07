@@ -147,6 +147,14 @@ $\sqrt H$. The horizon and $\kappa$ are chosen jointly on development episodes.
 contributions $c_iw_{ik}(x)u_{ik}$ of real cases, grouped by regime, together with the reason for the blend: the belief,
 the stakes and, when probing, the information it buys.
 
+\paragraph{Libraries of outcomes.} In operations problems with a known cost, such as a newsvendor that pays $h$ per
+unit left over and $b$ per unit short, the regret of each candidate action is computable from a demand distribution.
+There, each regime's case library holds real past \emph{outcomes}: the days the filter assigns to that regime, or their
+deviations from a continuously tracked level. SIW's stakes action is then the critical-ratio quantile $b/(b+h)$ of the
+belief-weighted mixture of the libraries' empirical distributions, which minimizes the belief-weighted regret exactly
+(Proposition~\ref{p:stakes}). When sales are capped by the stock, the filter uses the censored likelihood and each
+library is a Kaplan--Meier estimate. Every order is then explained by named past days in each regime and by the belief.
+
 \paragraph{When not to blend.} Blending two actions is meaningful when blending actions blends outcomes, as for
 positions, prices or forces. For libraries learned without regime labels, whose gaits need not interpolate, SIW chooses
 among whole library actions ($\mathcal C$ = the vertices), scored by the same objective.
