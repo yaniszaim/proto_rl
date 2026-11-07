@@ -252,7 +252,8 @@ def fit_ghmm_batch(Y: np.ndarray, M: np.ndarray, K: int, starts: int, seed: int,
     qs = np.sort(rng.uniform(0.1, 0.9, (BB, K)), 1)
     mu = np.stack([np.nanquantile(y0[i], qs[i]) for i in range(BB)])
     var = np.repeat(np.nanvar(y0, 1, keepdims=True), K, 1) * rng.uniform(0.3, 1.5, (BB, K)) + 1e-4
-    A = np.full((BB, K, K), 0.05 / (K - 1)) + np.eye(K)[None] * (0.95 - 0.05 / (K - 1))
+    A = (np.full((BB, K, K), 0.05 / (K - 1)) + np.eye(K)[None] * (0.95 - 0.05 / (K - 1)) if K > 1
+         else np.ones((BB, 1, 1)))                     # K = 1: one regime (the no-regime ablation)
     pi = np.full((BB, K), 1.0 / K)
     Yz = np.where(Mr, Yr, 0.0)
     prev = np.full(BB, -np.inf)

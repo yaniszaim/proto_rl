@@ -2902,3 +2902,17 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - **Two implementation notes.**
     - Stockouts are tested in adjusted units, so the existing variants reproduce exactly (largest relative difference 5e-16).
     - The candidate is deterministic, so its per-series costs are computed once and cached (`ours.csv`).
+
+## 2026-11-07 — R5e pre-registration: does the regime part of R5c matter? (no-regime ablation, K = 1 vs K = 4)
+
+- **Why.** R5c's development grid was K ∈ {2, 3, 4}, so K = 1 was never run. The newsvendor gains could come from the tracked level and the censored level update alone, and a reviewer will ask. On the synthetic smoke-test demand (two Poisson regimes lasting about 33 days), K = 1 was slightly cheaper than K = 4 (1,377 vs 1,392 censored), because the tracked level adapts within days.
+- **Design.**
+  - K = 1 against the frozen K = 4, with everything else identical: α = 0.3, burn-in weekday offsets, KM libraries of past deviations, the censored level update, refits every 28 days.
+  - R5d's equal-information protocol, critical ratio 0.7, the three panels, uncensored and censored.
+  - The censored K = 4 costs are R5d's candidate costs, from the same code.
+  - `fit_ghmm_batch` gains a K = 1 guard (transition matrix [[1]]). The K > 1 path is unchanged. With K = 1 the fit is the Gaussian maximum-likelihood fit on uncensored deviations; this was checked.
+- **Predictions** (bootstrap over series):
+  - **R5e-1 (censored):** K = 4 is cheaper than K = 1 on at least two of the three panels (lower bound > 0).
+  - **R5e-2 (uncensored):** K = 4 is cheaper than K = 1 on Rossmann (lower bound > 0).
+- **Reporting.** The paper reports this as the no-regime ablation whatever it shows. If the regimes do not matter, the newsvendor section will attribute the gain to the tracked level with the censored update, not to regimes.
+- **Code:** `scripts/r5e_no_regime_ablation.py`; smoke test on synthetic demand only.
