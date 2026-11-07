@@ -109,15 +109,64 @@ def grade() -> None:
     print("\n".join(lines))
 
 
+def crossval(n_splits: int = 20, frac: float = 0.3) -> None:
+    """R8b: every method picks its variant on 30% of the series and is compared on the other 70%."""
+    rows = []
+    for name in D.DATASETS:
+        for setting in ("unc", "cens"):
+            ours = ours_costs(name, setting)
+            if len(ours) < len(ALPHAS):
+                continue
+            fb = ROOT / "results" / "r5f" / name / "baselines.csv" if setting == "unc" else D.OUT / name / "costs.csv"
+            if not fb.exists():
+                continue
+            b = pd.read_csv(fb).set_index("id")
+            b = b[[c for c in b.columns if c != "r5c_cens"]]
+            O = pd.DataFrame({a: ours[a].loc[b.index] for a in ALPHAS})
+            n = len(b)
+            for split in range(n_splits):
+                rng = np.random.default_rng([20261107, split])
+                tune = np.zeros(n, bool); tune[rng.choice(n, int(round(frac * n)), replace=False)] = True
+                a_star = O[tune].sum().idxmin()
+                v_star = b[tune].sum().idxmin()
+                o, bb = O.loc[~tune, a_star].values, b.loc[~tune, v_star].values
+                row = {"dataset": name, "setting": setting, "split": split, "ours_alpha": a_star, "baseline": v_star,
+                       "cost_reduction": 1 - o.sum() / bb.sum(), "series_better": int((o < bb).sum()), "n_eval": len(o)}
+                if split == 0:
+                    m = len(o)
+                    idx = np.random.default_rng([20261107, 99]).integers(0, m, (2000, m))
+                    bs = 1 - o[idx].sum(1) / bb[idx].sum(1)
+                    row.update({"lo": float(np.quantile(bs, 0.025)), "hi": float(np.quantile(bs, 0.975))})
+                rows.append(row)
+    df = pd.DataFrame(rows)
+    OUT.mkdir(parents=True, exist_ok=True)
+    df.to_csv(OUT / "crossval.csv", index=False)
+    pct = lambda v: f"{v:+.1%}"
+    lines = ["# R8b: variants chosen on 30% of the series, compared on the other 70% (critical ratio 0.7)", "",
+             "| Dataset | Setting | Our alpha | Baselines' variant | Cost reduction (split 0) | 95% interval | Series better | "
+             "Range over 20 splits |", "|---|---|---|---|---|---|---|---|"]
+    for (name, setting), g in df.groupby(["dataset", "setting"], sort=False):
+        r = g[g.split == 0].iloc[0]
+        lines.append(f"| {name} | {setting} | {r.ours_alpha} | {r.baseline} | {pct(r.cost_reduction)} | "
+                     f"[{pct(r.lo)}, {pct(r.hi)}] | {r.series_better}/{r.n_eval} | "
+                     f"{pct(g.cost_reduction.min())} to {pct(g.cost_reduction.max())} |")
+    (OUT / "CROSSVAL.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", choices=D.DATASETS)
     ap.add_argument("--alpha", type=float)
     ap.add_argument("--setting", choices=("unc", "cens"))
     ap.add_argument("--grade", action="store_true")
+    ap.add_argument("--crossval", action="store_true")
     args = ap.parse_args()
     if args.grade:
         grade()
+        return
+    if args.crossval:
+        crossval()
         return
     run(args.dataset, args.alpha, args.setting)
 
