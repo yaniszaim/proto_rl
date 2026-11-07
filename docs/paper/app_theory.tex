@@ -7,24 +7,29 @@ main text are P1, P2 with P8, P11, and P13 here. The checks reproduce with the s
 
 \subsection{Setting and notation}
 \textbf{World.} A hidden regime $z_t\in\{0,\dots,R-1\}$ follows a Markov chain with transition matrix $T$. The state $x_t\in\R$ and the action $a_t\in[-\abar,\abar]$ evolve as
-\[
-x_{t+1}=A x_t+g_{z_t}a_t+d_{z_t}+\sigma\varepsilon_t,\qquad \varepsilon_t\sim\mathcal N(0,1)\ \text{i.i.d.},\qquad \text{cost } c_t=h_{z_t}x_{t+1}^2+\rho a_t^2 .
-\]
+\begin{gather*}
+x_{t+1}=A x_t+g_{z_t}a_t+d_{z_t}+\sigma\varepsilon_t,\\
+\varepsilon_t\sim\mathcal N(0,1)\ \text{i.i.d.},\\
+\text{cost } c_t=h_{z_t}x_{t+1}^2+\rho a_t^2 .
+\end{gather*}
 The regime is observed only through the state transitions; costs are not observations.
 
 \textbf{Belief.} $b_t(i)=P(z_t=i\mid x_{0:t},a_{0:t-1})$. After acting and seeing $x_{t+1}$, the tracker computes $q(i)\propto b_t(i)\,\phi\big((x_{t+1}-Ax_t-g_ia_t-d_i)/\sigma\big)$ and then $b_{t+1}=qT$. With two regimes we write $p=b(0)$.
 
 \textbf{Ideal libraries.} If the regime were known, the optimal value would be quadratic in $x$ for each regime (coupled Riccati recursion, I1). Its action value is
-\[
-Q_i(t,x,a)=D_i(t)\,\big(a-\tilde\mu_i(t,x)\big)^2+C_i(t,x),\qquad D_i=S_ig_i^2+\rho,\qquad \tilde\mu_i=-\frac{g_i\,(S_ie_i+u_i/2)}{D_i},\quad e_i=Ax+d_i ,
-\]
+\begin{gather*}
+Q_i(t,x,a)=D_i(t)\,\big(a-\tilde\mu_i(t,x)\big)^2+C_i(t,x),\\
+D_i=S_ig_i^2+\rho,\\
+\tilde\mu_i=-\frac{g_i\,(S_ie_i+u_i/2)}{D_i},\qquad e_i=Ax+d_i ,
+\end{gather*}
 with $S_i=h_i+\gamma\sum_jT_{ij}P_j(t+1)$ and $u_i=\gamma\sum_jT_{ij}q_j(t+1)$. The ideal library of regime $i$ recommends $\mu_i=\clip(\tilde\mu_i)$. Its stakes are the action curvature $k_i=D_i(t)$: the extra cost per unit of squared action error in that regime. (I1 verified that clipping the Riccati action matches the constrained grid solution within 0.1\%.)
 
 \textbf{Combination rules.} Each rule picks decision weights $c$ on the simplex and acts with $a(c)=\sum_ic_i\mu_i$, an exact combination of the libraries:
 AVG $c=b$; STK $c_i=b_ik_i/\sum_jb_jk_j$; MAP one-hot on $\argmax_ib_i$ (ties to regime 0); TS one-hot on a regime sampled from $b$; and
-\[
-\text{SIW:}\quad c\in\argmax_{c}\;\Big[-\sum_ib_ik_i\big(a(c)-\mu_i\big)^2+\lambda\,I\big(z_t;x_{t+1}\mid x_t,b_t,a(c)\big)\Big],
-\]
+\begin{multline*}
+\text{SIW:}\quad c\in\argmax_{c}\;\Big[-\sum_ib_ik_i\big(a(c)-\mu_i\big)^2\\
++\lambda\,I\big(z_t;x_{t+1}\mid x_t,b_t,a(c)\big)\Big],
+\end{multline*}
 with either a constant $\lambda$ or the dimensionless $\lambda=\kappa\,\Kbar\,(\mu_0-\mu_1)^2$, where $\Kbar=\sum_ib_ik_i$. QMDP, $\argmin_a\sum_ib_iQ_i(t,x,a)$, is a reference rule rather than a blend of the clipped libraries.
 
 \textbf{Classical counterparts.} These rules have names in adaptive and switching control. The stakes rule is the cautious controller: it minimizes the expected one-step cost under the belief and, with quadratic values, equals QMDP (P1(c)). Averaging is the probability blending of interacting-multiple-model control. MAP is certainty equivalence applied to the regime estimate, and cost-sensitive MAP is cautious switching between controllers. SIW's information term is an explicit dual-control bonus, restricted to blends of the libraries' actions. The contribution of this note is not these rules. It is the analysis of when and why they fail for policies built from cases, and of what repairs them.
@@ -37,10 +42,10 @@ Let $k_i>0$, $\mu_i\in\R$, $b$ a belief, and $L(a)=\sum_ib_ik_i(a-\mu_i)^2$.
 \begin{enumerate}[label=(\alph*)]
 \item $L$ has the unique minimizer $a^\star=\sum_ic_i^\star\mu_i$ with $c_i^\star=b_ik_i/\Kbar$ (the stakes rule), and for every action $a$, $L(a)-L(a^\star)=\Kbar\,(a-a^\star)^2$.
 \item With two regimes and $\Delta\mu=\mu_0-\mu_1$, the excess one-step loss of averaging and of MAP (choosing regime $j$) are
-\[
-L(a_{\rm AVG})-L(a^\star)=\frac{b_0^2b_1^2\,(k_0-k_1)^2\,\Delta\mu^2}{\Kbar},\qquad
+\begin{gather*}
+L(a_{\rm AVG})-L(a^\star)=\frac{b_0^2b_1^2\,(k_0-k_1)^2\,\Delta\mu^2}{\Kbar},\\
 L(a_{\rm MAP})-L(a^\star)=\frac{(b_{1-j}k_{1-j})^2\,\Delta\mu^2}{\Kbar}.
-\]
+\end{gather*}
 \item \emph{One step.} The expected one-step cost given $(x,b)$ is $\sum_ib_i[k_i(a-\mu_i)^2]+\text{const}$ with $k_i=h_ig_i^2+\rho$ and $\mu_i$ the regime's myopic optimum, so the one-step Bayes action is the stakes rule (clipped). \emph{Many steps.} QMDP equals the stakes rule applied to the \emph{unclipped} libraries $\tilde\mu_i$ with stakes $D_i(t)$.
 \item SIW with $\lambda=0$ returns $a^\star$.
 \item \emph{Scope.} With vector actions and matrix stakes $K_i\succ0$, the minimizer $(\sum_ib_iK_i)^{-1}\sum_ib_iK_i\mu_i$ can lie outside the convex hull of the recommendations, so no blend of libraries attains it.
@@ -84,9 +89,10 @@ In a mirror world with initial belief $(\tfrac12,\tfrac12)$:
 \subsection{A lower bound for rules that are linear in the belief}
 \begin{propP}[Linear rules]\label{tp:linear}
 Two regimes. Fix $(t,x)$ and let $a^\star(p)$ be a Bayes-optimal action at belief $p$. Let $a(p)=p\,\alpha_0+(1-p)\,\alpha_1$ be any rule that is affine in the belief (averaging is the case $\alpha_i=\mu_i$). For any $0\le p_1<p_2<p_3\le1$, with $\theta=(p_3-p_2)/(p_3-p_1)$,
-\[
-\max_{j=1,2,3}\big|a(p_j)-a^\star(p_j)\big|\;\ge\;\tfrac12\,|\delta|,\qquad \delta=a^\star(p_2)-\big[\theta\,a^\star(p_1)+(1-\theta)\,a^\star(p_3)\big],
-\]
+\begin{gather*}
+\max_{j=1,2,3}\big|a(p_j)-a^\star(p_j)\big|\;\ge\;\tfrac12\,|\delta|,\\
+\delta=a^\star(p_2)-\big[\theta\,a^\star(p_1)+(1-\theta)\,a^\star(p_3)\big],
+\end{gather*}
 and some affine rule attains equality. With $(p_1,p_2,p_3)=(0,\tfrac12,1)$, $\delta=a^\star(\tfrac12)-\tfrac12\big(a^\star(0)+a^\star(1)\big)$; in a mirror world $\delta=a^\star(\tfrac12)$, the Bayes agent's probing action.
 \end{propP}
 \begin{proof}
@@ -112,9 +118,11 @@ Two regimes with $d_0=d_1$.
 \item For every belief and action, $I(z;x'\mid x,b,a)\le p(1-p)\,(g_0-g_1)^2a^2/(2\sigma^2)$.
 \item In a mirror world, averaging gains at most $\frac{g^2\mu_0^2}{2\sigma^2}(2p-1)^2$ nats per step, which vanishes quadratically at $p=\tfrac12$. MAP acts with $|a|=|\mu_0|$ and gains at least $2\min(p,1-p)\,C$, where $C>0$ is its information at $p=\tfrac12$.
 \item \emph{Stability of the trap (linearized).} In a mirror world, let $\ell_t=\log\frac{p_t}{1-p_t}$. Under averaging, linearizing the belief recursion around $\ell=0$ (where the state evolves without control) gives
-\[
-\hat\ell_{t+1}=(1-2\epsilon)\,(1+\kappa_t\xi_t)\,\hat\ell_t,\qquad \kappa_t=\frac{g\,\mu_0(x_t)}{\sigma},\quad \xi_t\sim\mathcal N(0,1)\ \text{independent of the past},
-\]
+\begin{gather*}
+\hat\ell_{t+1}=(1-2\epsilon)\,(1+\kappa_t\xi_t)\,\hat\ell_t,\\
+\kappa_t=\frac{g\,\mu_0(x_t)}{\sigma},\
+\xi_t\sim\mathcal N(0,1)\ \text{independent of the past},
+\end{gather*}
 so $\frac1t\log|\hat\ell_t|\to\Lambda=\log(1-2\epsilon)+\E_\pi\big[f(\kappa)\big]$ almost surely, where $f(\kappa)=\E\log|1+\kappa\xi|$ and $\pi$ is the law of $\kappa_t$ under the uncontrolled stationary state. If $\Lambda<0$, beliefs near $\tfrac12$ are pulled back to $\tfrac12$ (to first order).
 \end{enumerate}
 \end{propP}
@@ -135,9 +143,11 @@ so $\frac1t\log|\hat\ell_t|\to\Lambda=\log(1-2\epsilon)+\E_\pi\big[f(\kappa)\big
 \]
 With the dimensionless weight $\lambda=\kappa\Kbar(\mu_0-\mu_1)^2=4\kappa k\mu^2$, SIW escapes if and only if $|\mu|>\sigma/(g\sqrt{2\kappa})$ (strict inequalities; the boundary case is a tie). Because the libraries are clipped, $|\mu|\le\abar$, so the dimensionless form escapes at some state only if $\kappa>\kappa_{\rm crit}=\sigma^2/(2g^2\abar^2)$.
 \item \emph{$R$ regimes.} Let the regimes share $d$, and suppose that at a state $x$ and belief $b$ the stakes action is $a_{\rm stk}=0$ while the recommendations are not all zero. This is a turn-off: every regime predicts the same next state. SIW with a constant weight outputs $0$ if $\lambda<\lambda_{\rm crit}(b)$ and a nonzero action if $\lambda>\lambda_{\rm crit}(b)$, where
-\[
-\lambda_{\rm crit}(b)=\frac{2\Kbar\sigma^2}{\Var_b(g)},\qquad \Var_b(g)=\sum_ib_i(g_i-\bar g)^2,\quad\bar g=\sum_ib_ig_i .
-\]
+\begin{gather*}
+\lambda_{\rm crit}(b)=\frac{2\Kbar\sigma^2}{\Var_b(g)},\\
+\Var_b(g)=\sum_ib_i(g_i-\bar g)^2,\
+\bar g=\sum_ib_ig_i .
+\end{gather*}
 For two regimes at $b=(\tfrac12,\tfrac12)$ in a mirror world, $\Var_b(g)=g^2$, which is (a). A belief split equally between two regimes $i$ and $j$ gives $\Var_b(g)=(g_i-g_j)^2/4$. So, with the dimensionless weight and $\Delta=\max_i\mu_i-\min_i\mu_i\le2\abar$, SIW escapes at every such turn-off only if $\kappa>2\sigma^2/\big((g_i-g_j)^2\abar^2\big)$, the pair's two-regime threshold. Only pairs whose recommendations have opposite signs produce such turn-offs. Regimes that push the same way never cancel, and an inert regime ($g_k=0$, so $\mu_k=0$) cancels an active one only when it is certain.
 \end{enumerate}
 \end{propP}
@@ -187,12 +197,16 @@ Two regimes revealed only through the action ($d_0=d_1$, $g_0\neq g_1$); write $
 \numcheck{\PJUMP\ In AO-E, averaging's cost equals the no-control cost on every episode (P2).}
 
 \begin{propP}[Case-based policies over the augmented state]\label{tp:augmented}
-Let a case-based policy act with $\pi(x,p)=\sum_kw_k(x,p)\,a_k\big/\sum_kw_k(x,p)$, where case $k$ has state $(x_k,p_k)$, action $a_k$ and Gaussian similarity $w_k=\exp\{-(x-x_k)^2/(2h_x^2)-(p-p_k)^2/(2h_p^2)\}$.
+Let a case-based policy act with $\pi(x,p)=\sum_kw_k(x,p)\,a_k\big/\sum_kw_k(x,p)$, where case $k$ has state $(x_k,p_k)$, action $a_k$ and Gaussian similarity
+\[
+w_k=\exp\{-(x-x_k)^2/(2h_x^2)-(p-p_k)^2/(2h_p^2)\}.
+\]
 \begin{enumerate}[label=(\alph*)]
 \item If every case has a confident belief, $p_k\in\{0,1\}$, then
-\[
-\pi(x,p)=\lambda(x,p)\,\bar\pi_0(x)+\big(1-\lambda(x,p)\big)\,\bar\pi_1(x),\qquad \lambda(x,p)=\frac{1}{1+r(x)\,e^{-(2p-1)/(2h_p^2)}},
-\]
+\begin{gather*}
+\pi(x,p)=\lambda(x,p)\,\bar\pi_0(x)+\big(1-\lambda(x,p)\big)\,\bar\pi_1(x),\\
+\lambda(x,p)=\frac{1}{1+r(x)\,e^{-(2p-1)/(2h_p^2)}},
+\end{gather*}
 where $\bar\pi_0$ and $\bar\pi_1$ are the similarity-weighted average actions of the cases at $p_k=1$ and at $p_k=0$, and $r(x)>0$ is the ratio of their total state similarities. The blend weight is a logistic function of the belief with a fixed shape: it does not depend on the regimes' stakes or on what an action would reveal. As $h_p\to\infty$ it stops depending on the belief; as $h_p\to0$ it becomes a step at $p=\tfrac12+h_p^2\log r(x)$, that is, MAP.
 \item In a mirror world with mirror-symmetric cases (each case $(x_k,1,a_k)$ paired with a case $(x_k,0,-a_k)$), the policy is mirror-equivariant. From a 50/50 start it never acts, and its cost equals the no-control cost on every path (P2(b)).
 \item Per-regime libraries combined by SIW use the same confident cases, but choose the blend weight by maximizing stakes plus information; above P6's threshold they leave a 50/50 belief at once.
@@ -243,15 +257,16 @@ Two regimes with symmetric switching, $T_{00}=T_{11}=s\in(\tfrac12,1)$, and a ge
 Mirror world with switch probability $\epsilon$. Write $\ell_t=\log\frac{p_t}{1-p_t}$, fix a level $0<\ell^\ast<\log\frac{1-\epsilon}{\epsilon}$, and for a start with $|\ell_0|=\delta<\ell^\ast$ let $\tau_\delta=\min\{t:|\ell_t|\ge\ell^\ast\}$ be the time the belief needs to leave the band around $\tfrac12$.
 \begin{enumerate}[label=(\alph*)]
 \item \emph{Every Lipschitz blend waits.} Suppose $|\pi(t,x,p)|\le L\,|p-\tfrac12|$ for all $t$, $x$ and $p$, as for any mirror-equivariant rule that is $L$-Lipschitz in the belief. Then on every path $|\ell_{t+1}|\le(1-2\epsilon)\,(1+B+K|\xi_t|)\,|\ell_t|$, with $K=gL/(2\sigma)$ and $B=Kg\abar/\sigma$, and for every $T$
-\[
-\Pr(\tau_\delta\le T)\;\le\;\frac{T\,m_L}{\log(\ell^\ast/\delta)},\qquad m_L=\E\log\big(1+B+K|\xi|\big).
-\]
+\begin{gather*}
+\Pr(\tau_\delta\le T)\;\le\;\frac{T\,m_L}{\log(\ell^\ast/\delta)},\\
+m_L=\E\log\big(1+B+K|\xi|\big).
+\end{gather*}
 So the median waiting time is at least $\log(\ell^\ast/\delta)/(2m_L)$. It grows without bound as the start approaches $\tfrac12$, and from $\delta=0$ the belief never leaves (P2(b)).
 \item \emph{The slope at $\tfrac12$ sets the rate (linearized).} Let $\pi(t,x,p)=\varphi(p)\,\nu(t,x)$ with $\varphi(1-p)=-\varphi(p)$ and slope $\beta=\varphi'(\tfrac12)>0$. Averaging has $\varphi(p)=2p-1$, so $\beta=2$ and $\nu=\mu_0$. P9's policy with mirror-symmetric cases has $\varphi(p)=\tanh\frac{2p-1}{4h_p^2}$, so $\beta=1/(2h_p^2)$ and $\nu=\bar\pi_0$. By P8(c), $\Lambda(\beta)=\log(1-2\epsilon)+\E_\pi f\big(\beta c(x)\big)$ with $c=g\nu/(2\sigma)$. Let $\kappa_0$ be the positive zero of $f$, let $\kappa^\dagger>\kappa_0$ solve $f(\kappa^\dagger)=-\log(1-2\epsilon)$, and let $c_0=\tfrac12(\gamma_{\rm E}+\log2)\approx0.635$, with $\gamma_{\rm E}$ Euler's constant. Then
-\[
-\Lambda(\beta)<0\ \text{ if }\ \beta<\beta_{\rm lo}=\frac{2\sigma\kappa^\dagger}{g\,\sup|\nu|},\qquad
+\begin{gather*}
+\Lambda(\beta)<0\ \text{ if }\ \beta<\beta_{\rm lo}=\frac{2\sigma\kappa^\dagger}{g\,\sup|\nu|},\\
 \Lambda(\beta)>0\ \text{ if }\ \beta>\beta_{\rm hi}=\frac{e^{c_0}}{1-2\epsilon}\,e^{-\E_\pi\log|c(x)|}.
-\]
+\end{gather*}
 If $\Lambda<0$, the linearized belief is pulled back to $\tfrac12$. If $\Lambda>0$, it leaves, and $\tau_\delta/\log(1/\delta)\to1/\Lambda$ almost surely as $\delta\to0$: each halving of the distance to $\tfrac12$ adds about $\log2/\Lambda$ steps of waiting.
 \item \emph{SIW and MAP do not wait.} At a state $x$ where MAP's recommendation is nonzero, or where SIW probes at $\tfrac12$ (P6), these rules act with $|a|\ge a_0>0$ at every belief close enough to $\tfrac12$, because they jump. Hence there are $\delta_0>0$ and $q>0$ with $\Pr\big(|\ell_{t+1}|\ge\ell^\ast\mid x_t=x,\ell_t\big)\ge q$ whenever $|\ell_t|\le\delta_0$, including $\ell_t=0$. Under (a), the same probability is at most $\Pr\big((1-2\epsilon)(1+B+K|\xi|)\,|\ell_t|\ge\ell^\ast\big)$, which vanishes as $\ell_t\to0$.
 \end{enumerate}
@@ -281,9 +296,10 @@ Switching LQ without an action bound ($\abar=\infty$), $R$ regimes, and a regime
 \item \emph{Exact decomposition.} $J(\pi)-J^\ast=\E_\pi\sum_t\gamma^tL_t(a_t)$.
 \item \emph{Every policy carries the belief risk.} $J(\pi)-J^\ast\ge\E_\pi\sum_t\gamma^tL^\ast_t$, where $L^\ast_t=\min_aL_t(a)$ is attained by the stakes rule (P1(a)).
 \item \emph{SIW buys information at a fixed price.} For SIW with a constant weight $\lambda$, at every step $L_t(a_t)\le L^\ast_t+\lambda I_t$, where $I_t$ is the information its action gathers about $z_t$. Over the episode,
-\[
-J_{\rm SIW}-J^\ast\;\le\;\E_{\rm SIW}\sum_t\gamma^tL^\ast_t+\lambda\,\E_{\rm SIW}\sum_tI_t,\qquad \E\sum_{t<T}I_t\;\le\;H(z_{0:T-1})\;\le\;\log R+(T-1)\,h .
-\]
+\begin{gather*}
+J_{\rm SIW}-J^\ast\;\le\;\E_{\rm SIW}\sum_t\gamma^tL^\ast_t+\lambda\,\E_{\rm SIW}\sum_tI_t,\\
+\E\sum_{t<T}I_t\;\le\;H(z_{0:T-1})\;\le\;\log R+(T-1)\,h .
+\end{gather*}
 So SIW spends at most $\lambda(\log R+(T-1)h)$ on probing over the whole horizon, and at most $\lambda\log R$ when the regime never switches.
 \item \emph{Gap to the Bayes agent.} $J_{\rm SIW}-J_{\rm Bayes}\le\E_{\rm SIW}\sum_t\gamma^tL^\ast_t-\E_{\rm Bayes}\sum_t\gamma^tL^\ast_t+\lambda(\log R+(T-1)h)$.
 \end{enumerate}
@@ -295,7 +311,7 @@ So SIW spends at most $\lambda(\log R+(T-1)h)$ on probing over the whole horizon
 (d) Subtract (b), applied to the Bayes agent, from (c).
 \end{proof}
 \inwords{SIW does not plan, yet its probing is bounded. It moves away from the stakes action, which has the least risk for the current step, only to buy information, at a fixed price of $\lambda$ per nat. A switching regime only produces about $\log R+(T-1)h$ nats worth buying, roughly $\log(e/\epsilon)$ per switch. Every policy, the Bayes agent included, carries a belief risk: the cost of acting while unsure of the regime. Averaging in a mirror world carries the full risk for the whole horizon (P2). SIW pays a bounded amount to shed it. Part (d) leaves one comparison open: how SIW's carried risk compares with the Bayes agent's. That comparison is measured, not proved.}
-\numcheck{In AO-E and AO-U with the action bound lifted (4{,}000 episodes, SIW with constant $\lambda$; \texttt{scripts/check\_information\_price.py}). \PTHIRTEEN}
+\numcheck{In AO-E and AO-U with the action bound lifted (4{,}000 episodes, SIW with constant $\lambda$; \path{scripts/check_information_price.py}). \PTHIRTEEN}
 
 \begin{propP}[Libraries learned with error]\label{tp:liberr}
 In the setting of P13, let SIW use libraries $\hat\mu_i$ with $|\hat\mu_i-\mu_i|\le\varepsilon$ at every step, the exact stakes $D_i$, and an information model $\hat I$ within $\delta_I$ of the true information on its candidates. With $P_t=\lambda(I_t+2\delta_I)$, at every step
@@ -311,12 +327,12 @@ J_{\rm SIW}-J^\ast\;\le\;\E\sum_t\gamma^tL^\ast_t+\Pi+2\varepsilon\sqrt{\Kbar_{\
 By P1(a), $L_t(a)=L^\ast_t+\Kbar_t(a-a^\ast)^2$ and $\hat L_t(a)=\hat L^\ast_t+\Kbar_t(a-\hat a^\ast)^2$, where $\hat L_t$ uses $\hat\mu$ and $a^\ast$, $\hat a^\ast$ are the two stakes actions. Both use the weights $b_iD_i/\Kbar$, so $|\hat a^\ast-a^\ast|\le\varepsilon$. The stakes blend of $\hat\mu$ is among SIW's candidates, so $\Kbar_t(a_t-\hat a^\ast)^2=\hat L_t(a_t)-\hat L_t(\hat a^\ast)\le\lambda\big(\hat I(a_t)-\hat I(\hat a^\ast)\big)\le\lambda(I_t+2\delta_I)=P_t$. Hence $\Kbar_t(a_t-a^\ast)^2\le\Kbar_t\big(|a_t-\hat a^\ast|+\varepsilon\big)^2\le P_t+2\varepsilon\sqrt{\Kbar_tP_t}+\Kbar_t\varepsilon^2$. For the sum, drop the discount, apply Cauchy--Schwarz to $\sum_t\sqrt{\Kbar_tP_t}$, and bound $\E\sum_tP_t$ by P13(c).
 \end{proof}
 \inwords{An error of $\varepsilon$ in the libraries moves the stakes action by at most $\varepsilon$, because that action is a weighted average of the libraries. So library errors cost SIW at most quadratically per step, plus a cross term with what it spends on probing. Errors in the information model cost at most linearly, through the price $\lambda$. This is why SIW degrades gracefully when its libraries and its information model are learned (B1, X3).}
-\numcheck{In AO-E and AO-U without an action bound, SIW with $\lambda=0.5$ and libraries perturbed by $\varepsilon\sin(3x+1.7i+0.05t)$ (\texttt{scripts/check\_library\_error.py}). \PFOURTEEN}
+\numcheck{In AO-E and AO-U without an action bound, SIW with $\lambda=0.5$ and libraries perturbed by $\varepsilon\sin(3x+1.7i+0.05t)$ (\path{scripts/check_library_error.py}). \PFOURTEEN}
 
 \subsection{Checks against the numbers}\label{tsec:checks}
 \begin{table}[h]
 \caption{Numerical checks of P1--P6 (\texttt{results/i3/checks.csv}, produced by
-\texttt{scripts/check\_i3\_propositions.py}): exact identities hold to rounding level, and predicted
+\texttt{scripts/}\allowbreak\texttt{check\_i3\_propositions.py}): exact identities hold to rounding level, and predicted
 outcomes are compared episode by episode on the evaluation tape. The full list gives every check and value; P7--P14 are checked in their own paragraphs.}
 \label{ttab:checks}
 \footnotesize
