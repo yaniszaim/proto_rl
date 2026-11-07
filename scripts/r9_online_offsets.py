@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm
+from scipy.special import log_ndtr, ndtr
 
 import r5_newsvendor_benchmark as R
 import r5b_censored as B
@@ -37,6 +37,15 @@ import r5d_censored_equal as D
 import r5f_uncensored_hindsight as F
 
 OUT = ROOT / "results" / "r9"
+_LOG2PI = 0.5 * np.log(2 * np.pi)
+
+
+def _logpdf(x, mu, sd):
+    return -0.5 * ((x - mu) / sd) ** 2 - np.log(sd) - _LOG2PI
+
+
+def _logsf(x, mu, sd):
+    return log_ndtr(-(x - mu) / sd)
 CR = 0.7
 FRESH = ("m5_store_dept", "m5_item_state")
 
@@ -96,15 +105,18 @@ def run_level(series: list[dict], alpha: float, K: int, censored: bool, online: 
         mu, var, A, gam = R.fit_ghmm_batch(np.nan_to_num(Dv), M, K, R.N_STARTS, R.SEED)
         lab = gam.argmax(2)
         sd = np.sqrt(var)
+        CF = np.stack([st[i]["cf"][:t0] for i in live])
+        Bf = np.full((len(live), K), 1.0 / K)           # filtered beliefs through t0 - 1, all live series at once
+        for t in range(t0):
+            if t:
+                Bf = np.einsum("sk,skj->sj", Bf, A)
+            x_ = Dv[:, t:t + 1]
+            lk = np.where(CF[:, t:t + 1], _logsf(x_, mu, sd), _logpdf(x_, mu, sd))
+            Bf = Bf * np.exp(lk - lk.max(1, keepdims=True)); Bf /= Bf.sum(1, keepdims=True)
         for j, i in enumerate(live):
             s, z = series[i], st[i]
             w = s["wday"]
-            bj = np.full(K, 1.0 / K)
-            for t in range(t0):
-                if t:
-                    bj = bj @ A[j]
-                lk = norm.logsf(Dv[j, t], mu[j], sd[j]) if z["cf"][t] else norm.logpdf(Dv[j, t], mu[j], sd[j])
-                bj = bj * np.exp(lk - lk.max()); bj /= bj.sum()
+            bj = Bf[j].copy()
             libs = [(Dv[j][lab[j] == k], z["cf"][:t0][lab[j] == k]) for k in range(K)]
             for t in range(t0, min(t0 + R.REFIT, Ln[i])):
                 if online and t % 7 == 0:
@@ -134,11 +146,11 @@ def run_level(series: list[dict], alpha: float, K: int, censored: bool, online: 
                     so, yo_t = False, np.log1p(x)
                 z["yobs"][t] = yo_t
                 dev = yo_t - base
-                lk = norm.logsf(dev, mu[j], sd[j]) if so else norm.logpdf(dev, mu[j], sd[j])
+                lk = _logsf(dev, mu[j], sd[j]) if so else _logpdf(dev, mu[j], sd[j])
                 bj = bp * np.exp(lk - lk.max()); bj /= bj.sum()
                 if so:
                     zt = (dev - mu[j]) / sd[j]
-                    cm = mu[j] + sd[j] * norm.pdf(zt) / np.maximum(norm.sf(zt), 1e-12)
+                    cm = mu[j] + sd[j] * np.exp(-0.5 * zt ** 2 - _LOG2PI) / np.maximum(ndtr(-zt), 1e-12)
                     dev_used = float((bj * np.maximum(cm, dev)).sum())
                 else:
                     dev_used = dev

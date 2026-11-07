@@ -3118,3 +3118,7 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Reported without prediction: the comparisons tuned in hindsight, and the uncensored R8b comparison.
 - **Also run, as exploratory and labelled so:** v2 on Rossmann and the countries. The change was motivated by those panels.
 - **Code:** `scripts/r9_online_offsets.py`.
+- **R9 amendment (2026-11-07), before any of our R9 runs finished.**
+  - **Change.** For speed, the R9 code now filters the beliefs through each refit point for all series at once, and uses closed-form normal densities instead of `scipy.stats` calls. The slow version would take many hours per run on 600 long series.
+  - **Reproduction.** Uncensored, it still reproduces R5c exactly. Censored, the different floating-point summation order flips a few ties between an order and a past sale: on the synthetic check, 2 of 2,160 days change, and total cost changes by −6×10⁻⁶.
+  - **Consequence.** "v1" is therefore R5c up to rounding-level ties. The R9 runs were restarted with this code; the baselines, which do not use it, were not.
