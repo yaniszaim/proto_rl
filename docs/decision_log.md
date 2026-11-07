@@ -2852,3 +2852,15 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - **P6 not met.** The gap does not shrink with the lead time; it grows to −12% at L = 4, p = 19.
   - **Diagnosis.** R6's forecaster (a Poisson HMM fitted only on stockout-free days) underestimates demand, because high-demand days are the ones censored: fill rate 0.814 against the window's 0.867. The Poisson form is also misspecified for intermittent and overdispersed counts.
   - It is not the R5c forecaster, which beat the KM window in the censored newsvendor.
+
+## 2026-11-07 — R6b pre-registration: the frozen R5c forecaster in the lead-time benchmark, before running it
+
+- **Why.** R6's pre-registered forecaster (Poisson HMM fitted only on stockout-free days) lost to the KM moving window. The forecaster that beat the KM window in the censored newsvendor is R5c's, which was frozen on COVID-US and NYC ILI and never tuned on M5 lead-time data. It has a tracked level, deviation regimes, Kaplan–Meier libraries per regime, and a filter with the censored likelihood.
+- **Design.**
+  - R5c's model unchanged: α = 0.3, K = 4, 5 EM starts.
+  - R6's protocol unchanged: the 600 series, a 365-day uncensored burn-in, models refitted every 91 days on all observed past days, censored after the burn-in, Zipkin's myopic rule, costs in burn-in-mean units.
+  - The predictive pmf of day t + k (k = 0..L) is the mixture over regimes r, with weights (b_{t−1} A^{k+1})_r, of each regime's KM library mapped to demand units: expm1(level + weekday offset + deviation) × scale, rounded. The level is held constant over the lead time.
+- **Primary:** L = 2, p = 9, R6b against the KM moving window, bootstrap over series.
+- **Prediction R6b-P:** R6b is not worse than the KM moving window, meaning the interval's lower bound is above −2%.
+- **Secondary:** the other 8 settings, run as compute allows, and against HDPO.
+- **Code:** `scripts/r6b_r5c_forecaster.py`.
