@@ -47,3 +47,4 @@ results/*.log
 
 # third-party code and data used for benchmarks (not ours, not committed)
 external/
+results/r7/raw/

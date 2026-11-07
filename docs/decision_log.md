@@ -3192,3 +3192,26 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Primary result.** The stakes blend against the blind policy gives V = +0.9 bp [−4.0, +6.5] (per ticker +4.8, −8.6, 0.0, +7.5). MAP at the start gives +1.6 bp [−4.1, +7.5]. **Not material:** this is a documented null, so no learning comparison is run on this design.
 - **Exploratory, not regime-related.** The wing itself is valuable on 2016–2021. One wing per call (a call spread) raises CVaR5 from −155 to −112 bp (SPY), −171 to −105 (QQQ), −112 to −86 (IWM) and −123 to −113 (XLF), at a mean cost of 0–28 bp.
 - **Reading.** Under a tail objective, protection pays in calm and turbulent markets alike, so the turbulence regime does not change the best protection. This is the fourth real-data hedging design (D3, R1, R3, R11) in which the identifiable regimes do not change the best action. It is consistent with the paper's criterion.
+
+## 2026-11-07 — R7 pre-registration: HDPO's own real-data benchmark (Favorita), reimplemented
+
+- **Why.** HDPO (Alvo, Russo & Kanoria, arXiv:2306.11246) is the current neural method for inventory control, and its real-data benchmark is public. The question: can an interpretable case-based policy, whose every order is an exact combination of real training situations' targets, match HDPO on HDPO's own benchmark?
+- **Implementation.** The authors' code may not be executed on this machine (permission), so the benchmark is reimplemented in our own code from their configuration and from reading their code.
+  - **Data:** the first 32,768 Favorita weekly traces, with their train, dev and test periods; 16 weeks of history, and the first 16 periods not scored.
+  - **Random draws:** their costs and lead times, reproduced exactly with numpy seeds 28 and 41.
+  - **Simulation:** zero initial inventory, their order of events, profit and lost demand.
+  - **Loaded as data:** their data files and the pre-trained forecaster's weights.
+  - The 106 negative weekly values (returns) are kept as in their data. Our policy's features treat them as zero.
+- **Methods.**
+  - **HDPO:** their data-driven network (26 raw inputs, 64×64 ELU, ReLU output, output bias 1), Adam lr 0.003, batch 8,192.
+  - **Ours:** a case-based order-up-to policy over K = 64 real training situations chosen by k-means++ seeding, lr 0.01.
+  - **The published newsvendor heuristic,** using their forecaster.
+  - **The just-in-time oracle,** used only to normalise.
+- **Deviation, for compute.** Early-stopping patience is 100 epochs instead of 500, with a cap of 1,000 epochs, for every trainable method. Their paper reports HDPO within 1% of its final dev profit after 100–280 gradient steps (25–70 epochs). Dev profit is checked every 10 epochs, and the best dev model is kept.
+- **Seeds:** 3 per trainable method.
+- **Reproduction check** (not a prediction about ours). HDPO's dev profit should come near the paper's 81% of just-in-time. That figure (Table 13) is for a fixed underage cost of 9; our setting draws the cost around 9.
+- **Predictions** (paired bootstrap over the 32,768 traces, seed-averaged test profits):
+  - **R7-1:** the case-based policy's test profit is within 2% of HDPO's (lower bound of the relative difference above −2%).
+  - **R7-2:** the case-based policy beats the published newsvendor heuristic (lower bound > 0).
+- **Smoke runs** (dev only, 1–3 epochs) were pipeline checks, not results: HDPO 252 per period, case policy 358, newsvendor 349, just-in-time 468.
+- **Code:** `scripts/r7_favorita_benchmark.py`. Per-trace profits go to `results/r7/raw` (git-ignored); summaries are committed.
