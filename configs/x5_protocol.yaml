@@ -1,0 +1,15 @@
+# X5 protocol: regime-aware ProtoHedge vs ProtoHedge on ProtoHedge's simulated benchmarks, fresh seeds and paths, across
+# the strength of stochastic volatility. Written 2026-11-07 BEFORE any X5 run (only a 3-epoch smoke test). Do not edit
+# after the run. Everything not listed is X2's design (configs/x2_protocol.yaml, scripts/run_x2_protohedge_sim.py).
+worlds:                                # overrides of the simple world's defaults (vol 0.2, vol-of-vol 0.5, costs)
+  BS: {black_scholes: true}
+  SV_vv0.25: {volvol_rvol: 0.25, volvol_ivol: 0.25}
+  SV_vv0.5: {}                         # X2's stochastic-volatility world
+  SV_vv1.0: {volvol_rvol: 1.0, volvol_ivol: 1.0}
+world: {steps: 10, dt: 0.02}
+sizes: {train: 10000, val: 4000, test: 20000}
+world_seeds: {train: 311, val: 312, test: 313}   # fresh (X2: 301-303)
+cases_per_library: 8                   # single libraries get 16
+epochs: 400
+seeds: [3, 4, 5]                       # fresh (X2: 0-2)
+agents: [regime_stakes, proto_single, regime_avg, dh_none]

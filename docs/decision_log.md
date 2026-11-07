@@ -3246,3 +3246,22 @@ Every choice that later results depend on is recorded here *before* the runs tha
 - **Change (implementation only).** R9/R10's `run_level` now saves its full state at refit points, at most every 10 minutes. R7's trainer saves model, optimiser, best model and random-number state at every dev check. A rerun resumes from the saved state.
   - **Check:** a run crashed on purpose mid-way and resumed gives exactly the uninterrupted output. Largest difference 0.0 for R9 censored and uncensored, with offsets online and fixed; identical parameters for R7's HDPO and case-based trainers.
 - **Relaunch.** The lost runs restart from scratch with unchanged settings, through `scripts/lanes.py` (job list in `configs/lanes/nov7.txt`; finished outputs are skipped).
+
+## 2026-11-07 — X5 pre-registration: regime-aware ProtoHedge vs ProtoHedge on ProtoHedge's simulated benchmarks, fresh seeds and paths, across the strength of stochastic volatility
+
+- **Why.**
+  - X2 is the paper's improvement over ProtoHedge on ProtoHedge's own benchmarks: test CVaR5 +3.7% [+2.9, +4.5] in the stochastic-volatility world, +0.9% in Black–Scholes.
+  - X2 used one set of seeds and paths, and one strength of stochastic volatility.
+  - The theory says the gain should grow as the regimes' best actions move apart: here, as volatility varies more. D2 showed the other end, where a conservative fixed volatility does as well as knowing the regime.
+- **Design.** X2's design unchanged (code reused: `scripts/run_x5_protohedge_sweep.py` calls X2's task; protocol `configs/x5_protocol.yaml`), except:
+  - **Worlds:** Black–Scholes, and the stochastic-volatility world at vol-of-vol 0.25, 0.5 (X2's world) and 1.0. Realised and implied vol-of-vol move together; everything else stays at the simple world's defaults.
+  - **Fresh** model seeds 3–5 and path seeds 311–313 (X2 used 0–2 and 301–303).
+  - **Agents:** regime-aware ProtoHedge with stakes (ours), single-library ProtoHedge (16 cases), regime-aware with averaging, Deep Hedging.
+- **Smoke test** (3 epochs, 500 paths; pipeline check only). The HMM's fitted volatilities separate as vol-of-vol grows: Black–Scholes 19.1/19.8%, 0.25: 18.7/20.9%, 0.5: 18.1/21.9%, 1.0: 14.1/29.3%.
+- **Predictions** (test CVaR5 change of ours against single-library ProtoHedge, CVaR averaged over seeds, bootstrap over test paths):
+  - **X5-1 (confirmation of X2):** in X2's world (vol-of-vol 0.5), ours beats ProtoHedge (lower bound > 0).
+  - **X5-2 (dose–response):** the gain is larger at vol-of-vol 1.0 than at 0.25 (lower bound of the difference > 0; independent paths per world).
+  - **X5-3:** in Black–Scholes, ours is non-inferior (lower bound > −1%).
+  - **X5-4:** ours beats ProtoHedge (lower bound > 0) in at least 3 of the 4 worlds.
+  - Reported without prediction: against averaging and against Deep Hedging.
+- **Expectation, written now.** X2's +3.7% may shrink on fresh paths, but should stay positive. At vol-of-vol 1.0, the gain should be clearly larger. Deep Hedging may still have the thinnest tails.
