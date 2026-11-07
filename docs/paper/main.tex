@@ -93,8 +93,8 @@ computed, with a bound on its price of information and on its loss from imperfec
 \item Pre-registered experiments with fresh-seed confirmation: exact-Bayes benchmark worlds; robot locomotion with
 hidden switching goals against end-to-end and meta-RL learners; and real data in operations and finance.
 \item A practical criterion for when regime-aware decisions should pay---regimes that change the right action, are
-identified slowly, and make mistakes lopsided---which predicts where gains do and do not appear across all our
-domains, real data included.
+identified slowly, and make mistakes lopsided---checked against every domain we study, real data included, with the
+failures reported.
 \end{enumerate}
 
 % =====================================================================================================================
@@ -466,7 +466,7 @@ By Proposition~\ref{p:stakes}, the one-step value of acting on the regime rather
 $\sum_ib_ik_i(\mu_i-\bar a)^2$: it is large only if the regimes' best actions differ ($\mu_i$), mistakes are costly
 ($k_i$), and the belief stays uncertain long enough to matter. A policy that sees the current observation already
 knows the regime when the observation reveals it immediately, and a blend is harmless when the actions barely differ.
-Table~\ref{tab:when} lines up our domains on these three properties. Large gains appear only where all three hold.
+Table~\ref{tab:when} lines up our domains on these three properties. Large gains appear only where all three hold. The converse does not hold: with lead times on intermittent Walmart items the properties hold partly, yet a demand model that fits low counts poorly costs more than the regimes gain.
 
 \begin{table}[t]
 \caption{When regime-aware decisions pay: the three properties and the gain over the strongest regime-blind policy.}
