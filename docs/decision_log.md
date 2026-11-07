@@ -2806,3 +2806,49 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - Censored at 0.7: COVID −114.6% against KM-SAA and −58.1% against Chen Algorithm 2; ILI +44.2% and +92.0%.
   - R5's P2 failed, as noted before; it will be graded formally with M5.
 - These runs keep the unfloored orders (see the note above), which is slightly pessimistic for R5c.
+
+## 2026-11-07 — Outcomes: R5 graded (P1 met, P2 not met), R5c complete (C1 not met, C2 and C3 met), R6 (P6 not met), with an exploratory robustness check
+
+- **R5 (original level-band method), pre-registered.**
+  - **P1 met:** cheaper than NSAA on all four datasets at 0.7 (COVID +53.9%, ILI +52.8%, Rossmann +38.2%, M5 +9.0%).
+  - **P2 not met:** cheaper than the best published method on 2 of 4. Against Keskin et al.'s weekday-adjusted moving window at 0.7: COVID −42.3%, ILI −0.2%, Rossmann **+17.2%**, M5 +0.0% (marginally positive).
+  - Rossmann and M5 totals were computed by `scripts/r5_grade.py` from R5's unchanged code; baselines come from R5c's deterministic runs.
+- **R5c on M5** (600 items), against the best published method:
+
+  | Setting | Result |
+  |---|---|
+  | uncensored 0.5 | −3.9% [−4.9, −2.9] |
+  | uncensored 0.7 | **−8.7% [−13.3, −5.0]**, 125/600 better |
+  | uncensored 0.9 | −21.6% |
+  | censored 0.7, vs KM-SAA | **+15.9% [+11.3, +20.8]**, 433/600 |
+  | censored 0.7, vs Chen Algorithm 2 | +54.5%, 599/600 |
+  | censored 0.7, vs ES-cens | +44.1% |
+
+  - **C1 not met:** Rossmann +14.4%, M5 −8.7%.
+  - **C2 met:** countries, +15.4% against the √T window.
+  - **C3 met:** censored, against KM-SAA and Chen Algorithm 2 on Rossmann and on M5.
+- **Reading of R5 and R5c together.**
+  - Each method suits a different kind of series. Level-band regimes (R5) suit retail series that revisit demand states: Rossmann +17.2%, M5 level. The level-tracking variant (R5c) suits trending series. On intermittent M5 counts uncensored, it loses to the window's empirical quantile.
+  - With censored sales, the regime filter with the censored likelihood beats the published censored-demand methods on every dataset.
+- **Exploratory robustness check** (point estimates, censored, 0.7). The obvious combination of two published ideas, a Kaplan–Meier estimate over Keskin et al.'s moving window (weekday-adjusted), was not among R5c's baselines. R5c-censored against it:
+
+  | Dataset | Ours vs KM window | KM window total | KM-SAA total |
+  |---|---|---|---|
+  | countries | +1.3% | | |
+  | Rossmann | +5.8% | | |
+  | M5 | **+18.3%** | 2.47M | 2.39M |
+
+  The censored claim therefore survives the strongest obvious baseline, by a small margin on two of the three datasets.
+- **R6** (lost sales with lead times, 600 M5 series, censored). Total cost relative to Keskin et al.'s moving window with KM correction (the best forecaster in 7 of 9 settings):
+
+  | Comparison | Result |
+  |---|---|
+  | ours vs moving window | −3.8% to −12.2% in every setting; **−7.3% [−9.2, −5.5]** at L = 2, p = 9 |
+  | ours vs static base-stock | +11–16% |
+  | ours vs capped base-stock | +12–17% |
+  | ours vs HDPO (Alvo et al.) | −0.3% to −6.8% |
+  | HDPO vs moving window | −1.6% to −8.4%, except +3.0% at L = 4, p = 4 |
+
+  - **P6 not met.** The gap does not shrink with the lead time; it grows to −12% at L = 4, p = 19.
+  - **Diagnosis.** R6's forecaster (a Poisson HMM fitted only on stockout-free days) underestimates demand, because high-demand days are the ones censored: fill rate 0.814 against the window's 0.867. The Poisson form is also misspecified for intermittent and overdispersed counts.
+  - It is not the R5c forecaster, which beat the KM window in the censored newsvendor.
