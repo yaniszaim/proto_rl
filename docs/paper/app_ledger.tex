@@ -1,0 +1,90 @@
+% =====================================================================================================================
+\section{Pre-registration ledger}\label{app:ledger}
+
+Every pre-registered test, in the order it ran, with its outcome. ``Calibration'' entries measured the decision value of
+regimes before any learning run, by a rule fixed in advance. Details and numbers are in Appendix~\ref{app:experiments}
+and in the decision log.
+
+\begin{table*}[p]
+\caption{Pre-registered tests and outcomes (part 1: exact-Bayes worlds, learning, simulated markets and robots).}
+\label{tab:ledger1}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{2.2cm}p{9.2cm}p{5.2cm}@{}}
+\toprule
+Experiment & Pre-registered test & Outcome\\
+\midrule
+I2 & Rules with ideal libraries in 8 LQ worlds: $\ge7$ of 8 worlds pass every clause, SIW within 10\% of Bayes everywhere & Met (7/8; MAP in AO-U $+14.4\%$ failed its clause)\\
+I4 & TD3 learns case libraries with the regime known, within 5\% of the oracle in 4 worlds & Met (1.3--2.5\%); MLP secondary not met\\
+I5 & Real data: ProtoHedge's edge over Deep Hedging depends on the regime (contrast interval excludes 0) & Met for European calls\\
+A4b & Learning check with recipe R1 in all 8 worlds, within 5\% everywhere & Not met (XS-U $+5.7\%$)\\
+B1 & Learned libraries, regime hidden: SIW near Bayes; averaging fails; MAP loses where stakes differ & Not met (MAP clause 2/4)\\
+B1b & B1 with recipe R1 & Not met (MAP clause 1/4); SIW within 6\% in key worlds\\
+B2 & SIW within 5 points of the best neural baseline; single library $\ge5$ points worse in AO-U & Met (single library $+25.1$ points)\\
+B3 & Exactness, fidelity, distortion of averaging's libraries, compactness & Not met by 0.1 points; met in E2\\
+C1 & Fitted regime model keeps $\ge90\%$ (supervised) / $\ge80\%$ (EM) of SIW's gain; EM recovers the model & Met (99.7--100.4\%)\\
+C1b & A cap on the information weight keeps SIW within 3 points of the exact tracker in XO & Met; not met in E2\\
+C1c & The corrected cap rule, on independent data & Met\\
+C2 & Choosing the number of regimes by return, not fit & Met in 5/5 seeds\\
+D1 & Inventory with demand regimes: regret stakes near Bayes; curvature stakes fail with asymmetric costs & Met; scope prediction confirmed\\
+D2 & Simulated hedging, volatility regimes: three criteria & Not met (no decision value)\\
+D2 (corr.) & Correlation-sign regimes: learning gate, then three criteria & Met; confirmed in E2\\
+D3 (calib.) & Decision value of volatility regimes for the real spot hedge & Small ($-7.7\%$)\\
+D3 & Real options: regime-aware ProtoHedge non-inferior to single-library ProtoHedge (H1); vs Deep Hedging (H2) & H1 not met ($-3.8\%$); H2 met\\
+E1 & Robustness: rule ordering under shifted worlds; sensitivity of the information weight & Met\\
+E2 & Confirmation of stage verdicts on fresh seeds and a new tape & 7/9 repeat (B3, C1b flip)\\
+X1 & Pendulum, hidden actuator polarity & Mostly not met\\
+X1b & Tracker-noise sweep on Pendulum & 3/4\\
+X2 & ProtoHedge's benchmarks: regime-aware ProtoHedge non-inferior & Met ($+0.9\%$, $+3.7\%$)\\
+X3 & HalfCheetah, hidden switching direction & 2/4 (test too small)\\
+X3b & Stakes $\times$ identification speed & 4/4\\
+X3c & Hard world: SIW beats end-to-end learners & 2/2\\
+X3d & Easy world: SIW beats end-to-end learners & 0/2\\
+X3e & Fine-tuned learners in the hard world & 2/2\\
+X4 (calib.) & Decision value of market regimes for allocation & None\\
+TC1 & Separation curve of case-based policies over (state, belief) & 3/3\\
+TC2 & Map of SIW's advantage over noise $\times$ stakes & 2/4\\
+TC3 & Three regimes & 2/4\\
+TC3b & Three regimes, information threshold over turn-off pairs & 1/3\\
+TC3c & Three regimes, separate scales for turn-offs and inert regimes & 2/3 (one fresh world $+5.4\%$)\\
+P12 check & Waiting time of continuous blends at 50/50 & 2/3\\
+P13 check & What SIW pays for information & 3/3\\
+P14 check & Libraries learned with error & 2/2\\
+A5 & HalfCheetah verdicts on ten fresh seeds & All repeat\\
+E3 & HalfCheetah with a fitted tracker & 2/3\\
+M3 & HalfCheetah libraries learned without direction labels & 3/3\\
+A6(iii) & Network libraries combined by SIW; cases within 15\% of networks & 3/3\\
+A1 & Meta-RL baselines on the literature's protocol and the hard world & 3/3\\
+A2 & Ant with four hidden directions, fresh seeds & 6/6\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[p]
+\caption{Pre-registered tests and outcomes (part 2: real data).}
+\label{tab:ledger2}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{2.2cm}p{9.2cm}p{5.2cm}@{}}
+\toprule
+Experiment & Pre-registered test & Outcome\\
+\midrule
+R1 (calib.) & Decision value of smile-dynamics regimes for the spot hedge & Small ($-2.1\%$)\\
+R2 (calib.) & Decision value of price regimes for battery dispatch & Small ($+1.7\%$, n.s.)\\
+R3 & Rebuilt hedging comparison on the corrected panel: three predictions & 0/3\\
+R4 (calib.) & Decision value of demand regimes for inventory with censored demand & Material ($+24.8\%$)\\
+R4b & Dose--response of SIW's information term on real demand & 1/3 (information term does not pay)\\
+R4c & Untouched test: case-library SIW cheaper than gradient boosting & Met ($+31.3\%$)\\
+R5 & Newsvendor, regimes on the demand level: P1 beats restarts; P2 beats the best published method & P1 met; P2 not met (2/4)\\
+R5c & Level-tracking variant: C1 beats the best published method on both retail panels; C2 on the countries; C3 beats censored methods & C1 not met (M5); C2, C3 met (C3 superseded by R5d)\\
+R6 & Lost sales with lead times: Poisson-HMM forecaster not worse than the KM moving window & Not met\\
+R6b & The frozen newsvendor forecaster in the lead-time benchmark & Not met (all 9 settings)\\
+R5d & Censored, equal information: R5d-1 beats the best baseline tuned in hindsight; R5d-2 beats KM-SAA and restarts & R5d-1 met on Rossmann, not on the countries; R5d-2 met \todo{M5}\\
+R5e & Four regimes against one: R5e-1 censored (2 of 3 panels); R5e-2 uncensored on Rossmann & R5e-2 met; R5e-1 \todo{M5}\\
+R5f & Uncensored, against simple baselines tuned in hindsight, on Rossmann & Not met ($-4.4\%$)\\
+R8 & Every method tuned in hindsight, ours included, on Rossmann: R8-1 uncensored; R8-2 censored & R8-1 not met; R8-2 met ($+4.9\%$)\\
+R8b & Every method tuned on 30\% of the stores, scored on 70\% & R8b-1 not met; R8b-2 met ($+5.0\%$)\\
+R9 & Online weekday offsets, confirmed on fresh M5 panels & \todo{pending}\\
+\bottomrule
+\end{tabular}
+\end{table*}

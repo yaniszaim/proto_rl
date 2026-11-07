@@ -1,0 +1,337 @@
+% =====================================================================================================================
+\section{All experiments}\label{app:experiments}
+
+This appendix records every experiment we ran, in the order of the project's stages, including those that failed or
+that the main text only summarises. Each was pre-registered: its design, selection rules and predictions were committed
+to a public decision log before the run, and failures are reported as failures. Appendix~\ref{app:ledger} lists every
+prediction and its outcome in one table.
+
+\subsection{Protocol}
+
+\paragraph{Scoring.} In the worlds with an exact Bayes agent, every policy is scored by its excess cost over that agent,
+REC~$=J(\pi)/J_{\rm Bayes}-1$, on a shared evaluation tape (4{,}000 episodes, fixed seed), paired episode by episode. In
+the robot tasks the score is the mean return over 100 test episodes of 1{,}000 steps on a fixed tape, with paired
+differences and 95\% $t$-intervals over training seeds. On real data the score is total cost or profit on a held-out
+period, with bootstrap intervals over series or moving blocks of time.
+
+\paragraph{Development and confirmation.} Every tunable choice (information weight, temperature, recipe, horizon, cap)
+is made on development worlds, seeds or periods, by a rule fixed in advance. The headline results were then repeated
+on fresh training seeds, data seeds and evaluation tapes (E2 for the exact-Bayes and learning stages, A5 for
+HalfCheetah, A2's confirmation for Ant), and real-data tests ran on periods or series not read during design.
+
+\subsection{Worlds with an exact Bayes agent}
+
+\paragraph{Answer key (I1).} Eight two-regime switching linear--quadratic worlds cross three factors: action-revealed
+(A) or exogenous (X) information, opposite (O) or same-direction (S) recommendations, equal (E) or $4\times$ unequal (U)
+stakes. Noise levels were set so that the price of not knowing the regime, the gap between the Bayes agent and a
+regime-known oracle, is 38--48\% in AO, 12--14\% in XO, 7--8\% in XS and about 3\% in AS. The clipped-Riccati oracle
+matches a constrained dynamic program within 0.1\%, and the refined belief grid of the Bayes agent changes costs by at
+most 0.5\%. Three development worlds (E1-S, E1-A, E1-M), with different parameters, are used for every choice.
+
+\paragraph{The combination rules with ideal libraries (I2).} SIW's information weight was chosen on the development
+worlds only: the dimensionless form with $\kappa^\ast=1$ (worst development REC $+2.2\%$). Pre-registered success, at
+least 7 of 8 worlds passing every clause and SIW within 10\% of Bayes everywhere, was met (Table~\ref{tab:lq}). The one
+failed clause predicted MAP within 10\% in AO-U; it was $+14.4\%$, because MAP also suffers from stakes blindness
+(P1(b)). Averaging, stakes weighting and QMDP cost exactly what no control costs in AO-E on every one of the 4{,}000
+episodes (largest difference $10^{-14}$), as P2 predicts, and SIW equals stakes weighting in the four passive worlds
+(largest difference $5\times10^{-11}$), as P4 predicts. A single case library over (state, belief) with ideal cases is
+within 3\% of Bayes in the six worlds where the regimes agree or are revealed passively, but $+10.5\%$ (60 cases) to
+$+109\%$ (18 cases) in AO-E and $+52.9\%$ to $+74\%$ in AO-U.
+
+\paragraph{Robustness (I2 sweeps, E1).} Over persistence 0.9--0.995, noise $\times0.5$ and $\times2$, and informative
+starting beliefs, SIW stays within 3.2\% of Bayes in every variant but one, and averaging stays 117--302\% above Bayes in
+AO-E. The exception, AO-E with doubled noise, traps the frozen $\kappa=1$ ($+146\%$); P6 predicts exactly this, since
+the threshold rises to $\kappa_{\rm crit}=1.02$, and settings above their thresholds escape ($\kappa=2$: $+1.3\%$;
+$\lambda=1>\lambda_{\rm crit}=0.83$: $+3.1\%$). This led to expressing the weight relative to its threshold in all later
+stages, $\kappa=\nu\kappa_{\rm crit}$. Under misspecified worlds (E1), frozen agents keep the rule ordering in every
+shift; persistence and gain shifts cost SIW 1--6\%, a misspecified noise level 17--30\%, because the tracker updates at
+the wrong speed. The information weight is not fragile: the worst REC over the eight worlds is 1.9\% at the chosen
+$\nu=12$ and 2.2--2.3\% at half or double it. SIW takes 224~$\mu$s per decision.
+
+\paragraph{Confirmation (E2).} On fresh training seeds, data seeds and a new tape, 7 of 9 stage verdicts repeat. The two
+flips are B3 (not met in development by 0.1 points, met in confirmation) and C1b (met in development, not met in
+confirmation; diagnosed and repaired by C1c below). The paper reports the confirmation numbers.
+
+\subsection{Learning the libraries}
+
+\paragraph{Learning check (A4, A4b).} With the regime known, TD3 learns case libraries (8 cases per regime, temperature
+0.25 chosen on development worlds) within 1.3--2.5\% of the oracle in the four action-revealed worlds. The recipe
+failed in the passive worlds even with the regime known ($+6\%$ to $+37\%$), because cases drawn from warm-up states
+miss the operating region. Refreshing the cases from the agent's own recent states (recipe R1, chosen on new passive
+development worlds by a rule fixed in advance) fixed most of it: every world within 5\% except XS-U at $+5.7\%$, a
+narrow miss that stopped the next stage as pre-registered until the researcher decided, before any run, to proceed with
+the caveat stated.
+
+\paragraph{SIW with learned libraries and the regime hidden (B1, B1b).} Libraries are trained by TD3 inside each rule,
+with the regime hidden and the exact tracker. Over both runs: SIW is within 6\% of Bayes in every key world (B1b: AO-E
+$+1.9\%$, AO-U $+2.7\%$, XO-E $+2.8\%$, XO-U $+5.7\%$) and within 10\% in every world; averaging, trained the same way,
+stays 100--158\% above Bayes where only acting reveals the regime. The pre-registered success criterion was not met in
+either run: MAP lost clearly to SIW only in AO-U ($+11$ to $+12$ points), not in the other unequal-stakes worlds, where
+learning noise swamps the small one-step stakes penalty. The control-world prediction also failed in B1 (a recipe
+problem, diagnosed above) and in B1b at XS-U ($+9.1\%$, as the caveat anticipated). Stakes read from a learned critic
+were unstable ($+13\%$ to $+77\%$), so stakes come from the model.
+
+\paragraph{Against neural baselines (B2).} Each baseline got the same learner, tape and seeds, and seven tuned
+configurations on development worlds. Met: SIW is within 2 points of the best of a network given (state, belief), a
+history network and a learned gate, in every world. The theory-based prediction also held: a ProtoSAC-style single
+library over (state, belief) is 25.1 points worse than SIW in AO-U and 12.8 in AO-E, and comparable elsewhere. A history
+network without the tracker is $+12.8\%$ to $+60.9\%$.
+
+\paragraph{Explanations (B3).} Every action equals the sum of its case contributions to $2.4\times10^{-7}$; decisions use
+2.1--2.6 effective cases, 87--100\% of them at most three; averaging-trained libraries are 18--26 points less faithful
+than SIW's, as predicted, because averaging needs distorted libraries to gather information. The fidelity clause failed
+in development (XO-U $+10.1\%$ against a 10\% bound) and held in confirmation (3.5--7.2\%).
+
+\subsection{Learning the regime model}
+
+\paragraph{Fitted trackers (C1, C1b, C1c).} The switching model is fitted from 100 exploratory episodes, supervised or by
+EM. Met in the action-revealed worlds: SIW keeps 99.7--100.4\% of its improvement over averaging, and EM recovers the
+model in every start. In the passive worlds SIW with a fitted model was $+18\%$ to $+20\%$: the fitted gains differ by
+about 0.001 where the true ones are equal, so $\kappa_{\rm crit}$ and the information weight explode ($10^6$--$10^8$)
+and SIW probes pointlessly. A cap on the weight, chosen on development worlds, repaired it (C1b, met in development);
+its tie rule picked the largest tied cap, 1000, which failed on the confirmation data seeds, whose spurious gain
+differences were larger. The corrected rule (C1c: the smallest tied cap, 30), stated before any C1c number existed, met
+its prediction on independent data: within 3 points of the exact tracker in XO-E and XO-U, for both trackers.
+
+\paragraph{How many regimes (C2).} In a nuisance world, two regimes differ only in noise and BIC keeps both (by about
+7{,}500); in a hard world, two decision-relevant regimes are learned from cautious data and BIC merges them. Choosing the
+number of regimes by return keeps one regime in the first (no cost) and two in the second, where the merged model costs
+$+3{,}498\%$ against $+23\%$. Held-out likelihood keeps two everywhere. Met in 5 of 5 data seeds for every check: for
+decisions, a regime is a distinction that changes the best action.
+
+\subsection{Three or more regimes}
+
+\paragraph{Separation (TC1).} A case-based policy over (state, belief) with similarity width $h_p$ was compared with SIW
+in AO-E and AO-U. Met in full: REC rises with the width, from $+157\%$ to the no-control cost ($+235\%$) for
+$h_p\ge0.4$, and in AO-U no width comes within 18 points of SIW. From a slightly perturbed start, steep kernels behave
+like MAP ($+3\%$ to $+8\%$) and smooth ones stay trapped ($+184\%$, $+235\%$), as P12 predicts.
+
+\paragraph{Where SIW's advantage comes from (TC2).} Over 16 action-revealed worlds (noise $\times$ stakes ratio), SIW is
+within 5\% of Bayes in 15. MAP's REC rises with the stakes ratio at every noise level, as predicted, but it does not rise
+as identification slows (at ratio 10: 41.4\%, 21.0\%, 17.8\%, 19.3\% from fast to slow), because noise inflates the
+Bayes cost. In REC terms, SIW's lead over MAP is largest with unequal stakes and \emph{fast} identification; the
+dependence on identification speed holds in absolute terms on HalfCheetah, not in relative terms in LQ.
+
+\paragraph{Three regimes (TC3, TC3b, TC3c).} SIW extends to $R$ regimes with a simplex grid, scored against an exact
+three-regime Bayes agent. In mirror-plus-inert worlds, MAP follows the inert regime while it is the most likely and never
+learns otherwise ($+66\%$, $+141\%$; P11 with three regimes), averaging is trapped ($+92\%$, $+169\%$), and SIW is within
+1.7\%. Taking the information threshold over all pairs (TC3) over-probed where two regimes push the same way ($+5.9\%$,
+$+13.8\%$); counting only pairs that can turn off (TC3b) fixed those worlds but missed a fresh world with a weak regime
+next to an inert one ($+7.2\%$). P6(b) explains the difference: an inert regime creates a slow region with a probing
+rate, not a turn-off with a threshold. With separate scales for the two (TC3c, chosen on eight development worlds), SIW is
+$+0.7\%$, $+1.0\%$, $+1.5\%$ and $+5.4\%$ on four fresh worlds (the last narrowly misses the 5\% bar), against up to
+$+29.5\%$ for the single-scale rule, and MAP is trapped by the inert regime ($+40\%$ to $+83\%$). We stopped iterating
+there to avoid overfitting the rule to these worlds.
+
+\paragraph{Theory checks (P12--P14).} The time a continuous blend waits at a 50/50 belief grows as $\log(1/\delta)/\Lambda$:
+measured slopes are within 1\% of $1/\Lambda$ for five widths ($R^2\ge0.997$), SIW and MAP leave after 2.5--2.6 steps
+from every start, and widths with $\Lambda<0$ are absorbed. A strict clause, that every episode leaves the band, failed
+in 3 of 2{,}000 episodes, so the check is recorded as 2 of 3. P13's decomposition of excess cost is exact within Monte
+Carlo error, SIW's probing cost never exceeds $\lambda I_t$, and probing is a small part of SIW's excess (0.4--1.1 of
+3.0--7.0 units). P14's step inequality holds at every step, and the excess grows quadratically in the library error.
+
+\subsection{Inventory with demand regimes (D1)}
+
+A periodic-review inventory with two demand regimes and an exact Bayes dynamic program tests SIW beyond quadratic
+costs. SIW's regret form (P10) is within 0.06\% of the Bayes DP in all three worlds and beats averaging by 0.5--2.0\% and
+MAP by 1.9--4.0\%, every paired interval excluding zero. As predicted from the one-period analysis, the curvature form
+(the quadratic surrogate) fails when shortages cost nine times holding: it is 4.6\% worse than averaging, while it is
+better than averaging with symmetric costs. Knowing the regime is worth 14--23\% here; the rule matters only while the
+belief is uncertain, so the gaps between rules are a few percent.
+
+\subsection{Simulated hedging}
+
+\paragraph{Volatility regimes (D2).} A market switching volatility between 15\% and 35\%, with nine agents (regime-aware
+ProtoHedge with each rule, single-library ProtoHedge with and without the belief, Deep Hedging with and without it, and
+true-regime references). Not met: regime information helped no learned agent, and every learned agent was worse than
+simple delta hedging. A post-hoc check showed why: a conservative fixed volatility hedges the tail as well as knowing
+the regime, so the market gives regime knowledge almost no decision value.
+
+\paragraph{Liquidity regimes (calibration only).} With trading-cost regimes signalled by quoted spreads, per-regime
+no-trade bands gain $+0.5\%$ to $+4.4\%$ of CVaR50 at realistic costs. When regimes change only the intensity of one
+continuous choice with a flat optimum, a compromise loses little. No learning run followed.
+
+\paragraph{Correlation-sign regimes (D2, calibrated).} In a cross-hedge whose minimum-variance ratio flips sign with the
+regime, knowing the regime is worth $+9.2\%$ of CVaR50 and $+25.6\%$ of CVaR5 over the best regime-blind hedge. The
+learning check passed (learners within 2.8\% of the analytic oracle with the regime known), and the pre-registered
+criterion was met: regime-aware ProtoHedge has about 7\% less tail risk than single-library ProtoHedge, and is level
+with Deep Hedging given the belief. The rule barely matters in this passive world (stakes against averaging $+0.0001$),
+and, exploratory, a single library given the belief is slightly better than per-regime libraries. Confirmed in E2.
+
+\paragraph{ProtoHedge's own benchmarks (X2).} On ProtoHedge's Black--Scholes and stochastic-volatility markets,
+regime-aware ProtoHedge with stakes weighting improves the test CVaR5 of single-library ProtoHedge by $+0.9\%$ $[0.6,
+1.1]$ and $+3.7\%$ $[2.9, 4.5]$, and beats averaging by $+2.3\%$ under stochastic volatility. It closes about half of
+ProtoHedge's gap to Deep Hedging, which keeps the thinnest tails there.
+
+\subsection{Pendulum with a hidden actuator polarity (X1, X1b)}
+
+A swing-up task whose actuator polarity switches. Case libraries match networks with the polarity known, and SIW beats
+averaging by 37--47\%. Most predictions failed: averaging is not trapped near no control, SIW does not beat a
+ProtoSAC-style single library or MAP, and SIW's gap to the oracle is 24--28\% against an allowed 15\%. Swinging reveals the
+polarity within a few steps, so every agent that uses the exact belief lies within about 2\% of the others, and their
+common gap to the oracle is the cost of detecting each switch. With a learned similarity, the single library can behave
+like MAP, so P9's fixed-shape result does not cover it. Slowing identification with tracker noise (X1b) widens SIW's lead
+over MAP with unequal stakes, as predicted (to $-1.0\%$), but only to about 1\%, because Pendulum's stakes ratio is about
+2.
+
+\subsection{HalfCheetah with a hidden, switching direction}
+
+\paragraph{Design.} The goal is to run forward or backward and switches about five times per 1{,}000-step episode; it is
+revealed only through a noisy reward-like velocity signal. One case library per direction is trained by TD3 with the
+direction known, then frozen; SIW combines them through an exact filter with a fitted velocity model. In the easy world
+the signal is clean and the stakes equal; in the hard world the signal is noisy (slow identification) and running the
+wrong way costs eight times more in one direction.
+
+\paragraph{First test (X3).} SIW was the closest rule to the oracle ($+1.1\%$) and beat MAP in 5 of 5 seeds, but the
+comparisons with the single library and averaging were not significant (2 of 4 met). The diagnosis: one episode's return
+has a standard deviation of 1{,}200--2{,}200 for library agents, so 20 test episodes were too few; and SIW's lead over
+MAP comes from probing when the cheetah stalls and the signal carries no information (MAP held a wrong belief for 103
+steps per episode, SIW for 40). All later tests used 100 episodes.
+
+\paragraph{Stakes and identification speed (X3b).} With slow identification, all four predictions held: SIW beats MAP by
+$+866$ $[585, 1{,}148]$ at stakes ratio 8, the advantage grows with the ratio ($+6$, $+108$, $+377$, $+866$), the stakes
+term is the cause ($+744$ over the same rule with equal stakes), and SIW beats averaging ($+743$). With fast
+identification, the information term is what beats MAP ($+549$).
+
+\paragraph{Against end-to-end learners (X3c, X3d, X3e).} In the hard world, learners trained there for 600k TD3 steps
+(SIW's libraries' budget) collapse to creeping backward in both regimes, avoiding the costly mistake at the price of
+never running forward: SIW beats the ProtoSAC-style library by $+1{,}226$ and the belief network by $+1{,}144$, in every
+seed (X3c, met). In the easy world they cannot be separated from SIW (X3d, not met: $+206$ and $+276$ with intervals
+covering zero), because SIW follows the quality of its seed's libraries. Pretraining the learners in the easy world and
+fine-tuning them in the hard one for twice SIW's budget leaves them 819--915 short (X3e, met).
+
+\paragraph{Fresh-seed confirmation (A5).} On ten new seeds, every verdict repeats: X3b 4/4, X3c 2/2, X3d 0/2, X3e 2/2.
+
+\paragraph{Meta-RL baselines (A1).} A recurrent TD3 agent (RL$^2$-style) and a VariBAD-style agent with a variational
+belief, each with its variant chosen on development seeds by a rule fixed in advance, plus a network trained with the
+true regime and the recurrent agent at three times the budget (Table~\ref{tab:robots}). All three predictions held: in
+the hard world SIW beats every learner, by 1{,}033--1{,}924 per episode; on the literature's protocol no learner beats
+SIW, and SIW is within 1.4\% of the oracle.
+
+\paragraph{The rule, not the cases (A6).} Per-direction networks combined by SIW beat the learners by a similar margin
+($+991$ to $+1{,}125$), and case libraries score within 2.6--5.1\% of networks: the advantage comes from the combination
+rule, and interpretable actors cost little.
+
+\paragraph{A fitted tracker (E3).} EM on 30 exploratory episodes recovers the signal model (gains within 7\%, noise within
+1\%). SIW with the fitted tracker keeps 99\% of its gain over averaging in the hard world; in the easy world, where that
+gain is small, it keeps 52\% (2 of 3 met).
+
+\paragraph{Without direction labels (M3).} Libraries trained under switching with the direction hidden, routed by the
+belief, are better direction experts than labelled ones, but their gaits do not blend: torque averages of two good gaits
+run badly, so SIW chooses among whole library actions for them (the remark after P10). On fresh seeds all three
+predictions held: label-free SIW beats the label-free learners by $+660$ and $+793$, beats averaging and MAP over the same
+libraries, and is within 8.5\% of labelled SIW in the easy world. Labels are still worth about 370 per episode in the
+hard world.
+
+\paragraph{Interpretability (D1, D2).} Each decision is an exact sum of case contributions. SIW uses 2.0--2.4 effective
+cases, against 2.7--4.3 for the single library, and those cases drive the action: removing each decision's top case lowers
+the easy-world return from 3{,}318 to 1{,}357. After a switch, SIW's belief moves as fast as MAP's while it keeps about a
+quarter of its weight on the other library, its hedge, and its speed in the new direction leads MAP's by 0.3--0.5 m/s.
+
+\subsection{Ant with four hidden directions (A2)}
+
+\paragraph{Development.} With fast identification, every blending rule is at or above the oracle on Ant. With slow
+identification, SIW, the stakes blend and averaging fall to the no-control level: blending four opposite gaits under a
+spread belief leaves the ant standing, and a standing ant reveals nothing, a four-way turn-off. SIW's one-step
+information term does not escape it, because one step of any gait barely changes the ant's velocity. An information term
+over a horizon of $H$ steps, with $H$ chosen on development episodes, does (2{,}447 against 979).
+
+\paragraph{Confirmation.} On ten fresh seeds, all six predictions held. In the hard world, horizon SIW scores 1{,}778,
+against 911--1{,}200 for the other rules and 938--1{,}000 for the learners: $+867$ over MAP, $+747$ over cost-sensitive
+MAP, $+510$ over one-step SIW, and $+777$ to $+840$ over the learners, in every seed. In the easy world SIW (2{,}468) is
+within 5\% of the oracle and no learner beats it. The development-chosen horizon is mostly 1 in the easy world and 20 in
+the hard one.
+
+\subsection{Real data: hedging and allocation}
+
+\paragraph{Does the regime change which hedger wins? (I5).} On the ProtoHedge empirical study's test outcomes (10
+underlyings, European and Asian calls, 2022--2024), a two-state return HMM fitted on training years labels each test
+episode calm or volatile. ProtoHedge's tail-risk advantage over Deep Hedging depends on the regime: for European calls it
+is $+0.027$ when calm and $+0.008$ when volatile (contrast $-0.018$ $[-0.029,-0.004]$). The regime changes which hedger
+wins, which motivated regime-aware hedging.
+
+\paragraph{An audit of the study's scoring.} We found that the study trained its models in a world with time step 0.02
+but scored them in one with step $1/252$, so a time-left feature was five times too small at scoring. Scored consistently,
+the study's tail-risk headline over Deep Hedging shrinks by 40--90\%; the mean-gain advantage survives. Rerun on the
+consistent outcomes, the I5 regime dependence becomes clear for all four model and payoff combinations. All hedging
+results below use consistent scoring.
+
+\paragraph{Volatility regimes and the spot hedge (D3).} A calibration before any learning showed that regime-specific
+hedge ratios, fitted on 2005--2018, lose 7.7\% of validation CVaR5 $[-16.0, -2.8]$ against their regime-blind
+counterpart: they learn the training years' ``hedge less when volatile'', which fails when the volatile 2020 period ends
+in a rally. The pre-registered non-inferiority comparison then failed: regime-aware ProtoHedge is 3.8\% worse than
+single-library ProtoHedge in test CVaR5, the loss sitting in calm-start episodes. Scored consistently, every learned
+hedger trained on CVaR50 had fatter test tails than plain delta hedging.
+
+\paragraph{Market regimes and allocation (X4, calibration only).} On public Fama--French daily data, a regime model fitted
+on 1927--1990 and scored on 1991--2007 gives regime timing no value over holding the market, and stakes weighting no
+value over averaging. No learning run followed; 2008 onward remains untouched.
+
+\paragraph{Smile-dynamics regimes (R1, calibration only).} Regimes in how implied volatility moves with the spot are real
+(in 9 of 10 underlyings the turbulent regime has a steeper spot--vol slope), but they move the minimum-variance hedge
+ratio by only 0.02--0.03. The regime-conditioned hedge is $-2.1\%$ $[-7.3, +1.4]$ against the regime-blind one in
+validation CVaR5, a documented null by the pre-registered rule.
+
+\paragraph{Rebuilt hedging comparison (R3).} On the corrected option panel (SPY, QQQ, IWM, XLF; total-return hedges;
+CVaR5 objective; confirmation window 2022 to August 2025), all three predictions failed. Regime-aware ProtoHedge does not
+beat single-library ProtoHedge (the selected regime arm is 13 basis points worse), and the pre-registered relative
+statistic proved unstable because tail episodes are few and clustered. In absolute gaps (basis points of the initial
+spot, post hoc), case-based ProtoHedge leads delta and minimum-variance hedging in all four tickers, by 56 and 97 basis
+points in 2025, with intervals that include zero.
+
+\subsection{Real data: energy storage (R2, calibration only)}
+
+On South Australian electricity prices, a three-state price HMM finds clear regimes (oversupply with negative prices,
+base, scarcity) that change the best battery dispatch, but the latest price reveals the regime almost at once: filtered
+and smoothed regimes agree on 91\% of half-hours. A regime-forecast policy adds $+1.7\%$ $[-2.4, +4.9]$ of validation
+profit over a persistence forecast that conditions on the latest price, a documented null.
+
+\subsection{Real data: inventory}
+
+\paragraph{Calibration (R4, R4b).} On 200 Walmart M5 item--store series (validation year 2014), a Poisson regime filter
+with a censored likelihood and stakes-weighted stock levels is 25\% cheaper than standard adaptive forecasting, which
+falls into the censoring trap (zero stock on 17--83\% of days). The gain comes from tracking the regime: SIW's information
+term, chosen by validation, adds nothing (R4b, 1 of 3 predictions), because stockouts are themselves informative and the
+fitted demand states last days. The stakes rule beats MAP everywhere.
+
+\paragraph{Untouched test (R4c).} On 400 series and 507 test days (2015-01-01 to 2016-05-22) that no analysis had read,
+the case-library policy is 31.3\% cheaper than a gradient-boosted quantile forecaster ($[27.9, 34.6]$; met), 31--39\%
+cheaper than standard practice, and level with boosting trained on censored histories or given the belief (Table~\ref{tab:inventory}).
+
+\paragraph{The non-stationary newsvendor (R5, R5b, R5c).} Against the published methods (moving and shrinking windows,
+detection with restarts, Kaplan--Meier SAA) on their public datasets and two retail panels, critical ratio 0.7. A first
+method with regimes on the level of demand (R5) beat the restart algorithm on all four datasets but the best published
+method on only two of four, failing on trending epidemic series. The level-tracking variant (R5c), frozen on two
+development series, then gave: Rossmann $+14.4\%$ against the best published method (met), COVID-19 testing in 55
+countries $-0.7\%$, and M5 items $-8.7\%$ (the pre-registered prediction for both retail panels failed on M5).
+
+\paragraph{Equal information (R5d).} The censored baselines of R5b and R5c had been censored from day 1 while our method
+saw the 60-day burn-in uncensored, an advantage we found and corrected. With equal information, and with Kaplan--Meier
+windows and the subgradient method of~\cite{huh2009nonparametric} added and tuned in hindsight, ours beats the published
+censored methods as specified on every panel (Kaplan--Meier SAA by 10.3\% on Rossmann and 47.4\% on the countries;
+\todo{M5}), and beats the best baseline tuned in hindsight by 1.6\% on Rossmann but loses to a 7-day Kaplan--Meier window
+by 25\% on the countries. Two amendments, both made before the later panels ran and both strengthening the baselines,
+added online weekday factors and widened two grids whose optimum sat at an edge.
+
+\paragraph{What the regimes add (R5e).} The same policy with one regime instead of four costs 11.1\% more on Rossmann
+with demand observed ($[10.7, 11.4]$) and 4.3\% more with only sales; on the countries 3.5\% and 2.1\% (the latter not
+significant); \todo{M5}.
+
+\paragraph{Simple baselines tuned in hindsight (R5f).} With demand observed, moving windows of 7--112 days, exponential
+smoothing and quantile tracking, each tuned on the evaluation data, were added. On Rossmann, weekday-adjusted smoothing
+with constant 0.7 is 4.4\% cheaper than ours (not met); ours still beats tuned windows by 12.9\% and tuned quantile
+tracking by 9.6\%.
+
+\paragraph{Symmetric tuning (R8, R8b).} Tuning our method's level speed the same way does not close the uncensored gap
+(our best speed, 0.1, stays 3.5\% behind tuned smoothing), but with only sales observed it widens our lead: 4.9\% over the
+best baseline when every method is tuned on all stores, and 5.0\% $[4.3, 5.8]$ when every method is tuned on 30\% of the
+stores and evaluated on the other 70\% (between $+4.3\%$ and $+5.1\%$ over 20 random splits). On the countries, short
+windows win under both protocols.
+
+\paragraph{Online weekday offsets on fresh panels (R9).} \todo{Pending: R5c with weekday offsets re-estimated online,
+confirmed on M5 store--department and item--state panels.}
+
+\paragraph{Lost sales with lead times (R6, R6b).} On Zipkin's model with 600 M5 items (lead times 1, 2, 4; penalties 4,
+9, 19), a Poisson-HMM forecaster lost to the Kaplan--Meier moving window by 2--12\% in every setting, and the frozen
+newsvendor forecaster by 4--17\%; HDPO trails the window in eight of nine settings. Both of our forecasters are
+misspecified for intermittent counts, in opposite directions (fill rates 0.81 and 0.91 against the window's 0.87).
