@@ -1,0 +1,4 @@
+dataset,setting,comparison,cost_reduction,lo,hi,series_better
+rossmann,unc,"v2 vs v1 (R5c, fixed offsets)",0.07187056843654571,0.06854404449332463,0.07541466446453136,1059/1115
+rossmann,unc,v2 vs published as specified (mwsqrt_adj),0.20571677933817967,0.2020579238230673,0.20954873624641573,1115/1115
+rossmann,unc,v2 vs best tuned in hindsight (es_0.7_adj),0.03148973622884088,0.029564737844599672,0.03345800085009826,983/1115

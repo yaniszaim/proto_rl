@@ -3265,3 +3265,18 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - **X5-4:** ours beats ProtoHedge (lower bound > 0) in at least 3 of the 4 worlds.
   - Reported without prediction: against averaging and against Deep Hedging.
 - **Expectation, written now.** X2's +3.7% may shrink on fresh paths, but should stay positive. At vol-of-vol 1.0, the gain should be clearly larger. Deep Hedging may still have the thinnest tails.
+
+## 2026-11-07 — X5-1 outcome (interim: the other three worlds still running); R9 exploratory, Rossmann with demand observed
+
+- **X5-1 met.** In X2's world (stochastic volatility, vol-of-vol 0.5), on fresh seeds 3–5 and fresh paths, regime-aware ProtoHedge beats single-library ProtoHedge on test CVaR5 by **+6.4% [+5.4, +7.3]** (bootstrap over 20,000 test paths, CVaR averaged over seeds).
+  - CVaR5: ours −0.1567 (seeds −0.155, −0.156, −0.159), ProtoHedge −0.1674 (−0.162, −0.168, −0.172). Ours is better on every seed and varies less across seeds.
+  - The mean P&L is unchanged (−0.0466 vs −0.0468), so the gain is in the tail, not bought with the mean. CVaR50 is −0.0796 vs −0.0821.
+  - The HMM's volatilities on training returns are 18.4% and 22.0%.
+  - Larger than X2's +3.7% on the original seeds. Both are within the spread one would expect from seed variation in ProtoHedge itself (its CVaR5 ranges over 0.011 across our three seeds).
+  - X5-2 to X5-4 are graded when the other worlds finish. Nothing in the protocol changes.
+- **R9 exploratory (labelled so in R9's pre-registration): v2 on Rossmann, demand observed, α = 0.3 (not tuned).** The online weekday offsets close the gap to tuned smoothing on the stores:
+  - v2 vs v1 (R5c): **+7.2% [+6.9, +7.5]**, 1059/1115 stores cheaper;
+  - v2 vs the best published method as specified (√T window, weekday-adjusted): +20.6% [+20.2, +21.0], all 1115 stores;
+  - v2 vs the best family tuned in hindsight over all stores (exponential smoothing α = 0.7, weekday-adjusted): **+3.1% [+3.0, +3.3]**, 983/1115 stores. Before this change we lost to it by 3.5–4.4%.
+  - **Caveat, as pre-registered.** Rossmann motivated the change, so this is exploratory. The confirmatory tests are R9-1..R9-5 on the fresh M5 panels; R9-2 (store×department, uncensored) already shows +8.9% against published.
+  - The censored Rossmann run and the countries are still running.
