@@ -47,3 +47,30 @@ class RegimeProtoHedgeAgent(nn.Module):
     @property
     def prototypes(self):                                                         # for the gym's optional regularisers
         return torch.cat([lib.prototypes for lib in self.libraries], 0)
+
+
+class MultiRegimeProtoHedgeAgent(RegimeProtoHedgeAgent):
+    """RegimeProtoHedgeAgent with R >= 2 regimes: the last R feature columns are the belief b = (b_1, ..., b_R).
+    stakes: c_i proportional to b_i k_i (k_i = regime i's return variance); avg: c = b; map: one-hot on argmax b.
+    For R = 2 with b = (1 - p, p) it is the two-regime agent."""
+
+    def __init__(self, libraries: list, rule: str, stakes):
+        super().__init__(libraries, rule, stakes)
+        self.R = len(libraries)
+
+    def decision_weights(self, b: torch.Tensor) -> torch.Tensor:
+        if self.rule == "stakes":
+            w = b * self.stakes
+            return w / w.sum(-1, keepdim=True)
+        if self.rule == "avg":
+            return b / b.sum(-1, keepdim=True)
+        return torch.nn.functional.one_hot(b.argmax(-1), self.R).to(b.dtype)
+
+    def forward(self, features, return_weights=False):
+        market, b = features[..., :-self.R], features[..., -self.R:]
+        mus = torch.stack([lib(market) for lib in self.libraries], -1)           # (..., n_inst, R)
+        c = self.decision_weights(b)                                              # (..., R)
+        action = (mus * c.unsqueeze(-2)).sum(-1)
+        if return_weights:
+            return action, c
+        return action

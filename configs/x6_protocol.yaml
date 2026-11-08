@@ -1,0 +1,16 @@
+# X6 protocol: ProtoHedge's own configuration (Faloughi, Guo & Luk, ICAIF 2025, Table 1). Written 2026-11-08 BEFORE any
+# X6 run (only 2-epoch timing and smoke tests, whose outputs are not used). Do not edit after the run.
+# Everything not listed is X2's design (scripts/run_x2_protohedge_sim.py): delta-hedge cases chosen by k-medoids, a
+# 2-state Gaussian HMM on training returns filtered causally, the stakes rule c_i proportional to b_i sigma_i^2, the
+# study's CVaR objective (CVaR at 50%, the paper's training utility, batch 32, Adam 1e-3) and checkpoint selection.
+worlds:
+  BS: {overrides: {black_scholes: true}, K: 100}     # the paper's Black-Scholes world and number of prototypes
+  SV: {overrides: {}, K: 500}                        # the simple world's stochastic volatility (vol-of-vol 0.5)
+world: {steps: 20, dt: 0.02}                         # the paper: 20 steps per sample, dt = 0.02
+sizes: {train: 10000, val: 1000, test: 20000}        # the paper: 10,000 / 1,000; a large fresh test set
+world_seeds: {train: 321, val: 322, test: 323}       # fresh (X2: 301-303; X5: 311-313)
+epochs: 800                                          # the paper
+seeds: [6, 7, 8, 9, 10]                              # fresh (X2: 0-2; X5: 3-5)
+agents: [dh_none, proto_single, regime_stakes, regime_avg, r3_stakes, small_single, small_stakes]
+main_agents: [dh_none, proto_single, regime_stakes, regime_avg]    # both worlds
+settings_agents: [r3_stakes, small_single, small_stakes]           # stochastic volatility only

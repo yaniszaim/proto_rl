@@ -3408,3 +3408,44 @@ v2 at α ∈ {0.1, 0.3, 0.5} and every baseline family tuned on 30% of the store
 - **Demand observed:** v2 (α 0.3) vs ES 0.7 (weekday-adjusted): **+3.2% [+3.0, +3.5]**, 693/781 stores. Under the same protocol v1 was 3.5% behind (R8b-1 not met).
 - **Only sales observed:** v2 (α 0.1) vs AIM (constant step 0.1, online factors): **+7.4% [+6.9, +7.9]**, 694/781. v1 was +5.0% (R8b-2).
 - So with weekday offsets updated online, our method leads on Rossmann in both settings under fair tuning. Exploratory; the confirmatory evidence is R9's fresh M5 panels, where the uncensored lead under this protocol is +1.8% [−2.0, +4.4] (store × dept.) and +3.8% [+3.0, +4.7] (item × state).
+
+## 2026-11-08 — X6 pre-registration: ProtoHedge's own configuration. Reproduce the paper's gap to Deep Hedging, then test regime-aware ProtoHedge there (before any X6 run)
+
+- **Researcher's request.** Check that our ProtoHedge and Deep Hedging match the gap the ProtoHedge paper reports, and only then confirm our improvement over ProtoHedge, in both Black–Scholes and stochastic volatility, testing different settings of our model.
+- **Why our setup may not reproduce the paper.** The ProtoHedge paper (Faloughi, Guo & Luk, ICAIF 2025, Tables 1–2) uses a different configuration from X2/X5:
+  - 20 steps of dt = 0.02, where we used 10;
+  - 800 epochs, where we used 400;
+  - K = 100 (Black–Scholes) or 500 (stochastic volatility) prototypes, where we used 16;
+  - it reports CVaR at 50%, its training objective, where we graded CVaR5.
+  - Batch size 32, Adam 1e-3, the CVaR50 objective and the world's other parameters (costs, trade bounds, a 4-step option, vol 0.2, vol-of-vol 0.5, mean reversion 2.0 / 0.1) already match.
+- **The gap we have, and the gap the paper reports.** In X5's default world (16 cases, 10 steps), ProtoHedge's CVaR50 is 7.6% worse than Deep Hedging's (−0.0821 against −0.0763). The paper reports −0.33%, and −0.40% in Black–Scholes. So X2/X5 compared against a ProtoHedge much weaker than the published one, and their gains may not survive against the published configuration.
+- **Design** (`configs/x6_protocol.yaml`, `scripts/run_x6_protohedge_paper.py`; the timing and smoke tests are not used):
+  - Worlds: the paper's Table 1, i.e. the simple world with 20 steps, in Black–Scholes (K = 100) and stochastic volatility (K = 500).
+  - Paths: 10,000 training, 1,000 validation, 20,000 test; fresh path seeds 321–323.
+  - Training: 800 epochs; fresh model seeds 6–10.
+  - Every case-based agent has the same total number of cases K.
+- **Agents.**
+  - Main, both worlds:
+    - Deep Hedging;
+    - ProtoHedge with K cases;
+    - regime-aware ProtoHedge, two regime libraries of K/2 with the stakes rule;
+    - the same libraries averaged.
+  - Settings of our model (stochastic volatility only):
+    - three regimes with libraries of about K/3 (a 3-state HMM; `MultiRegimeProtoHedgeAgent`, which equals the two-regime agent at R = 2, checked);
+    - X5's library size: 8 cases per regime against a 16-case ProtoHedge.
+- **Grading.** Relative change in CVaR_α, with CVaR averaged over the 5 seeds; + = less risk. Bootstrap over test paths (2000 replicates, seed [20261108, world]).
+- **Gate X6-0 (replication).** In each world, ProtoHedge's test CVaR50 point estimate is within 1% of Deep Hedging's ((PH − DH)/|DH| > −1%; paper: −0.40%, −0.33%). If the gate fails in a world, that world's X6-1 to X6-3 are reported, but they are not a test in the paper's regime. The failure itself is reported as a failure to reproduce the published gap.
+- **Predictions** (regime-aware ProtoHedge with the stakes rule against ProtoHedge):
+  - **X6-1 (primary), stochastic volatility:** less tail risk in CVaR5, lower bound > 0.
+  - **X6-2, stochastic volatility:** non-inferior in CVaR50, the paper's metric (lower bound > −1%).
+  - **X6-3, Black–Scholes:** non-inferior in CVaR5 (lower bound > −1%).
+  - **X6-4, stochastic volatility, X5's library size:** 8 cases per regime beat a 16-case ProtoHedge in CVaR5, lower bound > 0. This is X5-1 at the paper's horizon.
+- **Reported without prediction:**
+  - every agent against Deep Hedging;
+  - stakes against averaging;
+  - three regimes against two and against ProtoHedge;
+  - ProtoHedge with K cases against 16;
+  - CVaR1 (the paper's tail metric in its Figure 2) and the mean;
+  - our absolute CVaR50 levels against the paper's implied utilities (Deep Hedging about −0.058 in Black–Scholes and −0.090 in stochastic volatility).
+- **Expectation, written now.** A 500-case ProtoHedge should be much closer to Deep Hedging, leaving less room for regime libraries. I expect the gate to pass or nearly pass in Black–Scholes, and X6-1's gain to be smaller than X5's +6.4%, possibly not significant. If it vanishes, the improvement over ProtoHedge claimed in the paper is limited to small libraries, and the paper must say so.
+- **Compute.** 55 runs, about 130 CPU-hours (timing test: 12 s per epoch for a 500-case ProtoHedge, 18 s for the regime agent, 2.5 s for Deep Hedging, plus about 15 minutes of setup). Run on 8 workers through `configs/lanes/x6.txt`.
