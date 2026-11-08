@@ -331,8 +331,22 @@ best baseline when every method is tuned on all stores, and 5.0\% $[4.3, 5.8]$ w
 stores and evaluated on the other 70\% (between $+4.3\%$ and $+5.1\%$ over 20 random splits). On the countries, short
 windows win under both protocols.
 
-\paragraph{Online weekday offsets on fresh panels (R9).} \todo{Pending: R5c with weekday offsets re-estimated online,
-confirmed on M5 store--department and item--state panels.}
+\paragraph{Online weekday offsets on fresh panels (R9).} R5c with its weekday offsets re-estimated every 7 days from the
+observed history (demand, or sales when censored), as the baselines' online factors are, and nothing else changed (v2).
+Fresh panels from the M5 hierarchy: all 70 store--department series and 600 item--state series (seed 2, burn-in mean
+3--300 units a day). R9-1 (primary; with only sales observed, v2 beats the best published censored method as specified
+on each panel) is not met: $+19.3\%$ $[17.7, 20.9]$ on item--state series (522 of 600), but $+2.4\%$ $[-2.1, 5.4]$ on
+store--department series. R9-2 (the same with demand observed) is met: $+8.9\%$ $[5.9, 12.3]$ and $+6.2\%$ $[5.2, 7.2]$.
+R9-5 (censored, every method tuned on 30\% of the series) is not met: $+1.2\%$ $[-4.1, 5.3]$ on store--department series.
+On store--department series v2 beats v1 by 6.1\% $[5.2, 7.0]$ with demand observed and 4.5\% $[3.2, 5.7]$ with only
+sales; the regimes help with demand observed ($+1.3\%$ $[0.3, 2.7]$) and cost 1.7\% $[1.0, 2.5]$ with only sales.
+\todo{R9-3 (v2 beats v1 in 3 of 4 cells) and R9-4 (four regimes beat one in 3 of 4 cells) wait for the item--state
+ablations.} Reported without prediction: against families tuned in hindsight, v2 is $+0.5\%$ $[-1.6, 2.1]$ and $+2.0\%$
+$[1.3, 2.9]$ with demand observed, $-1.6\%$ $[-5.3, 1.1]$ and $+0.2\%$ $[-0.6, 1.2]$ with only sales (store--department,
+item--state). Exploratory, on the panels that motivated the change: on Rossmann v2 beats v1 by 7.2\% and 1.6\%, and the
+best family tuned in hindsight by $+3.1\%$ $[3.0, 3.3]$ (exponential smoothing 0.7, weekday-adjusted) and $+3.1\%$ $[2.7,
+3.5]$ (AIM); on the countries it beats v1 by 17.4\% and 10.8\% but loses to a tuned 7-day window by 11.7\% and 11.8\%, and
+by 13.7\% and 12.8\% when both are tuned on 30\% of the countries (faster speeds do not help).
 
 \paragraph{Lost sales with lead times (R6, R6b).} On Zipkin's model with 600 M5 items (lead times 1, 2, 4; penalties 4,
 9, 19), a Poisson-HMM forecaster lost to the Kaplan--Meier moving window by 2--12\% in every setting, and the frozen
