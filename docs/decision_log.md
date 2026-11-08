@@ -3337,3 +3337,22 @@ Test CVaR5 change of regime-aware ProtoHedge (stakes) against single-library Pro
   - Where the volatility varies more, the hedge already sees the implied volatility, and two volatility states add nothing over it. This is the same reason as in the four real-data hedging nulls.
   - The paper must state the gain as specific to that benchmark, not as growing with stochastic volatility.
 - Regime averaging and Deep Hedging (reported without prediction) are still running.
+
+## 2026-11-08 — R7 outcome: reproduction passes; R7-1 narrowly not met (−2.33%), R7-2 met (+15.4%)
+
+Test profit per period on HDPO's Favorita benchmark (32,768 weekly traces, scored weeks 150–170), seed-averaged:
+
+| Method | Dev | Test | Test, % of just-in-time |
+|---|---|---|---|
+| Just-in-time oracle | 467.97 | 442.49 | 100% |
+| HDPO (3 seeds) | 389.31 | 358.82 | 81.1% |
+| Case-based order-up-to policy, 64 real cases (3 seeds) | 380.68 | 350.45 | 79.2% |
+| Published newsvendor heuristic | 349.31 | 303.78 | 68.7% |
+
+- **Reproduction check passes.** HDPO reaches 83.2% of just-in-time on dev and 81.1% on test; the paper reports 81.3% (Table 13). The reimplementation is faithful.
+- **R7-1 not met, narrowly:** case vs HDPO **−2.33% [−2.44, −2.23]**. The lower bound is below −2%.
+  - It is a plateau, not a compute cap. Two case seeds reached the 1,000-epoch cap, but their dev profit had gained only about 0.2 over the last 300 epochs. The third stopped early at 711.
+  - The three seeds agree within 0.15 on test (350.38–350.52); HDPO's within 0.3.
+- **R7-2 met:** case vs the published newsvendor heuristic **+15.4% [+15.1, +15.7]**.
+- **Reading.** On the current neural method's own real-data benchmark, an interpretable policy whose every order is an exact combination of 64 real training situations keeps 97.7% of HDPO's profit. It closes 85% of the gap between the published heuristic and HDPO. The pre-registered 2% margin is missed by a third of a point.
+- Training time includes the 4-hour pause on 7–8 November (no effect on results).
