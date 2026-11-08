@@ -163,6 +163,18 @@ regime-aware ProtoHedge with stakes weighting improves the test CVaR5 of single-
 1.1]$ and $+3.7\%$ $[2.9, 4.5]$, and beats averaging by $+2.3\%$ under stochastic volatility. It closes about half of
 ProtoHedge's gap to Deep Hedging, which keeps the thinnest tails there.
 
+\paragraph{Fresh seeds and the strength of stochastic volatility (X5).} X2's design unchanged, with fresh model seeds
+(3--5) and fresh path seeds, in Black--Scholes and the stochastic-volatility world at vol-of-vol 0.25, 0.5 (X2's, the
+default) and 1.0. Test CVaR5 change of regime-aware ProtoHedge against single-library ProtoHedge: Black--Scholes
+$-0.1\%$ $[-0.4, 0.2]$; 0.25: $-0.5\%$ $[-0.8, -0.3]$; 0.5: $+6.4\%$ $[5.4, 7.3]$; 1.0: $-0.2\%$ $[-0.8, 0.5]$. The mean
+P\&L is equal in every world. X5-1 (the gain reproduces in X2's world) and X5-3 (Black--Scholes non-inferior, lower bound
+above $-1\%$) are met. X5-2 (the gain is larger at vol-of-vol 1.0 than at 0.25: $+0.3\%$ $[-0.3, 1.1]$) and X5-4 (a gain in
+at least 3 of the 4 worlds) are not. The fitted volatility states are 19.3/19.4\%, 18.8/20.5\%, 18.4/22.0\% and
+14.8/31.5\%. In Black--Scholes and at 0.25 no test path ends in the volatile state, so the agent is in effect one
+8-case library. At 1.0, on the paths that end in the volatile state, the two hedgers have the same tail (CVaR5 $-0.220$
+and $-0.224$), whereas in the default world ours is much better there ($-0.156$ against $-0.188$).
+\todo{Averaging and Deep Hedging in the four worlds: running.}
+
 \subsection{Pendulum with a hidden actuator polarity (X1, X1b)}
 
 A swing-up task whose actuator polarity switches. Case libraries match networks with the polarity known, and SIW beats

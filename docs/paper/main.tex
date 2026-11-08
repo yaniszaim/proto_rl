@@ -69,8 +69,10 @@ stores and tested on others, it still beats the best baseline by 5\% when only s
 is better when demand is observed; on intermittent Walmart items, notably with lead times, a Kaplan--Meier window is
 best. On 17
 months of held-out Walmart sales the policy matches gradient-boosted forecasters and beats standard practice by
-31--39\%. In option hedging and battery storage, where regimes barely
-change the right action or are revealed at once, regime awareness adds little, as the theory predicts. Every action
+31--39\%. On ProtoHedge's own stochastic-volatility benchmark, regime-aware ProtoHedge has 4--6\% less tail risk
+than ProtoHedge on two independent sets of seeds and paths, but not when the vol-of-vol is halved or doubled. In real
+option hedging and battery storage, where regimes barely change the right action or are revealed at once, regime
+awareness adds little, as the theory predicts. Every action
 remains an exact combination of real cases.
 \end{abstract}
 
@@ -345,7 +347,13 @@ ProtoHedge~\cite{faloughi2025protohedge} hedges a call with a case library train
 simulated benchmarks, regime-aware ProtoHedge (one library per volatility regime, combined by the stakes rule, which SIW
 reduces to when trades do not move prices, P4) improves single-library ProtoHedge's test CVaR5 by $+0.9\%$ $[0.6, 1.1]$
 under Black--Scholes, where there are no regimes, and by $+3.7\%$ $[2.9, 4.5]$ under stochastic volatility. There it also
-beats averaging by $+2.3\%$ and closes about half of ProtoHedge's gap to Deep Hedging~\cite{buehler2019deep}. In a
+beats averaging by $+2.3\%$ and closes about half of ProtoHedge's gap to Deep Hedging~\cite{buehler2019deep}. On fresh
+seeds and fresh paths the stochastic-volatility gain reproduces and is larger, $+6.4\%$ $[5.4, 7.3]$, with the same mean
+P\&L, and Black--Scholes stays level ($-0.1\%$, $[-0.4, 0.2]$). But the gain is specific to that benchmark. We predicted
+that it would grow as volatility varies more, and it does not: with the vol-of-vol halved or doubled it vanishes
+($-0.5\%$ and $-0.2\%$). With the vol-of-vol halved, the two fitted volatility states barely differ and the agent acts as
+one library. With it doubled they differ (15\% and 32\%), but the hedge's features (option prices and deltas) already
+reflect the implied volatility, which is a likely reason the regime adds nothing there. In a
 calibrated market whose minimum-variance hedge flips sign with a correlation regime, regime-aware ProtoHedge has 7\%
 less tail risk than the single library and matches Deep Hedging given the belief. In a market where volatility regimes
 barely change the best hedge, no learned agent gains from the regime.
@@ -545,12 +553,12 @@ Domain & Action & Slow & Lopsided & Gain over the strongest\\
 Exact Bayes, AO & yes & by acting & both & SIW within 2\% of Bayes; averaging $+239\%$\\
 Robots, hard & yes & yes & yes & $+780$ to $+1{,}920$ return\\
 Robots, standard & yes & no & no & tie\\
-Newsvendor, Rossmann & yes & partly & yes & regimes $+11\%$ over none; $-4\%$ vs tuned smoothing\\
+Newsvendor, Rossmann & yes & partly & yes & regimes $+11\%$ over none; $-4\%$ vs tuned smoothing ($+3\%$ with online offsets, exploratory)\\
 Newsvendor, sales only & yes & yes & yes & regimes $+4\%$ over none; $+2\%$ vs best tuned\\
 Inventory, M5 & yes & partly & yes & $\approx$ best learner\\
 Lead times, M5 & yes & partly & yes & none (window best)\\
 Hedging, correlation flip (sim.) & yes & partly & yes & $+7\%$ CVaR5 over one library\\
-Hedging, stoch.\ volatility (sim.) & barely & partly & yes & $+3.7\%$ CVaR5 over ProtoHedge\\
+Hedging, stoch.\ volatility (sim.) & barely & partly & yes & $+3.7$/$+6.4\%$ CVaR5 over ProtoHedge (default world only)\\
 Option hedging (real) & barely & partly & yes & none\\
 Battery storage & yes & no & yes & $+1.7\%$ (n.s.)\\
 \bottomrule
