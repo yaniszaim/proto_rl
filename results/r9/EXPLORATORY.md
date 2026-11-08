@@ -13,6 +13,8 @@ Exploratory: these panels motivated the change. Positive = v2 cheaper.
 | owid_countries | unc | v2 vs v1 (R5c, fixed offsets) | +17.4% | [+11.9%, +23.4%] | 54/55 |
 | owid_countries | unc | v2 vs published as specified (mwsqrt_adj) | +30.1% | [+16.7%, +40.2%] | 54/55 |
 | owid_countries | unc | v2 vs best tuned in hindsight (mw7_adj) | -11.7% | [-25.1%, -1.3%] | 30/55 |
+| owid_countries | unc | v2 (v2_K4_a0.3_unc) vs best (mw7_adj), both tuned on 30% | -13.7% | [-29.0%, -0.2%] | 24/39 |
 | owid_countries | cens | v2 vs v1 (R5c, fixed offsets) | +10.8% | [+2.9%, +19.4%] | 53/55 |
 | owid_countries | cens | v2 vs published as specified (km_mw_onl) | +11.9% | [+6.0%, +19.0%] | 42/55 |
 | owid_countries | cens | v2 vs best tuned in hindsight (km_w7_onl) | -11.8% | [-16.1%, -6.7%] | 16/55 |
+| owid_countries | cens | v2 (v2_K4_a0.3_cens) vs best (km_w7_onl), both tuned on 30% | -12.8% | [-17.0%, -8.3%] | 11/39 |
