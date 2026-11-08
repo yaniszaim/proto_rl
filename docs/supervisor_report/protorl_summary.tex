@@ -95,7 +95,7 @@ competitive.} All results were repeated on new seeds or held-out data.
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=0.58\textwidth]{../../results/a5/x3e/hard_world_summary.png}
+\includegraphics[width=0.54\textwidth]{../../results/a5/x3e/hard_world_summary.png}
 \caption{HalfCheetah with a hidden goal (forward or backward) that switches about five times per episode and is
 identified slowly; running the wrong way costs eight times more when the goal is backward. Learners (orange) see the
 exact belief, except the recurrent and VariBAD-style agents, which learn their own.}
@@ -125,7 +125,8 @@ Walmart panels. \emph{Only sales observed} (every method gets the same uncensore
 published censored-demand methods on Rossmann and COVID-19, a tie on Walmart items; with every method, ours included,
 tuned on 30\% of the stores and tested on the rest, 5\% cheaper than the best on Rossmann ($[4.3, 5.8]$), while short
 windows win on COVID-19. \emph{The regimes} add 11\% on Rossmann (4\% with sales only) and nothing on Walmart items.
-\emph{With lead times}, a Kaplan--Meier window beats our forecasters and a deep-learning policy (HDPO). Hedging: 4--6\% less tail
+\emph{With lead times}, a Kaplan--Meier window beats our forecasters and a deep-learning policy (HDPO). On HDPO's own
+benchmark, a case-based policy keeps 98\% of its profit (2\% margin missed by 0.3 points), 15\% above the heuristic. Hedging: 4--6\% less tail
 risk than ProtoHedge on its stochastic-volatility benchmark (two seed sets), none at other vol-of-vol or on real options.
 
 \textbf{5. Are the explanations good?}
@@ -133,9 +134,8 @@ Every action is an exact combination of real cases: about two per robot decision
 order. Removing each robot decision's top case cuts the return from 3,318 to 1,357.
 
 \textbf{6. What did not work?}
-The information term on real demand (stockouts are informative; demand regimes last days); regime-aware hedging on real
-options, in four attempts; batteries, where prices reveal the regime at once; and our demand tracker on fast trends (COVID-19)
-and intermittent counts.
+The information term on real demand; regime-aware hedging on real options (four attempts); batteries, where prices
+reveal the regime at once; our demand tracker on fast trends and intermittent counts.
 
 \clearpage
 \section{Next Steps}
@@ -153,12 +153,6 @@ review round and a shorter main text.\par
 smoothing tuned on the test data, but a short window still wins on fast trends.\par
 \emph{Test:} put the regime-aware case libraries on top of the best simple forecaster, with its speed chosen online
 (no test-set tuning), and confirm on fresh series.
-
-\item \textbf{A published deep-learning inventory benchmark.}\par
-\emph{Problem:} reviewers will ask how an interpretable policy compares with the current neural method (HDPO) on
-its own real-data benchmark (Favorita grocery sales, public code and data).\par
-\emph{Test:} a case-based ordering policy trained the same way: within 2\% of HDPO's profit, and ahead of every
-published heuristic.
 
 \item \textbf{Hedging with the new WRDS data.}\par
 \emph{Problem:} spot hedging barely depends on the regime. Buying protection (out-of-the-money calls at observed
