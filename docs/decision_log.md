@@ -3385,3 +3385,19 @@ Test CVaR5 change of regime-aware ProtoHedge (stakes) against each agent; + = ou
 - **The gain over ProtoHedge in the default world comes from the per-regime libraries, not the rule.** Averaging the same libraries gets most of it (−0.1576 against ProtoHedge's −0.1674); stakes adds a further 0.6%. Stakes is ahead of averaging in every world, significantly in two.
 - **Deep Hedging keeps the thinnest tails under stochastic volatility,** as in X2. In the default world, ours closes about 60% of ProtoHedge's gap to Deep Hedging (0.0107 of 0.0165); elsewhere the case-based hedgers close none of it. In Black–Scholes all four agents tie.
 - **Reading for the paper.** Case-based hedging (ProtoHedge) has a real cost under stochastic volatility: 7–14% more tail risk than Deep Hedging. Regime libraries recover most of it in ProtoHedge's default benchmark only.
+
+## 2026-11-08 — R9 outcome, part 2: R9-3 met (4/4), R9-4 not met (2/4). Final R9 tally: R9-2 and R9-3 met; R9-1, R9-4 and R9-5 not met
+
+The item × state ablations (v1, and v2 at α 0.1 and 0.5) are done.
+
+| Cell | v2 vs v1 (R9-3) | v2 K = 4 vs K = 1 (R9-4) |
+|---|---|---|
+| store × dept., demand observed | +6.1% [+5.2, +7.0], 69/70 | +1.3% [+0.3, +2.7], 48/70 |
+| store × dept., only sales observed | +4.5% [+3.2, +5.7], 61/70 | −1.7% [−2.5, −1.0], 9/70 |
+| item × state, demand observed | **+6.2% [+5.8, +6.6]**, 590/600 | **+0.8% [+0.6, +1.0]**, 364/600 |
+| item × state, only sales observed | **+4.9% [+4.6, +5.3]**, 560/600 | **−1.0% [−1.3, −0.7]**, 127/600 |
+
+- **R9-3 met (4 of 4).** Online weekday offsets beat fixed ones by 4.5–6.2% in every cell, on 87–99% of series.
+- **R9-4 not met (2 of 4).** The split is the same on both panels: four regimes beat one when demand is observed and lose when only sales are observed. This matches R5e (four regimes beat one censored only on Rossmann). A likely cause, not tested: under censoring each regime's case library has fewer exact observations, so its Kaplan–Meier quantile is noisier than one pooled library's.
+- **R8b-style, item × state** (both tuned on 30% of series, scored on 70%; reported without prediction for this panel): demand observed **+3.8% [+3.0, +4.7]**, 349/420 (v2 α 0.1 vs ES 0.2, adjusted); only sales observed −0.5% [−1.5, +0.5] (v2 α 0.1 vs AIM). R9-5 was already not met on store × department; item × state is a tie.
+- **Final R9 reading.** Online weekday offsets are a clear improvement (R9-3) and beat the best published method with demand observed on both fresh panels (R9-2). With only sales observed, v2 beats the published methods on item × state by 19% but not on store × department, and it ties AIM tuned on other series. The regimes are worth about 1% with demand observed and cost about 1–2% without.

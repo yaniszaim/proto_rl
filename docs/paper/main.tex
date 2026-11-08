@@ -433,13 +433,14 @@ Figure~\ref{fig:trap} shows why learning from sales alone fails.
 \paragraph{Weekday profiles updated online.} The baselines' weekday factors are re-estimated as data arrive; ours were
 fixed from the burn-in. We changed only that (re-estimating our weekday offsets every week; speed 0.3, four regimes, as
 before) and tested the result on two fresh Walmart panels never used to evaluate any method of ours: 70
-store--department series and 600 item--state series. On store--department series it lowers our cost by 6.1\% with demand
-observed and 4.5\% with only sales. With demand observed it beats the best published method as specified on both panels
+store--department series and 600 item--state series. It lowers our cost on both panels in both settings, by 4.5--6.2\%
+(on 87--99\% of series). With demand observed it beats the best published method as specified on both panels
 (by 8.9\%, $[5.9, 12.3]$, and 6.2\%, $[5.2, 7.2]$), and ties or beats every simple family tuned in hindsight ($+0.5\%$,
 $[-1.6, 2.1]$, and $+2.0\%$, $[1.3, 2.9]$). With only sales observed it beats the best published censored method by
 19.3\% on item--state series but not significantly on store--department series ($+2.4\%$, $[-2.1, 5.4]$), so our primary
 prediction failed; against censored baselines tuned in hindsight it is level ($+0.2\%$ and $-1.6\%$, neither
-significant). On Rossmann, the panel that motivated the change, so the result is exploratory, the same version is 3.1\%
+significant). Four regimes beat one by about 1\% with demand observed and lose by 1--2\% with only sales, on both
+panels. On Rossmann, the panel that motivated the change, so the result is exploratory, the same version is 3.1\%
 cheaper than the best baseline tuned in hindsight in both settings ($[3.0, 3.3]$ and $[2.7, 3.5]$), reversing the 4.4\%
 loss above. On the COVID-19 series a 7-day window still wins, by 12\%.
 

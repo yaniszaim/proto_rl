@@ -356,10 +356,14 @@ Fresh panels from the M5 hierarchy: all 70 store--department series and 600 item
 on each panel) is not met: $+19.3\%$ $[17.7, 20.9]$ on item--state series (522 of 600), but $+2.4\%$ $[-2.1, 5.4]$ on
 store--department series. R9-2 (the same with demand observed) is met: $+8.9\%$ $[5.9, 12.3]$ and $+6.2\%$ $[5.2, 7.2]$.
 R9-5 (censored, every method tuned on 30\% of the series) is not met: $+1.2\%$ $[-4.1, 5.3]$ on store--department series.
-On store--department series v2 beats v1 by 6.1\% $[5.2, 7.0]$ with demand observed and 4.5\% $[3.2, 5.7]$ with only
-sales; the regimes help with demand observed ($+1.3\%$ $[0.3, 2.7]$) and cost 1.7\% $[1.0, 2.5]$ with only sales.
-\todo{R9-3 (v2 beats v1 in 3 of 4 cells) and R9-4 (four regimes beat one in 3 of 4 cells) wait for the item--state
-ablations.} Reported without prediction: against families tuned in hindsight, v2 is $+0.5\%$ $[-1.6, 2.1]$ and $+2.0\%$
+R9-3 (v2 beats v1 in at least 3 of the 4 panel--setting cells) is met in all four: by 6.1\% $[5.2, 7.0]$ and 4.5\%
+$[3.2, 5.7]$ on store--department series (demand observed, only sales), and by 6.2\% $[5.8, 6.6]$ and 4.9\% $[4.6, 5.3]$
+on item--state series, cheaper on 87--99\% of series. R9-4 (four regimes beat one in at least 3 of 4 cells) is not met
+(2 of 4), with the same split on both panels: the regimes help with demand observed ($+1.3\%$ $[0.3, 2.7]$ and $+0.8\%$
+$[0.6, 1.0]$) and cost 1.7\% $[1.0, 2.5]$ and 1.0\% $[0.7, 1.3]$ with only sales, as in R5e. A likely cause, not tested,
+is that under censoring each regime's library holds fewer exact observations, so its Kaplan--Meier quantile is noisier
+than a pooled library's. Item--state series under the R9-5 protocol (reported without prediction): $+3.8\%$ $[3.0,
+4.7]$ with demand observed, $-0.5\%$ $[-1.5, 0.5]$ with only sales. Reported without prediction: against families tuned in hindsight, v2 is $+0.5\%$ $[-1.6, 2.1]$ and $+2.0\%$
 $[1.3, 2.9]$ with demand observed, $-1.6\%$ $[-5.3, 1.1]$ and $+0.2\%$ $[-0.6, 1.2]$ with only sales (store--department,
 item--state). Exploratory, on the panels that motivated the change: on Rossmann v2 beats v1 by 7.2\% and 1.6\%, and the
 best family tuned in hindsight by $+3.1\%$ $[3.0, 3.3]$ (exponential smoothing 0.7, weekday-adjusted) and $+3.1\%$ $[2.7,
