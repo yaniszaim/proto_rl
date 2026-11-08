@@ -3356,3 +3356,17 @@ Test profit per period on HDPO's Favorita benchmark (32,768 weekly traces, score
 - **R7-2 met:** case vs the published newsvendor heuristic **+15.4% [+15.1, +15.7]**.
 - **Reading.** On the current neural method's own real-data benchmark, an interpretable policy whose every order is an exact combination of 64 real training situations keeps 97.7% of HDPO's profit. It closes 85% of the gap between the published heuristic and HDPO. The pre-registered 2% margin is missed by a third of a point.
 - Training time includes the 4-hour pause on 7–8 November (no effect on results).
+
+## 2026-11-08 — R10 outcome: met. The censored win under fair tuning holds at critical ratios 0.5 and 0.9
+
+Rossmann, only sales observed, equal information. Ours is R5c with fixed offsets, the R8b protocol (every method tuned on 30% of the stores, scored on the other 70%; split 0 primary):
+
+| Critical ratio | Ours vs best baseline, tuned on 30% | 95% interval | 20 splits | Stores better | Tuned in hindsight |
+|---|---|---|---|---|---|
+| 0.5 | **+2.0%** (ours α 0.1; AIM, constant step 0.1, online factors) | [+1.1, +2.9] | +1.1 to +2.5% | 540/781 | +2.2% [+1.4, +2.9] |
+| 0.7 (R8b) | +5.0% | [+4.3, +5.8] | +4.3 to +5.1% | — | +4.9% |
+| 0.9 | **+7.4%** (ours α 0.3; 14-day KM window, online factors) | [+6.5, +8.2] | +7.2 to +8.1% | 637/781 | +7.8% [+7.1, +8.5] |
+
+- **R10-1 met:** both lower bounds are above 0, and every split is positive.
+- **The lead grows with the service level.** The censored likelihood matters more the further into the tail the order must reach, where a sales-only window sees the least.
+- The other panels were not run (compute went to R7/R9/X5).
