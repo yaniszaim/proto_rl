@@ -3280,3 +3280,12 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - v2 vs the best family tuned in hindsight over all stores (exponential smoothing α = 0.7, weekday-adjusted): **+3.1% [+3.0, +3.3]**, 983/1115 stores. Before this change we lost to it by 3.5–4.4%.
   - **Caveat, as pre-registered.** Rossmann motivated the change, so this is exploratory. The confirmatory tests are R9-1..R9-5 on the fresh M5 panels; R9-2 (store×department, uncensored) already shows +8.9% against published.
   - The censored Rossmann run and the countries are still running.
+
+## 2026-11-08 — R9 exploratory, Rossmann with only sales observed
+
+- **v2 (online weekday offsets), α = 0.3 (not tuned), censored Rossmann**, under equal information:
+  - against v1 (R5c): +1.6% [+1.1, +2.1], 621/1115 stores cheaper;
+  - against the best published censored method as specified (KM moving window with online weekday factors): **+7.4% [+7.0, +7.8]**, 1018/1115;
+  - against the best family tuned in hindsight over all stores (AIM, constant step 0.1, online factors): **+3.1% [+2.7, +3.5]**, 809/1115. v1 had +1.6% against it.
+- On Rossmann, v2 now leads tuned baselines in both settings: +3.1% with demand observed and +3.1% with only sales observed.
+- Still exploratory: Rossmann motivated the change. The R8b-style comparison (α tuned on 30% of stores) is graded once the α = 0.1 censored run is in. The countries run next.
