@@ -1,0 +1,1 @@
+{"world": "BS", "agent": "proto_single", "seed": 4, "mean": -0.035910605710733214, "cvar50": -0.04332144580557942, "cvar05": -0.06067803047597408, "cvar05_late_volatile": NaN, "train_secs": 1334.6504073143005, "hmm_vols": "[0.193, 0.194]"}

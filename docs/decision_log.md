@@ -3312,3 +3312,28 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - item × state: **+2.0% [+1.3, +2.9]** with demand observed (ES 0.2, adjusted), +0.2% [−0.6, +1.2] with only sales observed (AIM);
   - store × department: +0.5% [−1.6, +2.1] and −1.6% [−5.3, +1.1].
   - So on the fresh Walmart panels, v2 ties or beats every tuned baseline, where v1 lost to them by 6.8–9.5% on R5f's M5 items. Uncensored R8b on store × department: +1.8% [−2.0, +4.4].
+
+## 2026-11-08 — X5 outcome: 2 of 4. The gain over ProtoHedge reproduces in ProtoHedge's stochastic-volatility benchmark but does not grow with vol-of-vol
+
+Test CVaR5 change of regime-aware ProtoHedge (stakes) against single-library ProtoHedge; seeds 3–5, fresh paths; + = less tail risk.
+
+| World | HMM vols | Change | 95% interval |
+|---|---|---|---|
+| Black–Scholes | 19.3 / 19.4% | −0.09% | [−0.40, +0.20] |
+| SV, vol-of-vol 0.25 | 18.8 / 20.5% | −0.54% | [−0.78, −0.30] |
+| SV, vol-of-vol 0.5 (X2's, the default) | 18.4 / 22.0% | **+6.38%** | [+5.38, +7.34] |
+| SV, vol-of-vol 1.0 | 14.8 / 31.5% | −0.21% | [−0.84, +0.46] |
+
+- **X5-1 met** (reported earlier). **X5-3 met:** −0.09%, lower bound −0.40% > −1%.
+- **X5-2 not met:** gain(1.0) − gain(0.25) = +0.33% [−0.34, +1.05].
+- **X5-4 not met:** a gain only in the default world (1 of 4).
+- **Mean P&L** is the same in every world (within 0.0005). At vol-of-vol 1.0, CVaR50 is slightly better (−0.0810 vs −0.0828).
+- **What the per-path diagnostics show** (recorded in each run; not a new test):
+  - In Black–Scholes and at vol-of-vol 0.25, **no test path ends in the HMM's volatile state** (the late-volatile CVaR is undefined), and the volatile library is built by the fallback, from the states with the highest belief in it. So the regime-aware hedger is in effect one 8-case library, and parity is what it should give there.
+  - At vol-of-vol 1.0 the regimes separate (14.8% and 31.5%), but in the paths ending in the volatile state, ours and ProtoHedge have the same tail: CVaR5 −0.220 vs −0.224.
+  - In the default world, ours is far better there: −0.156 vs −0.188.
+- **Reading.** The improvement over ProtoHedge is real and reproducible in ProtoHedge's own stochastic-volatility benchmark: +3.7% on X2's seeds and paths, +6.4% on fresh ones, six seeds in all.
+  - It does not follow the dose–response the theory suggested.
+  - Where the volatility varies more, the hedge already sees the implied volatility, and two volatility states add nothing over it. This is the same reason as in the four real-data hedging nulls.
+  - The paper must state the gain as specific to that benchmark, not as growing with stochastic volatility.
+- Regime averaging and Deep Hedging (reported without prediction) are still running.
