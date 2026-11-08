@@ -364,3 +364,14 @@ by 13.7\% and 12.8\% when both are tuned on 30\% of the countries (faster speeds
 9, 19), a Poisson-HMM forecaster lost to the Kaplan--Meier moving window by 2--12\% in every setting, and the frozen
 newsvendor forecaster by 4--17\%; HDPO trails the window in eight of nine settings. Both of our forecasters are
 misspecified for intermittent counts, in opposite directions (fill rates 0.81 and 0.91 against the window's 0.87).
+
+\paragraph{HDPO's Favorita benchmark (R7).} Reimplemented in our code, because the authors' code could not be run here:
+the first 32,768 weekly traces with their train, dev and test periods; their costs and lead times reproduced exactly
+(numpy seeds 28 and 41); their order of events; their data files and pre-trained forecaster loaded as data. HDPO is
+their data-driven network (26 inputs, $64\times64$ ELU, Adam 0.003, batch 8,192). Ours is a case-based order-up-to
+policy over 64 real training situations chosen by k-means++ seeding (Adam 0.01). Deviation, for compute: early-stopping
+patience 100 epochs instead of 500, capped at 1,000. Test profit per period, three seeds each: just-in-time 442.5,
+HDPO 358.8 (81.1\%; the paper's Table~13 gives 81.3\%), ours 350.5 (79.2\%), the newsvendor heuristic 303.8 (68.7\%).
+R7-1 (ours within 2\% of HDPO) is not met: $-2.33\%$ $[-2.44, -2.23]$. Two of our seeds reached the epoch cap, but
+their dev profit had gained about 0.2 over the last 300 epochs. R7-2 (ours beats the heuristic) is met: $+15.4\%$
+$[15.1, 15.7]$.

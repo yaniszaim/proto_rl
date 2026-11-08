@@ -69,7 +69,8 @@ stores and tested on others, it still beats the best baseline by 5\% when only s
 is better when demand is observed; on intermittent Walmart items, notably with lead times, a Kaplan--Meier window is
 best. On 17
 months of held-out Walmart sales the policy matches gradient-boosted forecasters and beats standard practice by
-31--39\%. On ProtoHedge's own stochastic-volatility benchmark, regime-aware ProtoHedge has 4--6\% less tail risk
+31--39\%. On the real-data benchmark of HDPO, the current neural inventory method, a case-based ordering policy keeps
+98\% of HDPO's profit and beats the published heuristic by 15\%. On ProtoHedge's own stochastic-volatility benchmark, regime-aware ProtoHedge has 4--6\% less tail risk
 than ProtoHedge on two independent sets of seeds and paths, but not when the vol-of-vol is halved or doubled. In real
 option hedging and battery storage, where regimes barely change the right action or are revealed at once, regime
 awareness adds little, as the theory predicts. Every action
@@ -504,6 +505,16 @@ setting, by 4--17\% (10.5\% at $L=2$, $p=9$, interval $[9.1, 11.9]$). It over-or
 0.87), mostly on intermittent items, because its log-scale deviations fit low counts poorly at the high quantiles that
 lead times require. On this benchmark, neither of
 our forecasters nor HDPO beats the Kaplan--Meier window.
+
+\paragraph{HDPO's own benchmark.} HDPO's real-data benchmark~\cite{alvo2023hdpo} is ordering for 32,768 Favorita
+store--product series of weekly sales, with lead times of 4--6 weeks and lost demand, scored by profit relative to a
+just-in-time oracle that knows demand. We reimplemented it from the authors' configuration, data and forecaster weights
+(their random draws of costs and lead times reproduce exactly), and our HDPO reaches 81.1\% of the oracle's test
+profit, against 81.3\% in their paper. Our policy orders up to a level that is an exact combination of the targets of
+64 real training situations, weighted by similarity, and is trained by the same differentiable simulation. It keeps
+97.7\% of HDPO's profit (79.2\% of the oracle; $-2.33\%$, $[-2.44, -2.23]$), just missing our pre-registered 2\% margin.
+It beats the published newsvendor heuristic by 15.4\% ($[15.1, 15.7]$), closing 85\% of the gap between that heuristic
+and HDPO. Each order is explained by the real past situations it is built from.
 
 \paragraph{Option hedging.} On ten years of listed options on SPY, QQQ, IWM and XLF (a fixed listed-call liability,
 self-financing total-return spot hedges with trading costs; training before 2016 and confirmation from 2022 to August
