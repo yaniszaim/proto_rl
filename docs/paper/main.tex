@@ -422,7 +422,10 @@ the best smoothing on Rossmann adapts faster. Giving our policy the same tuning 
 gap when demand is observed: with its best speed, ours stays 3.5\% behind tuned smoothing. When only sales are seen,
 symmetric tuning widens our lead. With every method's parameters chosen on 30\% of the stores and evaluated on the
 other 70\%, a protocol a retailer could use, ours is 5.0\% cheaper than the best baseline ($[4.3, 5.8]$; between
-$+4.3\%$ and $+5.1\%$ over 20 random splits), and 4.9\% cheaper when every method is tuned on all stores.
+$+4.3\%$ and $+5.1\%$ over 20 random splits), and 4.9\% cheaper when every method is tuned on all stores. The lead
+holds at other service levels and grows with them: 2.0\% ($[1.1, 2.9]$) at critical ratio 0.5 and 7.4\% ($[6.5, 8.2]$)
+at 0.9, positive in all 20 splits at both. The further into the tail the order must reach, the less a window of sales
+reveals and the more the censored likelihood is worth.
 Figure~\ref{fig:trap} shows why learning from sales alone fails.
 
 \paragraph{Weekday profiles updated online.} The baselines' weekday factors are re-estimated as data arrive; ours were

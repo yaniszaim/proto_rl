@@ -343,6 +343,12 @@ best baseline when every method is tuned on all stores, and 5.0\% $[4.3, 5.8]$ w
 stores and evaluated on the other 70\% (between $+4.3\%$ and $+5.1\%$ over 20 random splits). On the countries, short
 windows win under both protocols.
 
+\paragraph{Other service levels (R10).} R5d's equal-information protocol on Rossmann at critical ratios 0.5 and 0.9,
+every baseline family recomputed at each ratio, ours (R5c) over the speeds $\{0.1, 0.3, 0.5, 0.7, 0.9\}$, graded by the
+R8b protocol. R10-1 (ours beats the best baseline at both ratios) is met: $+2.0\%$ $[1.1, 2.9]$ at 0.5 (against AIM;
+between $+1.1\%$ and $+2.5\%$ over 20 splits) and $+7.4\%$ $[6.5, 8.2]$ at 0.9 (against a 14-day Kaplan--Meier window
+with online factors; $+7.2\%$ to $+8.1\%$). Tuned in hindsight: $+2.2\%$ and $+7.8\%$.
+
 \paragraph{Online weekday offsets on fresh panels (R9).} R5c with its weekday offsets re-estimated every 7 days from the
 observed history (demand, or sales when censored), as the baselines' online factors are, and nothing else changed (v2).
 Fresh panels from the M5 hierarchy: all 70 store--department series and 600 item--state series (seed 2, burn-in mean
