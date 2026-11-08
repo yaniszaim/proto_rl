@@ -3298,3 +3298,17 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - The online offsets close more than half the gap, but on this fast-moving series a short window still wins.
 - **Added, before running:** v2 on the countries at α = 0.1 and 0.5 in both settings, R9-5's grid, for the R8b-style comparison (both tuned on 30% of the countries). About 5 minutes each. Exploratory, like the rest of this part. Jobs: `configs/lanes/r9_explore_countries.txt`.
 - **Outcome of the added speeds (countries).** Tuned on 30% of the countries, v2 picks α = 0.3 again in both settings, and the 7-day window still wins on the other 70%: **−13.7% [−29.0, −0.2]** with demand observed, **−12.8% [−17.0, −8.3]** with only sales observed. Faster smoothing does not help (total cost by α ∈ {0.1, 0.3, 0.5}: 0.15/0.14/0.14 and 0.19/0.17/0.18 million). The countries remain the panel where a short window beats ours. A COVID wave is a trend, not a recurring state, so the regimes' structure does not fit it.
+
+## 2026-11-08 — R9 outcome, part 1: R9-1 not met, R9-2 met, R9-5 not met (R9-3 and R9-4 wait for the item × state ablations)
+
+- **R9-1 (primary) not met.** With only sales observed, v2 against the best published censored method as specified:
+  - item × state: **+19.3% [+17.7, +20.9]** (KM-SAA with online factors), 522/600 series cheaper;
+  - store × department: +2.4% [−2.1, +5.4] (KM window with online factors), 40/70. The lower bound is below 0, so R9-1 fails.
+- **R9-2 met.** With demand observed, against the best published method as specified: store × department **+8.9% [+5.9, +12.3]** (√T window, adjusted); item × state **+6.2% [+5.2, +7.2]** (shrinking window, adjusted), 373/600.
+- **R9-5 not met.** With only sales observed, both tuned on 30% of series: store × department +1.2% [−4.1, +5.3] against AIM. Not met whatever item × state gives.
+- **R9-3, so far:** v2 beats v1 in both store × department cells (+6.1% [5.2, 7.0] and +4.5% [3.2, 5.7]); the item × state v1 runs are queued.
+- **R9-4, so far:** regimes help with demand observed (+1.3% [0.3, 2.7]) and hurt with only sales observed (−1.7% [−2.5, −1.0], 9/70) on store × department. Both item × state cells must be positive.
+- **Reported without prediction, against families tuned in hindsight** (an advantage the baselines have and ours does not):
+  - item × state: **+2.0% [+1.3, +2.9]** with demand observed (ES 0.2, adjusted), +0.2% [−0.6, +1.2] with only sales observed (AIM);
+  - store × department: +0.5% [−1.6, +2.1] and −1.6% [−5.3, +1.1].
+  - So on the fresh Walmart panels, v2 ties or beats every tuned baseline, where v1 lost to them by 6.8–9.5% on R5f's M5 items. Uncensored R8b on store × department: +1.8% [−2.0, +4.4].

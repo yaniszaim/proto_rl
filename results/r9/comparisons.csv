@@ -1,0 +1,15 @@
+dataset,setting,comparison,variant,cost_reduction,lo,hi,series_better,n
+m5_store_dept,unc,"v2 vs best published, as specified",pub_mw_adj,0.08856868206929469,0.059469872485367205,0.12288635267899907,52,70
+m5_store_dept,unc,"v2 vs best of all, tuned in hindsight",unc_es_0.3_adj,0.0048887088134030865,-0.015601132794773764,0.020943387883893525,44,70
+m5_store_dept,unc,v2 vs v1 (online offsets),v1_K4_a0.3_unc,0.06087437030363896,0.052319620687063854,0.07041700274579034,69,70
+m5_store_dept,unc,v2 K4 vs K1 (regimes),v2_K1_a0.3_unc,0.013396659472797445,0.003481887455014107,0.027391939617585827,48,70
+m5_store_dept,unc,"v2 vs best, both tuned on other series",v2_K4_a0.1_unc vs unc_es_0.3_adj,0.01818617659839583,-0.0196896139653444,0.04447292087972177,43,49
+m5_store_dept,cens,"v2 vs best published, as specified",cens_km_mw_onl,0.023507991322595623,-0.020910233806480872,0.054215207839766424,40,70
+m5_store_dept,cens,"v2 vs best of all, tuned in hindsight",cens_aim_const_onl_0.1,-0.015698426184501235,-0.05306966688023405,0.010797053050425545,31,70
+m5_store_dept,cens,v2 vs v1 (online offsets),v1_K4_a0.3_cens,0.045119455790792906,0.031975196844468326,0.05721351240999177,61,70
+m5_store_dept,cens,v2 K4 vs K1 (regimes),v2_K1_a0.3_cens,-0.017424108680868855,-0.02486175691045387,-0.009846031369979443,9,70
+m5_store_dept,cens,"v2 vs best, both tuned on other series",v2_K4_a0.1_cens vs cens_aim_const_onl_0.1,0.011674836122480547,-0.040685905538538805,0.05321555487755868,36,49
+m5_item_state,unc,"v2 vs best published, as specified",pub_sw_adj,0.06160148627382722,0.05150240268605259,0.0720934743384183,373,600
+m5_item_state,unc,"v2 vs best of all, tuned in hindsight",unc_es_0.2_adj,0.020367436596738786,0.012612810398424401,0.02850596677656001,260,600
+m5_item_state,cens,"v2 vs best published, as specified",cens_km_saa_onl,0.1929250625424227,0.17698092117722897,0.20885556946807765,522,600
+m5_item_state,cens,"v2 vs best of all, tuned in hindsight",cens_aim_const_onl_0.1,0.0023313892213614462,-0.006492948503289142,0.011735840006018051,177,600
