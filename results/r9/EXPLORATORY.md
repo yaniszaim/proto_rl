@@ -10,3 +10,9 @@ Exploratory: these panels motivated the change. Positive = v2 cheaper.
 | rossmann | cens | v2 vs v1 (R5c, fixed offsets) | +1.6% | [+1.1%, +2.1%] | 621/1115 |
 | rossmann | cens | v2 vs published as specified (km_mw_onl) | +7.4% | [+7.0%, +7.8%] | 1018/1115 |
 | rossmann | cens | v2 vs best tuned in hindsight (aim_const_onl_0.1) | +3.1% | [+2.7%, +3.5%] | 809/1115 |
+| owid_countries | unc | v2 vs v1 (R5c, fixed offsets) | +17.4% | [+11.9%, +23.4%] | 54/55 |
+| owid_countries | unc | v2 vs published as specified (mwsqrt_adj) | +30.1% | [+16.7%, +40.2%] | 54/55 |
+| owid_countries | unc | v2 vs best tuned in hindsight (mw7_adj) | -11.7% | [-25.1%, -1.3%] | 30/55 |
+| owid_countries | cens | v2 vs v1 (R5c, fixed offsets) | +10.8% | [+2.9%, +19.4%] | 53/55 |
+| owid_countries | cens | v2 vs published as specified (km_mw_onl) | +11.9% | [+6.0%, +19.0%] | 42/55 |
+| owid_countries | cens | v2 vs best tuned in hindsight (km_w7_onl) | -11.8% | [-16.1%, -6.7%] | 16/55 |

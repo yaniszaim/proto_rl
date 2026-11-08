@@ -1,0 +1,5 @@
+# R9 exploratory: v2 on the countries at R9-5's other speeds (logged 2026-11-08 before running)
+results/r9/owid_countries/ours_v2_K4_a0.5_unc.csv python scripts/r9_online_offsets.py --dataset owid_countries --ours --variant v2 --K 4 --alpha 0.5 --setting unc
+results/r9/owid_countries/ours_v2_K4_a0.5_cens.csv python scripts/r9_online_offsets.py --dataset owid_countries --ours --variant v2 --K 4 --alpha 0.5 --setting cens
+results/r9/owid_countries/ours_v2_K4_a0.1_unc.csv python scripts/r9_online_offsets.py --dataset owid_countries --ours --variant v2 --K 4 --alpha 0.1 --setting unc
+results/r9/owid_countries/ours_v2_K4_a0.1_cens.csv python scripts/r9_online_offsets.py --dataset owid_countries --ours --variant v2 --K 4 --alpha 0.1 --setting cens

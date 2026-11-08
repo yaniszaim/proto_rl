@@ -3289,3 +3289,11 @@ Every choice that later results depend on is recorded here *before* the runs tha
   - against the best family tuned in hindsight over all stores (AIM, constant step 0.1, online factors): **+3.1% [+2.7, +3.5]**, 809/1115. v1 had +1.6% against it.
 - On Rossmann, v2 now leads tuned baselines in both settings: +3.1% with demand observed and +3.1% with only sales observed.
 - Still exploratory: Rossmann motivated the change. The R8b-style comparison (α tuned on 30% of stores) is graded once the α = 0.1 censored run is in. The countries run next.
+
+## 2026-11-08 — R9 exploratory, the countries; two further speeds added (before running them)
+
+- **v2, α = 0.3 (not tuned), 55 countries' daily COVID cases:**
+  - **demand observed:** +17.4% [+11.9, +23.4] against v1 (54/55); +30.1% against the published √T window; **−11.7% [−25.1, −1.3]** against the 7-day window tuned in hindsight (30/55). v1 was 35% behind it.
+  - **only sales observed:** +10.8% [+2.9, +19.4] against v1 (53/55); +11.9% against the best published censored method; **−11.8% [−16.1, −6.7]** against the tuned 7-day KM window (16/55). v1 was 25% behind it.
+  - The online offsets close more than half the gap, but on this fast-moving series a short window still wins.
+- **Added, before running:** v2 on the countries at α = 0.1 and 0.5 in both settings, R9-5's grid, for the R8b-style comparison (both tuned on 30% of the countries). About 5 minutes each. Exploratory, like the rest of this part. Jobs: `configs/lanes/r9_explore_countries.txt`.
