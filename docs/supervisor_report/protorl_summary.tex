@@ -95,11 +95,10 @@ competitive.} All results were repeated on new seeds or held-out data.
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=0.64\textwidth]{../../results/a5/x3e/hard_world_summary.png}
-\caption{HalfCheetah runs forward or backward according to a hidden goal that switches about five times per
-episode and is identified slowly; running the wrong way costs eight times more when the goal is backward. SIW
-reuses libraries trained on an easy version of the task. The learners (orange) see the exact belief, except the
-recurrent and VariBAD-style agents, which learn their own; the last network was trained with the true regime.}
+\includegraphics[width=0.58\textwidth]{../../results/a5/x3e/hard_world_summary.png}
+\caption{HalfCheetah with a hidden goal (forward or backward) that switches about five times per episode and is
+identified slowly; running the wrong way costs eight times more when the goal is backward. Learners (orange) see the
+exact belief, except the recurrent and VariBAD-style agents, which learn their own.}
 \end{figure}
 
 \textbf{1. Is SIW near-optimal where the exact answer is known?}
@@ -121,21 +120,22 @@ No. Libraries learned without regime labels keep SIW 660--790 ahead, and a fitte
 Partly. All comparisons are pre-registered, against published methods on their public data.
 \emph{Demand observed:} 14\% cheaper than the best published method on 1,115 Rossmann stores, level on COVID-19
 testing, 9\% costlier on intermittent Walmart items; smoothing tuned on the test data is 4\% cheaper than ours on
-Rossmann. \emph{Only sales observed} (every method gets the same uncensored first 60 days): 10--75\% cheaper than the
+Rossmann; online weekday profiles reverse that ($+3\%$, exploratory) and tie or beat every tuned baseline on two fresh
+Walmart panels. \emph{Only sales observed} (every method gets the same uncensored first 60 days): 10--75\% cheaper than the
 published censored-demand methods on Rossmann and COVID-19, a tie on Walmart items; with every method, ours included,
 tuned on 30\% of the stores and tested on the rest, 5\% cheaper than the best on Rossmann ($[4.3, 5.8]$), while short
 windows win on COVID-19. \emph{The regimes} add 11\% on Rossmann (4\% with sales only) and nothing on Walmart items.
-\emph{With lead times}, a Kaplan--Meier window beats our forecasters and a deep-learning policy (HDPO). In hedging,
-regimes add nothing.
+\emph{With lead times}, a Kaplan--Meier window beats our forecasters and a deep-learning policy (HDPO). Hedging: 4--6\% less tail
+risk than ProtoHedge on its stochastic-volatility benchmark (two seed sets), none at other vol-of-vol or on real options.
 
 \textbf{5. Are the explanations good?}
 Every action is an exact combination of real cases: about two per robot decision, and one named past day per stock
 order. Removing each robot decision's top case cuts the return from 3,318 to 1,357.
 
 \textbf{6. What did not work?}
-The information term on real demand (stockouts are informative; demand regimes last days); regime-aware hedging, in
-three attempts; batteries, where prices reveal the regime at once; and our demand tracker, slower than the best
-smoothing and poor on intermittent counts.
+The information term on real demand (stockouts are informative; demand regimes last days); regime-aware hedging on real
+options, in four attempts; batteries, where prices reveal the regime at once; and our demand tracker on fast trends (COVID-19)
+and intermittent counts.
 
 \clearpage
 \section{Next Steps}
@@ -149,8 +149,8 @@ review round and a shorter main text.\par
 \emph{Test:} complete draft by early December, then review and submission.
 
 \item \textbf{Regime libraries on a stronger forecaster.}\par
-\emph{Problem:} the regimes add 4--11\% on stores, but our underlying demand tracker is weaker than simple smoothing tuned on
-the test data.\par
+\emph{Problem:} the regimes add 4--11\% on stores; online weekday profiles brought our tracker level with simple
+smoothing tuned on the test data, but a short window still wins on fast trends.\par
 \emph{Test:} put the regime-aware case libraries on top of the best simple forecaster, with its speed chosen online
 (no test-set tuning), and confirm on fresh series.
 
