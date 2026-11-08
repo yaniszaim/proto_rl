@@ -587,7 +587,8 @@ Battery storage & yes & no & yes & $+1.7\%$ (n.s.)\\
 
 \paragraph{Case-based and prototype policies.} Prototype networks explain predictions by similarity to learned or real
 examples~\cite{chen2019protopnet}, and the idea has been carried to reinforcement learning, where an action is a
-combination of prototypical states' actions~\cite{kenny2023pwnet,ragodos2022protox}, to hedging
+combination of prototypical states' actions~\cite{kenny2023pwnet,ragodos2022protox}, including mixtures of
+interpretable experts keyed on prototypical states~\cite{akrour2022mixture}, to hedging
 (ProtoHedge)~\cite{faloughi2025protohedge} and to continuous control (ProtoSAC)~\cite{protosac2026}. Surveys of
 interpretable RL~\cite{glanois2024survey,milani2024survey} and the case for interpretable models in high-stakes
 decisions~\cite{rudin2019stop} motivate this line. None of these policies has a notion of a hidden regime; we show that
@@ -598,7 +599,8 @@ problems~\cite{kaelbling1998planning}; hidden-parameter and latent MDPs~\cite{do
 and Bayes-adaptive RL~\cite{duff2002thesis,guez2012bamcp} study them in general. Meta-RL agents learn to infer the task
 from experience, with recurrent policies (RL$^2$)~\cite{duan2016rl2,wang2016learning}, probabilistic context
 encoders (PEARL)~\cite{rakelly2019pearl} or variational beliefs (VariBAD)~\cite{zintgraf2020varibad}; non-stationary
-variants track tasks that change within an episode~\cite{xie2021lilac,bing2023tigr,qi2025timrl,liang2024dynamite}.
+variants track tasks that change within an episode~\cite{xie2021lilac,bing2023tigr,qi2025timrl,liang2024dynamite},
+and mixture-of-experts actors route between experts for latent modes~\cite{dsouza2025sacmoe}.
 These methods learn black-box policies over a learned belief. We compare against RL$^2$- and VariBAD-style agents and
 find they fail where identification is slow and mistakes are costly, the regime our analysis predicts.
 
@@ -616,14 +618,21 @@ regret guarantees: moving windows~\cite{keskin2023nonstationary}, shrinking wind
 predictions~\cite{an2025nonstationary}, and detection with restarts~\cite{chen2025restart}. With censored demand, the
 Bayesian literature shows that the optimal order is higher than the myopic one, to learn~\cite{lariviere1999stalking,ding2002censored},
 Kaplan--Meier policies learn the demand distribution from sales~\cite{huh2011kaplanmeier}, and adaptive subgradient
-methods learn the order from stockout indicators alone~\cite{huh2009nonparametric}. Feature-based newsvendor models learn
-orders from covariates~\cite{ban2019bignewsvendor}. Lost-sales inventory with lead times has a standard
+methods learn the order from stockout indicators alone~\cite{huh2009nonparametric}. Recent work characterises when
+censored data allow vanishing regret~\cite{hssaine2024censored}, what passive sales data can reveal~\cite{kumar2026censoredvalue},
+and how randomised orders or posterior sampling with meta-trained generative models recover the lost
+information~\cite{wang2026randomization,mukherjee2026incontext}. Feature-based newsvendor models learn
+orders from covariates~\cite{ban2019bignewsvendor}, also under censoring~\cite{vanderhaar2026feature}. Inventory with
+demand driven by a partially observed Markov environment has a filtering
+formulation~\cite{bayraktar2010inventory}; it assumes the model is known, while our regimes and cases are learned from
+data. Lost-sales inventory with lead times has a standard
 test-bed~\cite{zipkin2008old}, capped base-stock policies~\cite{xin2021cbs}, deep RL studies~\cite{gijsbrechts2022drl}
 and neural policies trained by differentiating through the simulator~\cite{alvo2023hdpo}; the M5 data~\cite{makridakis2022m5} has been used to study how forecast accuracy
 translates into inventory performance~\cite{theodorou2025m5inventory}. We benchmark against these methods on their
 public datasets.
 
-\paragraph{Hedging under regimes.} Deep Hedging learns hedges under frictions~\cite{buehler2019deep}; minimum-variance
+\paragraph{Hedging under regimes.} Deep Hedging learns hedges under frictions~\cite{buehler2019deep}, and adversarial
+training makes it robust to misspecified or shifting path distributions~\cite{he2025adversarialhedging}; minimum-variance
 deltas correct the Black--Scholes delta for the joint moves of price and volatility~\cite{hull2017optimal}, and
 regime-dependent versions improve on implied deltas~\cite{alexander2012regime}. Regime-switching models are standard
 in asset allocation~\cite{hamilton1989new,ang2002international,nystrup2015regime}.

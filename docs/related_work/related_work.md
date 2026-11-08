@@ -1,6 +1,6 @@
 # Related work and novelty check
 
-Last updated 26 October 2026. Citation keys refer to `references.bib` in this folder. Entries whose bibliographic details could not be verified carry a `note = {UNVERIFIED ...}` field and must be checked before submission.
+Last updated 8 November 2026 (re-check in Section 14; the novelty verdict is unchanged). Citation keys refer to `references.bib` in this folder. Entries whose bibliographic details could not be verified carry a `note = {UNVERIFIED ...}` field and must be checked before submission.
 
 ## 0. Bottom line
 
@@ -180,3 +180,38 @@ Each ingredient has strong precedents, listed below. The precedents for ingredie
 | HMM + RL portfolio [`hmmrlportfolio2026`] | arXiv May 2026 | Regime as state input; no combination theory |
 | What does deep hedging learn? [`deephedgelearn2026`] | arXiv May 2026 | Regime fragility of Deep Hedging; supports D3's reading |
 | NeurIPS 2026 listings and ICLR 2027 group | — | No matching titles found. ICLR 2027 submissions are anonymous until reviews (5 Nov); re-check |
+
+## 14. Re-check of 8 November 2026
+
+**Sources searched:**
+- ICLR 2027 submissions through the OpenReview search API (group `ICLR.cc/2027/Conference`), with queries "prototype regime reinforcement", "interpretable policy hidden regime belief", "newsvendor censored demand inventory" and "deep hedging";
+- NeurIPS 2026 accepted-paper listings;
+- arXiv through 2 November 2026: prototype or case-based policies with regimes, latent modes or non-stationarity; regime-aware or censored newsvendor; deep hedging with regimes or non-stationarity;
+- works citing ProtoHedge (only its paper, the Imperial award notice and its code at github.com/sonnets-project/protohedge came up).
+
+**Verdict: unchanged.** Nothing found combines interpretable case or prototype policies, a hidden Markov regime tracked by a belief, and a decision-theoretic combination rule. Among the ICLR 2027 submissions, the closest are:
+- belief-conditioned black-box policies ("Double Identity", "Particle Belief Representations");
+- regime-aware forecasting ("RegimeUnfold"; "Learning from Zeros", sparse demand as a latent regime);
+- interpretable inventory RL under disruption ("Do Faithful Explanations Survive Disruption?").
+
+These are anonymous submissions under review, so they are noted here and not cited.
+
+**Added to the bibliography and the paper:**
+
+| Work | Venue / date | Relation |
+|---|---|---|
+| Mixture of interpretable experts [`akrour2022mixture`] | IEEE TPAMI 2022 | Experts act by distance to prototypical states: a case-based policy, single library, no regimes. Cited with PW-Net and ProtoX |
+| Inventory with partially observed nonstationary demand [`bayraktar2010inventory`] | Ann. Oper. Res. 2010 | Markov-modulated demand with filtering; the model is known. Closest operations precedent for regime-aware ordering |
+| Data-driven censored newsvendor [`hssaine2024censored`] | arXiv 2024, rev. Apr 2026 | When censored data permit vanishing regret; robust algorithm |
+| Value of censored data [`kumar2026censoredvalue`] | arXiv Feb 2026, rev. Oct 2026 | Exact worst-case regret of Kaplan–Meier and sales-as-demand policies |
+| Randomised orders under censoring [`wang2026randomization`] | arXiv Nov 2026 | Online, risk-sensitive newsvendor; O(T^{2/3}) regret |
+| In-context censored inventory control [`mukherjee2026incontext`] | arXiv May 2026 | Posterior sampling with a meta-trained generative model (ChronosFlow); SuperStore data. A possible real-data baseline |
+| Feature-based newsvendor under censoring [`vanderhaar2026feature`] | arXiv Oct 2026 | One-step loss for covariate-based orders from censored sales |
+| Distributional adversarial deep hedging [`he2025adversarialhedging`] | NeurIPS 2025 | Wasserstein-robust Deep Hedging; robustness to shifts rather than a tracked regime |
+| WRAP, adversarial deep hedging in nonstationary markets [`schneider2026wrap`] | NeurIPS 2026 listing (track unverified) | Robust training under drift in Heston and GAD dynamics; no regimes or cases. In the bibliography, not cited until the venue is confirmed |
+| SAC-MoE [`dsouza2025sacmoe`] | arXiv Nov 2025 | Mixture-of-experts actor for hybrid systems with latent modes; the router is learned, the experts are networks |
+
+**Still to do before submission:**
+- the NeurIPS 2026 proceedings (December 2026);
+- a final arXiv sweep in the month before the deadline;
+- the ICLR 2027 decisions (late January 2027), since an accepted submission would then be citable.
