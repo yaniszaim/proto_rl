@@ -3401,3 +3401,10 @@ The item × state ablations (v1, and v2 at α 0.1 and 0.5) are done.
 - **R9-4 not met (2 of 4).** The split is the same on both panels: four regimes beat one when demand is observed and lose when only sales are observed. This matches R5e (four regimes beat one censored only on Rossmann). A likely cause, not tested: under censoring each regime's case library has fewer exact observations, so its Kaplan–Meier quantile is noisier than one pooled library's.
 - **R8b-style, item × state** (both tuned on 30% of series, scored on 70%; reported without prediction for this panel): demand observed **+3.8% [+3.0, +4.7]**, 349/420 (v2 α 0.1 vs ES 0.2, adjusted); only sales observed −0.5% [−1.5, +0.5] (v2 α 0.1 vs AIM). R9-5 was already not met on store × department; item × state is a tie.
 - **Final R9 reading.** Online weekday offsets are a clear improvement (R9-3) and beat the best published method with demand observed on both fresh panels (R9-2). With only sales observed, v2 beats the published methods on item × state by 19% but not on store × department, and it ties AIM tuned on other series. The regimes are worth about 1% with demand observed and cost about 1–2% without.
+
+## 2026-11-08 — R9 exploratory, Rossmann under R8b's protocol (exploratory: Rossmann motivated the change)
+
+v2 at α ∈ {0.1, 0.3, 0.5} and every baseline family tuned on 30% of the stores, scored on the other 70% (split 0):
+- **Demand observed:** v2 (α 0.3) vs ES 0.7 (weekday-adjusted): **+3.2% [+3.0, +3.5]**, 693/781 stores. Under the same protocol v1 was 3.5% behind (R8b-1 not met).
+- **Only sales observed:** v2 (α 0.1) vs AIM (constant step 0.1, online factors): **+7.4% [+6.9, +7.9]**, 694/781. v1 was +5.0% (R8b-2).
+- So with weekday offsets updated online, our method leads on Rossmann in both settings under fair tuning. Exploratory; the confirmatory evidence is R9's fresh M5 panels, where the uncensored lead under this protocol is +1.8% [−2.0, +4.4] (store × dept.) and +3.8% [+3.0, +4.7] (item × state).
