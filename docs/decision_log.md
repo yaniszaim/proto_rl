@@ -3370,3 +3370,18 @@ Rossmann, only sales observed, equal information. Ours is R5c with fixed offsets
 - **R10-1 met:** both lower bounds are above 0, and every split is positive.
 - **The lead grows with the service level.** The censored likelihood matters more the further into the tail the order must reach, where a sales-only window sees the least.
 - The other panels were not run (compute went to R7/R9/X5).
+
+## 2026-11-08 — X5, the comparisons reported without prediction: averaging and Deep Hedging
+
+Test CVaR5 change of regime-aware ProtoHedge (stakes) against each agent; + = ours has less tail risk:
+
+| World | vs averaging | vs Deep Hedging | CVaR5: DH / ProtoHedge / ours |
+|---|---|---|---|
+| Black–Scholes | +0.27% [+0.12, +0.40] | +0.02% [−0.58, +0.65] | −0.0605 / −0.0605 / −0.0605 |
+| SV 0.25 | +0.33% [−0.17, +0.85] | −7.89% [−9.33, −6.48] | −0.157 / −0.169 / −0.170 |
+| SV 0.5 | +0.60% [+0.32, +0.87] | −3.86% [−4.79, −3.00] | −0.151 / −0.167 / −0.157 |
+| SV 1.0 | +0.15% [−1.66, +1.97] | −14.10% [−17.38, −10.89] | −0.153 / −0.175 / −0.175 |
+
+- **The gain over ProtoHedge in the default world comes from the per-regime libraries, not the rule.** Averaging the same libraries gets most of it (−0.1576 against ProtoHedge's −0.1674); stakes adds a further 0.6%. Stakes is ahead of averaging in every world, significantly in two.
+- **Deep Hedging keeps the thinnest tails under stochastic volatility,** as in X2. In the default world, ours closes about 60% of ProtoHedge's gap to Deep Hedging (0.0107 of 0.0165); elsewhere the case-based hedgers close none of it. In Black–Scholes all four agents tie.
+- **Reading for the paper.** Case-based hedging (ProtoHedge) has a real cost under stochastic volatility: 7–14% more tail risk than Deep Hedging. Regime libraries recover most of it in ProtoHedge's default benchmark only.

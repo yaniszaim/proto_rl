@@ -1,0 +1,1 @@
+{"world": "SV_vv0.25", "agent": "regime_avg", "seed": 3, "mean": -0.04807502579342108, "cvar50": -0.08325137949734926, "cvar05": -0.16974504005908966, "cvar05_late_volatile": NaN, "train_secs": 2233.311751842499, "hmm_vols": "[0.188, 0.205]"}

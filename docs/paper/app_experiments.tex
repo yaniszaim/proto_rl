@@ -173,7 +173,7 @@ at least 3 of the 4 worlds) are not. The fitted volatility states are 19.3/19.4\
 14.8/31.5\%. In Black--Scholes and at 0.25 no test path ends in the volatile state, so the agent is in effect one
 8-case library. At 1.0, on the paths that end in the volatile state, the two hedgers have the same tail (CVaR5 $-0.220$
 and $-0.224$), whereas in the default world ours is much better there ($-0.156$ against $-0.188$).
-\todo{Averaging and Deep Hedging in the four worlds: running.}
+Reported without prediction: against averaging the same libraries, stakes gains $+0.3\%$, $+0.3\%$, $+0.6\%$ and $+0.2\%$ (significant in Black--Scholes and the default world), so in the default world the gain over ProtoHedge comes mostly from the per-regime libraries. Deep Hedging ties in Black--Scholes and has the thinnest tails under stochastic volatility (ours $-7.9\%$, $-3.9\%$ and $-14.1\%$ against it); in the default world ours closes about 60\% of ProtoHedge's gap to Deep Hedging, elsewhere none of it.
 
 \subsection{Pendulum with a hidden actuator polarity (X1, X1b)}
 

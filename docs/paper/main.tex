@@ -350,7 +350,9 @@ reduces to when trades do not move prices, P4) improves single-library ProtoHedg
 under Black--Scholes, where there are no regimes, and by $+3.7\%$ $[2.9, 4.5]$ under stochastic volatility. There it also
 beats averaging by $+2.3\%$ and closes about half of ProtoHedge's gap to Deep Hedging~\cite{buehler2019deep}. On fresh
 seeds and fresh paths the stochastic-volatility gain reproduces and is larger, $+6.4\%$ $[5.4, 7.3]$, with the same mean
-P\&L, and Black--Scholes stays level ($-0.1\%$, $[-0.4, 0.2]$). But the gain is specific to that benchmark. We predicted
+P\&L, closing about 60\% of the gap to Deep Hedging. Averaging the same libraries gets most of it, so the per-regime
+libraries carry the gain and stakes adds $0.6\%$. Black--Scholes stays level ($-0.1\%$, $[-0.4, 0.2]$), where all four
+hedgers tie. But the gain is specific to that benchmark. We predicted
 that it would grow as volatility varies more, and it does not: with the vol-of-vol halved or doubled it vanishes
 ($-0.5\%$ and $-0.2\%$). With the vol-of-vol halved, the two fitted volatility states barely differ and the agent acts as
 one library. With it doubled they differ (15\% and 32\%), but the hedge's features (option prices and deltas) already

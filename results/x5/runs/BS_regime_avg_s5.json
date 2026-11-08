@@ -1,0 +1,1 @@
+{"world": "BS", "agent": "regime_avg", "seed": 5, "mean": -0.035913706486695444, "cvar50": -0.043240151150897146, "cvar05": -0.060237045455724, "cvar05_late_volatile": NaN, "train_secs": 2137.4635062217712, "hmm_vols": "[0.193, 0.194]"}
