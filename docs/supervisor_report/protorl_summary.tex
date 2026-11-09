@@ -127,15 +127,16 @@ tuned on 30\% of the stores and tested on the rest, 5\% cheaper than the best on
 windows win on COVID-19. \emph{The regimes} add 11\% on Rossmann (4\% with sales only) and nothing on Walmart items.
 \emph{With lead times}, a Kaplan--Meier window beats our forecasters and a deep-learning policy (HDPO). On HDPO's own
 benchmark, a case-based policy keeps 98\% of its profit (2\% margin missed by 0.3 points), 15\% above the heuristic. Hedging: 4--6\% less tail
-risk than ProtoHedge on its stochastic-volatility benchmark (two seed sets), none at other vol-of-vol or on real options.
+risk than a small ProtoHedge in one short setup; 14\% more in ProtoHedge's published one (our ProtoHedge trails
+Deep Hedging there by 21\%, the paper's by 0.3\%).
 
 \textbf{5. Are the explanations good?}
 Every action is an exact combination of real cases: about two per robot decision, and one named past day per stock
 order. Removing each robot decision's top case cuts the return from 3,318 to 1,357.
 
 \textbf{6. What did not work?}
-The information term on real demand; regime-aware hedging on real options (four attempts); batteries, where prices
-reveal the regime at once; our demand tracker on fast trends and intermittent counts.
+The information term on real demand; regime-aware hedging (real options, four tries; ProtoHedge's setup); batteries
+(prices reveal the regime); our tracker on fast trends and sparse counts.
 
 \clearpage
 \section{Next Steps}

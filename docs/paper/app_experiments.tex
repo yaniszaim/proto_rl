@@ -158,7 +158,8 @@ criterion was met: regime-aware ProtoHedge has about 7\% less tail risk than sin
 with Deep Hedging given the belief. The rule barely matters in this passive world (stakes against averaging $+0.0001$),
 and, exploratory, a single library given the belief is slightly better than per-regime libraries. Confirmed in E2.
 
-\paragraph{ProtoHedge's own benchmarks (X2).} On ProtoHedge's Black--Scholes and stochastic-volatility markets,
+\paragraph{ProtoHedge's markets, short configuration (X2).} On ProtoHedge's Black--Scholes and stochastic-volatility
+markets with 10 steps, 16 cases per agent and 400 epochs (the paper uses 20 steps, 100 or 500 cases and 800 epochs),
 regime-aware ProtoHedge with stakes weighting improves the test CVaR5 of single-library ProtoHedge by $+0.9\%$ $[0.6,
 1.1]$ and $+3.7\%$ $[2.9, 4.5]$, and beats averaging by $+2.3\%$ under stochastic volatility. It closes about half of
 ProtoHedge's gap to Deep Hedging, which keeps the thinnest tails there.
@@ -174,6 +175,28 @@ at least 3 of the 4 worlds) are not. The fitted volatility states are 19.3/19.4\
 8-case library. At 1.0, on the paths that end in the volatile state, the two hedgers have the same tail (CVaR5 $-0.220$
 and $-0.224$), whereas in the default world ours is much better there ($-0.156$ against $-0.188$).
 Reported without prediction: against averaging the same libraries, stakes gains $+0.3\%$, $+0.3\%$, $+0.6\%$ and $+0.2\%$ (significant in Black--Scholes and the default world), so in the default world the gain over ProtoHedge comes mostly from the per-regime libraries. Deep Hedging ties in Black--Scholes and has the thinnest tails under stochastic volatility (ours $-7.9\%$, $-3.9\%$ and $-14.1\%$ against it); in the default world ours closes about 60\% of ProtoHedge's gap to Deep Hedging, elsewhere none of it.
+
+\paragraph{ProtoHedge's published configuration (X6).} ProtoHedge's Table~1: 20 steps of $dt = 0.02$, 800 epochs,
+batch 32, Adam $10^{-3}$, the CVaR50 objective, 10,000 training and 1,000 validation paths, and $K = 100$
+(Black--Scholes) or 500 (stochastic volatility) cases; 20,000 fresh test paths and fresh model seeds 6--10. Every
+case-based agent has $K$ cases in all; regime-aware ProtoHedge has two libraries of $K/2$. A pre-registered gate
+required our ProtoHedge's CVaR50 to be within 1\% of Deep Hedging's in each world (the paper: $-0.40\%$ and
+$-0.33\%$). Deep Hedging reproduces the paper's implied utilities (CVaR50 $-0.0583$ and $-0.0901$, against about
+$-0.058$ and $-0.090$). The gate passes in Black--Scholes ($+0.14\%$ $[0.05, 0.22]$) and fails under stochastic
+volatility ($-21.3\%$ $[-22.5, -20.1]$): with the paper's unhedged utility (about $-0.125$), our ProtoHedge recovers
+about half of Deep Hedging's improvement over not hedging. A 16-case ProtoHedge beats the 500-case one there (CVaR5
+$-0.210$ against $-0.230$), whereas the paper chose 500 by cross-validation, so the shortfall is likely in training, not
+in the number of cases; we did not diagnose it. By the pre-registered rule, the stochastic-volatility tests below do not
+count as tests in the paper's regime. Against ProtoHedge, regime-aware ProtoHedge with the stakes rule is non-inferior
+in Black--Scholes (X6-3, CVaR5 $-0.02\%$ $[-0.21, 0.15]$, met) and worse under stochastic volatility in every tail
+metric: CVaR5 $-14.1\%$ $[-15.1, -13.2]$ (X6-1, not met), CVaR50 $-10.6\%$ $[-11.0, -10.2]$ (X6-2, not met), CVaR1
+$-16.3\%$. With X5's library sizes (8 cases per regime against 16) it is also worse, $-4.6\%$ $[-6.0, -3.1]$ (X6-4, not
+met), so X5's gain does not hold at the paper's 20-step horizon. It is better on only 2 of 5 seeds, and its CVaR5
+ranges from $-0.192$ to $-0.417$ across seeds (ProtoHedge $-0.197$ to $-0.309$, Deep Hedging $-0.163$ to $-0.164$).
+Reported without prediction: stakes ties averaging in CVaR5 ($-0.5\%$ $[-1.2, 0.2]$); three regimes (a 3-state HMM,
+libraries of about $K/3$) beat two by $10.7\%$ but trail ProtoHedge by $1.9\%$ $[-2.9, -0.9]$; every case-based agent is
+far behind Deep Hedging under stochastic volatility (ProtoHedge $-40.5\%$ in CVaR5), and in Black--Scholes all four
+hedgers tie within $0.25\%$.
 
 \subsection{Pendulum with a hidden actuator polarity (X1, X1b)}
 

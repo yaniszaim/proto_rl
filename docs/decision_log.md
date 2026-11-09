@@ -3449,3 +3449,27 @@ v2 at α ∈ {0.1, 0.3, 0.5} and every baseline family tuned on 30% of the store
   - our absolute CVaR50 levels against the paper's implied utilities (Deep Hedging about −0.058 in Black–Scholes and −0.090 in stochastic volatility).
 - **Expectation, written now.** A 500-case ProtoHedge should be much closer to Deep Hedging, leaving less room for regime libraries. I expect the gate to pass or nearly pass in Black–Scholes, and X6-1's gain to be smaller than X5's +6.4%, possibly not significant. If it vanishes, the improvement over ProtoHedge claimed in the paper is limited to small libraries, and the paper must say so.
 - **Compute.** 55 runs, about 130 CPU-hours (timing test: 12 s per epoch for a 500-case ProtoHedge, 18 s for the regime agent, 2.5 s for Deep Hedging, plus about 15 minutes of setup). Run on 8 workers through `configs/lanes/x6.txt`.
+
+## 2026-11-09 — X6 outcome: Black–Scholes reproduces the paper's gap, stochastic volatility does not; regime-aware ProtoHedge loses in the paper's configuration (gate SV failed; X6-1, X6-2, X6-4 not met; X6-3 met)
+
+All 55 runs finished (no failures). Graded by `scripts/run_x6_protohedge_paper.py --grade` (results/x6/SUMMARY.md, comparisons.csv). Change in CVaR averaged over seeds 6–10, + = less risk, 95% bootstrap interval over the 20,000 test paths.
+
+| Pre-registered check | Result | Verdict |
+|---|---|---|
+| X6-0 BS: ProtoHedge (100 cases) within 1% of Deep Hedging in CVaR50 (paper −0.40%) | +0.14% [+0.05, +0.22] | passed |
+| X6-0 SV: ProtoHedge (500 cases) within 1% of Deep Hedging in CVaR50 (paper −0.33%) | −21.3% [−22.5, −20.1] | **failed** |
+| X6-1 SV (primary): regime-aware beats ProtoHedge in CVaR5 | −14.1% [−15.1, −13.2] | not met |
+| X6-2 SV: non-inferior in CVaR50 (lower bound > −1%) | −10.6% [−11.0, −10.2] | not met |
+| X6-3 BS: non-inferior in CVaR5 (lower bound > −1%) | −0.02% [−0.21, +0.15] | met |
+| X6-4 SV, 8 per regime vs a 16-case ProtoHedge, CVaR5 | −4.6% [−6.0, −3.1] | not met |
+
+- **Replication.** Deep Hedging reproduces the paper's implied utilities exactly (CVaR50 −0.0583 in BS, −0.0901 in SV, against about −0.058 and −0.090). Our ProtoHedge reproduces the paper in Black–Scholes (it ties Deep Hedging) but not under stochastic volatility: −0.1093 against the paper's ≈ −0.0903. With the paper's unhedged utility (≈ −0.125), our 500-case ProtoHedge recovers about half of Deep Hedging's improvement over not hedging; the paper's recovers almost all of it. This is a failure to reproduce the published gap. By the pre-registered rule, X6-1 to X6-3 in SV are reported but are not a test in the paper's regime.
+- **More cases do not help our ProtoHedge.** A 16-case ProtoHedge beats the 500-case one in SV (CVaR5 −0.210 against −0.230, i.e. 500 cases are −9.4% [−9.9, −8.98]). The paper chose K = 500 for this world by cross-validation, so in its implementation more cases helped; in ours they do not. The gap is therefore likely in training or in a setting the paper's code uses and ours does not, not in the number of prototypes. The features match the paper's (spot and option price, their deltas, time to maturity). Not diagnosed.
+- **Regime-aware ProtoHedge in the paper's configuration** (reported, even though the SV gate failed): worse than ProtoHedge in every tail metric (CVaR50 −10.6%, CVaR5 −14.1%, CVaR1 −16.3%); better on only 2 of 5 seeds. Training is unstable across seeds: CVaR5 of the regime agent ranges from −0.192 to −0.417 (ProtoHedge −0.197 to −0.309; Deep Hedging −0.163 to −0.164). On paths ending in the volatile state it is also worse (CVaR5 −0.267 against −0.223). The fitted states are 16.9% and 26.1% volatility.
+- **Reported without prediction.** Stakes against averaging: CVaR5 −0.5% [−1.2, +0.2] (tie), CVaR50 −4.7%. Three regimes: better than two (+10.7% CVaR5) but still worse than ProtoHedge (−1.9% [−2.9, −0.9]). Every case-based agent is far behind Deep Hedging in SV (ProtoHedge −40.5% in CVaR5). In BS all four hedgers tie (every difference within 0.25%). The mean P&L is close for all agents (−0.0586 to −0.0629 in SV).
+- **Against the expectation written before the runs.** The gate passed in BS as expected. In SV it failed by far more than expected. X6-1's gain did not just shrink: it reversed, also with X5's small libraries (X6-4). So X5's +6.4% is specific to X2's configuration (10 steps, 400 epochs) and does not hold at the paper's 20-step horizon.
+- **Consequence for the paper.**
+  - Withdraw the claim of an improvement over ProtoHedge "on its own benchmark". Report X2/X5 as a shorter configuration of ProtoHedge's markets, and X6 as (a) a failure to reproduce the published stochastic-volatility gap and (b) a loss for regime-aware ProtoHedge in the published configuration.
+  - The table "when regime-aware decisions pay" gets: SV hedging, no gain over the strongest regime-blind policy (Deep Hedging).
+  - The wording "ProtoHedge's own benchmarks" is removed from the abstract, the section title, the appendix and the ledger.
+- **Not done (needs a decision).** Diagnose why our 500-case ProtoHedge falls short of the paper's: compare with the options in the original code (learned distance weights, similarity temperature, movable prototypes), then rerun the SV block (about 1 day of compute). If X6 is rerun after a fix, that rerun gets its own pre-registration; this outcome stands.
