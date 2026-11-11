@@ -51,3 +51,8 @@ results/r7/raw/
 
 # parallel job runner logs
 results/lanes/
+
+# ProtoHedge original code (Faloughi, MIT licence; third-party, kept out of git) and its import shim
+protohedge-main/
+.ph_pkg/
+results/**/tf_cache/

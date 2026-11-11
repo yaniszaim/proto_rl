@@ -3473,3 +3473,25 @@ All 55 runs finished (no failures). Graded by `scripts/run_x6_protohedge_paper.p
   - The table "when regime-aware decisions pay" gets: SV hedging, no gain over the strongest regime-blind policy (Deep Hedging).
   - The wording "ProtoHedge's own benchmarks" is removed from the abstract, the section title, the appendix and the ledger.
 - **Not done (needs a decision).** Diagnose why our 500-case ProtoHedge falls short of the paper's: compare with the options in the original code (learned distance weights, similarity temperature, movable prototypes), then rerun the SV block (about 1 day of compute). If X6 is rerun after a fix, that rerun gets its own pre-registration; this outcome stands.
+
+## 2026-11-10 — X7 pre-registration: ProtoHedge's original code (protohedge-main) against the paper's Table 2 (before any full run)
+
+- **Researcher's request.** Run ProtoHedge's original code, check that it reproduces the paper, then build our method on top of it and try to improve on ProtoHedge.
+- **The code.** `protohedge-main/` (Faloughi, MIT licence; a fork of Buehler's Deep Hedging, TensorFlow), added by the researcher. It is third-party and kept out of git (`.gitignore`), imported through the shim `.ph_pkg/deephedging`. It runs in a new environment, `ph_tf213` (TensorFlow 2.13.1, the version in the authors' notebook output; TFP 0.21, cdxbasics 0.2.141, numpy 1.24.3). Read before running: no network, subprocess or file access beyond its own training cache.
+- **What reading it showed, before any run.**
+  - The architecture matches the paper and our PyTorch port: fixed standardised prototypes, a Dense(32, relu)–Dense(D) encoder applied to states and prototypes, softmax over minus the squared distance, soft-clipped learned actions.
+  - **The prototypes are states visited by a trained Deep Hedging agent** (`prototypes_extraction.ipynb`: delta = cumsum(DH actions) − actions). Our X2/X5/X6 cases were states of a Black–Scholes delta hedge with the option held at zero. Under stochastic volatility Deep Hedging trades the option (in a 2-epoch smoke run its mean option holding is already 0.67), so our cases did not cover the states a good hedger visits. This is the leading explanation of X6's failure to reproduce; in Black–Scholes, with the spot only, the two sources nearly coincide, which matches X6 reproducing the paper there.
+  - The paper's utility is the gym's per-path OCE utility (CVaR at 50% with the learned threshold), averaged; the training loss is −utility − utility0 (0.214 ≈ 0.090 + 0.125 in the authors' SV log). Their notebooks evaluate on fresh test worlds (seeds 21–50, 5,000 paths); `run_train.py` compares on the training world. We report both.
+- **Design** (`scripts/x7_ph_orig.py`; the 2-epoch smoke runs are deleted and not used):
+  - Worlds: their `SimpleWorld_Spot_ATM`, 20 steps, 10,000 training paths with the default seed, validation `world.clone(samples=1000)`, Black–Scholes and stochastic volatility.
+  - Deep Hedging: the notebooks' config (depth 3, softplus, CVaR via lmbda = 1, 800 epochs, batch 32, Adam; SV adds lr 1e-3, clipvalue 1, global_clipnorm 1).
+  - Prototypes: the notebook procedure on the trained Deep Hedging agent's states (StandardScaler, KMeans(random_state = 0), medoids); K = 100 (BS), 500 (SV), and 16 for reference.
+  - ProtoHedge: `agent_type = "protopnet"` with the notebooks' trainer config.
+  - Model seeds 0, 1, 2 (TensorFlow and numpy seeds; the authors did not seed initialisation). ProtoHedge seed s uses the prototypes of Deep Hedging seed s.
+  - Test: 10 fresh worlds (seeds 21–30, 5,000 paths each, as their SV notebook), 50,000 paths per world.
+- **Gate X7-0 (reproduction).** In each world, ProtoHedge's mean test utility is within 1% of Deep Hedging's ((PH − DH)/|DH| > −1%; paper −0.40%, −0.33%).
+- **Check X7-1.** Deep Hedging's improvement over the unhedged utility is within ±0.005 of the paper's (+0.0457 BS, +0.0344 SV).
+- **Reported without prediction.** In-sample numbers; per-seed gaps; ProtoHedge with 16 prototypes; CVaR5 and CVaR1 of the gains.
+- **Expectation, written now.** X7-0 passes in both worlds (the code is the authors'). If it fails under stochastic volatility, the published gap is not reproducible from the released code either.
+- **What follows (each pre-registered separately).** (i) If X7-0 passes, our PyTorch port is rerun with Deep-Hedging-visited prototypes, to confirm that the prototype source explains X6. (ii) Regime-aware ProtoHedge is implemented on top of the original code (per-regime prototype libraries from Deep-Hedging-visited states, the stakes rule with the HMM belief). It is developed on separate seeds and test worlds, then confirmed on fresh ones.
+- **Compute.** 6 chains (2 worlds × 3 seeds) of Deep Hedging, ProtoHedge at the paper's K and with K = 16, about 3 hours each, on 6 workers (`configs/lanes/x7.txt`).
