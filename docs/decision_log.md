@@ -3580,3 +3580,59 @@ Test utility on 10 fresh worlds (seeds 21–30, 50,000 paths); in-sample numbers
   - the failure rate of each method;
   - the comparison on the tails.
   It also needs more seeds than three.
+
+## 2026-11-11 — X8 development outcome (not confirmatory): regime-aware ProtoHedge has lighter tails than the original ProtoHedge on all three seeds; it ties on the paper's metric when ProtoHedge trains well
+
+Stochastic volatility, ProtoHedge's published configuration and original code, model seeds 0–2, development test worlds 41–45 (25,000 paths). Higher CVaR of the gains = less risk. Full table: `results/x8/SUMMARY_dev.md`.
+
+| Regime-aware (stakes) vs | Metric | Change | 95%, seeds and paths | Seeds better |
+|---|---|---|---|---|
+| ProtoHedge | CVaR50 (≈ the paper's utility) | +2.33% | [−0.88%, +7.07%] | 2/3 |
+| ProtoHedge | CVaR5 | +5.28% | [+1.69%, +10.24%] | 3/3 |
+| ProtoHedge | CVaR1 | +8.36% | [+4.43%, +13.09%] | 3/3 |
+| ProtoHedge with the belief as a feature | CVaR5 | +0.56% | [−6.83%, +9.67%] | 1/3 |
+| ProtoHedge with the belief as a feature | CVaR1 | +5.69% | [−10.88%, +24.35%] | 1/3 |
+| Regime-aware with averaging | CVaR1 | +9.49% | [−1.73%, +24.41%] | 2/3 |
+| Deep Hedging | CVaR5 | −7.69% | [−13.14%, −3.57%] | 0/3 |
+
+- **Per seed.** On seeds 0 and 2, where ProtoHedge trains well:
+  - CVaR50: the regime agent ties ProtoHedge on seed 0 (−0.08938 vs −0.08939) and is 0.9% behind on seed 2.
+  - Tails: CVaR5 is better by 1.8% and 2.6%, and CVaR1 by 5.0% and 5.6%.
+  - On seed 1, where ProtoHedge fails (16% behind Deep Hedging), the regime agent also trains poorly (7% behind) but less so.
+  - The intervals that include seeds come from three seeds and are rough.
+- **The belief does much of the work.** ProtoHedge with the belief as a fourth feature gets most of the CVaR5 gain. The regime agent's edge over it is in CVaR1, on the mean only: 1 of 3 seeds.
+- **Stakes vs averaging.** Stakes has lighter tails (CVaR1 +9.5%), and averaging has a slightly better CVaR50 (+1.0%), as the stakes rule predicts. Averaging also overfits more: on seed 0 it is 3.9% better than stakes in-sample but 1.1% worse on test.
+- **Nothing in the method was changed after these runs.** The confirmation below runs this configuration as it is: K/2 = 250 prototypes per regime, stakes = the HMM's per-regime return variances, the original trainer.
+- The new-seed code path (each seed's Deep Hedging writes all prototype files; dependent jobs wait for it) was smoke-tested on seed 99 with 2 epochs, and the outputs were deleted.
+
+## 2026-11-11 — X8 confirmation pre-registration: regime-aware ProtoHedge vs the original ProtoHedge on fresh seeds and fresh test worlds (before any confirmation run)
+
+- **Setting.** As in X7 and X8 development: stochastic volatility, ProtoHedge's `SimpleWorld_Spot_ATM` (20 steps, 10,000 training paths, default seed), its trainer and the configuration of its SV notebook (CVaR50 objective, 800 epochs, batch 32, Adam lr 1e-3, clipvalue 1, global_clipnorm 1). The authors' prototype extraction, K = 500.
+- **Model seeds 3–12**, new. Each seed trains its own Deep Hedging, from which the prototypes of ProtoHedge, of ProtoHedge given the belief, and of the regime libraries are extracted.
+- **Test worlds 61–70** (5,000 paths each, 50,000 in all), never used before.
+- **Agents.**
+  - `regime_stakes`: ours, as in development.
+  - `ph`: the original ProtoHedge.
+  - `ph_belief`: ProtoHedge given the HMM belief as a fourth feature.
+  - `regime_avg`: ours with averaging in place of the stakes rule.
+  - `dh`: Deep Hedging, the unconstrained reference.
+- **Statistic.** The relative change in CVaR_α of the per-path test gains, averaged over seeds (+ = less risk). Intervals: the 95% bootstrap resampling model seeds and then test paths within each seed (2,000 replicates, seed 20261110). A path-only interval, with the trained models fixed, is reported alongside.
+- **Hypotheses** (each is met if the lower bound of the seeds-and-paths interval clears the threshold):
+  - **X8-1 (primary).** Regime-aware vs ProtoHedge, CVaR5: lower bound > 0.
+  - **X8-2.** Same pair, CVaR1: lower bound > 0.
+  - **X8-3 (non-inferiority on the paper's metric).** Same pair, CVaR50: lower bound > −1%.
+  - **X8-4 (more than the belief input).** Regime-aware vs ProtoHedge given the belief, CVaR5: lower bound > 0.
+  - **X8-5 (the stakes rule).** Stakes vs averaging, CVaR1: lower bound > 0.
+- **Reported without prediction.**
+  - Failure rate of each agent: test utility more than 3% behind the same seed's Deep Hedging.
+  - Mean utility.
+  - Every pair against Deep Hedging.
+  - ProtoHedge given the belief vs ProtoHedge.
+  - Per-seed results, in-sample results, and the number of seeds on which each agent is better.
+- **Expectations, from development.**
+  - X8-1 and X8-2 met.
+  - X8-3 uncertain: on the seeds where ProtoHedge trains well, development was −0.0% and −0.9%.
+  - X8-4 probably not met.
+  - X8-5 uncertain.
+- **Not tested.** Black–Scholes, where there is no regime to infer (X6-3 found non-inferiority there with our port).
+- **Compute.** 50 jobs on 6 workers (`configs/lanes/x8_confirm.txt`), about 118 CPU-hours: Deep Hedging for each seed first, then the primary pair, then ProtoHedge given the belief, then averaging.
