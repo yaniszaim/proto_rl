@@ -1,0 +1,19 @@
+# X8 development (not confirmatory): regime-aware ProtoHedge on the original code, SV, model seeds 0-2 (X7's DH/PH from its cache), dev test worlds 41-45
+results/x8/runs/dev_SV_regime_stakes_s0.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 0 --agent regime_stakes --phase dev
+results/x8/runs/dev_SV_regime_avg_s0.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 0 --agent regime_avg --phase dev
+results/x8/runs/dev_SV_ph_belief_s0.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 0 --agent ph_belief --phase dev
+results/x8/runs/dev_SV_dh_belief_s0.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 0 --agent dh_belief --phase dev
+results/x8/runs/dev_SV_ph_s0.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 0 --agent ph --phase dev
+results/x8/runs/dev_SV_dh_s0.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 0 --agent dh --phase dev
+results/x8/runs/dev_SV_regime_stakes_s1.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 1 --agent regime_stakes --phase dev
+results/x8/runs/dev_SV_regime_avg_s1.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 1 --agent regime_avg --phase dev
+results/x8/runs/dev_SV_ph_belief_s1.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 1 --agent ph_belief --phase dev
+results/x8/runs/dev_SV_dh_belief_s1.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 1 --agent dh_belief --phase dev
+results/x8/runs/dev_SV_ph_s1.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 1 --agent ph --phase dev
+results/x8/runs/dev_SV_dh_s1.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 1 --agent dh --phase dev
+results/x8/runs/dev_SV_regime_stakes_s2.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 2 --agent regime_stakes --phase dev
+results/x8/runs/dev_SV_regime_avg_s2.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 2 --agent regime_avg --phase dev
+results/x8/runs/dev_SV_ph_belief_s2.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 2 --agent ph_belief --phase dev
+results/x8/runs/dev_SV_dh_belief_s2.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 2 --agent dh_belief --phase dev
+results/x8/runs/dev_SV_ph_s2.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 2 --agent ph --phase dev
+results/x8/runs/dev_SV_dh_s2.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x8_regime_ph_orig.py --world SV --seed 2 --agent dh --phase dev

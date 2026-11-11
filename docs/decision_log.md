@@ -3548,3 +3548,13 @@ All 55 runs finished (no failures). Graded by `scripts/run_x6_protohedge_paper.p
   - R12-4 is uncertain: four regimes beat one by 4% censored on Rossmann at 0.7 (R5e), but lost 1–2% on M5 (R9-4). Per-regime Kaplan–Meier tails are noisier at high ratios.
   - Stakes should not lose to averaging, and should beat MAP.
 - **Compute.** 150 runs of ours plus 15 baseline jobs, about 80 CPU-hours, through `configs/lanes/r12.txt` (primary cells first).
+
+## 2026-11-10 — X8 development plan (not confirmatory): regime-aware ProtoHedge on the original code
+
+- **Code.** `src/protorl/finance/tf_regime_proto.py` and `scripts/x8_regime_ph_orig.py`. Our agent uses the original `ClusteredProtoLayer`, one per regime (K/2 Deep-Hedging-visited prototypes each, split by the HMM belief at the state, one shared scaler). The original trainer, gym and extraction are used, and nothing in `protohedge-main` is modified. The agent is injected by patching the gym's `AgentFactory` name at import, and it keeps `agent_type = "protopnet"` so the gym skips its extra soft-clip, as for ProtoHedge. The belief is the causal 2-state HMM P(volatile) before each decision, added as a per-step world feature.
+- **Development runs.**
+  - Stochastic volatility, model seeds 0–2. These reuse X7's Deep Hedging and ProtoHedge from its training cache.
+  - Scored on development test worlds 41–45 (5,000 paths each), which X7 does not use.
+  - Agents: regime-aware with stakes and with averaging, ProtoHedge given the belief as a feature, Deep Hedging given the belief, and X7's ProtoHedge and Deep Hedging re-evaluated.
+- **Purpose.** Find a configuration of our method that improves on the original ProtoHedge. Any variant chosen here is then pre-registered and confirmed on fresh model seeds and fresh test worlds 61–70 (`--phase confirm`). Development results are reported as development only.
+- **Smoke tests** (2 epochs, separate caches, deleted): the regime agent, ProtoHedge given the belief and Deep Hedging given the belief all run end to end. Fitted states: 17% and 26% volatility.
