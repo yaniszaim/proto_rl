@@ -1,0 +1,166 @@
+# R12 (pre-registered 2026-11-10): censored newsvendor at high service levels. Primary cells first
+results/r12/rossmann/baselines_cr0.95.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --baselines --workers 2
+results/r12/rossmann/k4_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant k4 --alpha 0.1
+results/r12/rossmann/k4_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant k4 --alpha 0.3
+results/r12/rossmann/k4_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant k4 --alpha 0.5
+results/r12/rossmann/k4_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant k4 --alpha 0.7
+results/r12/rossmann/k4_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant k4 --alpha 0.9
+results/r12/rossmann/k1_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant k1 --alpha 0.1
+results/r12/rossmann/k1_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant k1 --alpha 0.3
+results/r12/rossmann/k1_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant k1 --alpha 0.5
+results/r12/rossmann/k1_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant k1 --alpha 0.7
+results/r12/rossmann/k1_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant k1 --alpha 0.9
+results/r12/rossmann/avg_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant avg --alpha 0.1
+results/r12/rossmann/avg_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant avg --alpha 0.3
+results/r12/rossmann/avg_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant avg --alpha 0.5
+results/r12/rossmann/avg_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant avg --alpha 0.7
+results/r12/rossmann/avg_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant avg --alpha 0.9
+results/r12/rossmann/map_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant map --alpha 0.1
+results/r12/rossmann/map_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant map --alpha 0.3
+results/r12/rossmann/map_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant map --alpha 0.5
+results/r12/rossmann/map_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant map --alpha 0.7
+results/r12/rossmann/map_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.95 --ours --variant map --alpha 0.9
+results/r12/m5_item_state/baselines_cr0.95.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --baselines --workers 2
+results/r12/m5_item_state/k4_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant k4 --alpha 0.1
+results/r12/m5_item_state/k4_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant k4 --alpha 0.3
+results/r12/m5_item_state/k4_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant k4 --alpha 0.5
+results/r12/m5_item_state/k4_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant k4 --alpha 0.7
+results/r12/m5_item_state/k4_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant k4 --alpha 0.9
+results/r12/m5/baselines_cr0.95.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --baselines --workers 2
+results/r12/m5/k4_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant k4 --alpha 0.1
+results/r12/m5/k4_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant k4 --alpha 0.3
+results/r12/m5/k4_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant k4 --alpha 0.5
+results/r12/m5/k4_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant k4 --alpha 0.7
+results/r12/m5/k4_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant k4 --alpha 0.9
+results/r12/owid_countries/baselines_cr0.95.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --baselines --workers 2
+results/r12/owid_countries/k4_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant k4 --alpha 0.1
+results/r12/owid_countries/k4_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant k4 --alpha 0.3
+results/r12/owid_countries/k4_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant k4 --alpha 0.5
+results/r12/owid_countries/k4_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant k4 --alpha 0.7
+results/r12/owid_countries/k4_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant k4 --alpha 0.9
+results/r12/m5_store_dept/baselines_cr0.95.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --baselines --workers 2
+results/r12/m5_store_dept/k4_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant k4 --alpha 0.1
+results/r12/m5_store_dept/k4_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant k4 --alpha 0.3
+results/r12/m5_store_dept/k4_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant k4 --alpha 0.5
+results/r12/m5_store_dept/k4_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant k4 --alpha 0.7
+results/r12/m5_store_dept/k4_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant k4 --alpha 0.9
+results/r12/rossmann/baselines_cr0.7.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.7 --baselines --workers 2
+results/r12/rossmann/k4_cr0.7_a0.1.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.7 --ours --variant k4 --alpha 0.1
+results/r12/rossmann/k4_cr0.7_a0.3.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.7 --ours --variant k4 --alpha 0.3
+results/r12/rossmann/k4_cr0.7_a0.5.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.7 --ours --variant k4 --alpha 0.5
+results/r12/rossmann/k4_cr0.7_a0.7.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.7 --ours --variant k4 --alpha 0.7
+results/r12/rossmann/k4_cr0.7_a0.9.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.7 --ours --variant k4 --alpha 0.9
+results/r12/rossmann/baselines_cr0.9.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.9 --baselines --workers 2
+results/r12/rossmann/k4_cr0.9_a0.1.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.9 --ours --variant k4 --alpha 0.1
+results/r12/rossmann/k4_cr0.9_a0.3.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.9 --ours --variant k4 --alpha 0.3
+results/r12/rossmann/k4_cr0.9_a0.5.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.9 --ours --variant k4 --alpha 0.5
+results/r12/rossmann/k4_cr0.9_a0.7.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.9 --ours --variant k4 --alpha 0.7
+results/r12/rossmann/k4_cr0.9_a0.9.csv python scripts/r12_high_service.py --dataset rossmann --cr 0.9 --ours --variant k4 --alpha 0.9
+results/r12/m5_item_state/baselines_cr0.7.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.7 --baselines --workers 2
+results/r12/m5_item_state/k4_cr0.7_a0.1.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.7 --ours --variant k4 --alpha 0.1
+results/r12/m5_item_state/k4_cr0.7_a0.3.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.7 --ours --variant k4 --alpha 0.3
+results/r12/m5_item_state/k4_cr0.7_a0.5.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.7 --ours --variant k4 --alpha 0.5
+results/r12/m5_item_state/k4_cr0.7_a0.7.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.7 --ours --variant k4 --alpha 0.7
+results/r12/m5_item_state/k4_cr0.7_a0.9.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.7 --ours --variant k4 --alpha 0.9
+results/r12/m5_item_state/baselines_cr0.9.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.9 --baselines --workers 2
+results/r12/m5_item_state/k4_cr0.9_a0.1.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.9 --ours --variant k4 --alpha 0.1
+results/r12/m5_item_state/k4_cr0.9_a0.3.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.9 --ours --variant k4 --alpha 0.3
+results/r12/m5_item_state/k4_cr0.9_a0.5.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.9 --ours --variant k4 --alpha 0.5
+results/r12/m5_item_state/k4_cr0.9_a0.7.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.9 --ours --variant k4 --alpha 0.7
+results/r12/m5_item_state/k4_cr0.9_a0.9.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.9 --ours --variant k4 --alpha 0.9
+results/r12/m5/baselines_cr0.7.csv python scripts/r12_high_service.py --dataset m5 --cr 0.7 --baselines --workers 2
+results/r12/m5/k4_cr0.7_a0.1.csv python scripts/r12_high_service.py --dataset m5 --cr 0.7 --ours --variant k4 --alpha 0.1
+results/r12/m5/k4_cr0.7_a0.3.csv python scripts/r12_high_service.py --dataset m5 --cr 0.7 --ours --variant k4 --alpha 0.3
+results/r12/m5/k4_cr0.7_a0.5.csv python scripts/r12_high_service.py --dataset m5 --cr 0.7 --ours --variant k4 --alpha 0.5
+results/r12/m5/k4_cr0.7_a0.7.csv python scripts/r12_high_service.py --dataset m5 --cr 0.7 --ours --variant k4 --alpha 0.7
+results/r12/m5/k4_cr0.7_a0.9.csv python scripts/r12_high_service.py --dataset m5 --cr 0.7 --ours --variant k4 --alpha 0.9
+results/r12/m5/baselines_cr0.9.csv python scripts/r12_high_service.py --dataset m5 --cr 0.9 --baselines --workers 2
+results/r12/m5/k4_cr0.9_a0.1.csv python scripts/r12_high_service.py --dataset m5 --cr 0.9 --ours --variant k4 --alpha 0.1
+results/r12/m5/k4_cr0.9_a0.3.csv python scripts/r12_high_service.py --dataset m5 --cr 0.9 --ours --variant k4 --alpha 0.3
+results/r12/m5/k4_cr0.9_a0.5.csv python scripts/r12_high_service.py --dataset m5 --cr 0.9 --ours --variant k4 --alpha 0.5
+results/r12/m5/k4_cr0.9_a0.7.csv python scripts/r12_high_service.py --dataset m5 --cr 0.9 --ours --variant k4 --alpha 0.7
+results/r12/m5/k4_cr0.9_a0.9.csv python scripts/r12_high_service.py --dataset m5 --cr 0.9 --ours --variant k4 --alpha 0.9
+results/r12/owid_countries/baselines_cr0.7.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.7 --baselines --workers 2
+results/r12/owid_countries/k4_cr0.7_a0.1.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.7 --ours --variant k4 --alpha 0.1
+results/r12/owid_countries/k4_cr0.7_a0.3.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.7 --ours --variant k4 --alpha 0.3
+results/r12/owid_countries/k4_cr0.7_a0.5.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.7 --ours --variant k4 --alpha 0.5
+results/r12/owid_countries/k4_cr0.7_a0.7.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.7 --ours --variant k4 --alpha 0.7
+results/r12/owid_countries/k4_cr0.7_a0.9.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.7 --ours --variant k4 --alpha 0.9
+results/r12/owid_countries/baselines_cr0.9.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.9 --baselines --workers 2
+results/r12/owid_countries/k4_cr0.9_a0.1.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.9 --ours --variant k4 --alpha 0.1
+results/r12/owid_countries/k4_cr0.9_a0.3.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.9 --ours --variant k4 --alpha 0.3
+results/r12/owid_countries/k4_cr0.9_a0.5.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.9 --ours --variant k4 --alpha 0.5
+results/r12/owid_countries/k4_cr0.9_a0.7.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.9 --ours --variant k4 --alpha 0.7
+results/r12/owid_countries/k4_cr0.9_a0.9.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.9 --ours --variant k4 --alpha 0.9
+results/r12/m5_store_dept/baselines_cr0.7.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.7 --baselines --workers 2
+results/r12/m5_store_dept/k4_cr0.7_a0.1.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.7 --ours --variant k4 --alpha 0.1
+results/r12/m5_store_dept/k4_cr0.7_a0.3.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.7 --ours --variant k4 --alpha 0.3
+results/r12/m5_store_dept/k4_cr0.7_a0.5.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.7 --ours --variant k4 --alpha 0.5
+results/r12/m5_store_dept/k4_cr0.7_a0.7.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.7 --ours --variant k4 --alpha 0.7
+results/r12/m5_store_dept/k4_cr0.7_a0.9.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.7 --ours --variant k4 --alpha 0.9
+results/r12/m5_store_dept/baselines_cr0.9.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.9 --baselines --workers 2
+results/r12/m5_store_dept/k4_cr0.9_a0.1.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.9 --ours --variant k4 --alpha 0.1
+results/r12/m5_store_dept/k4_cr0.9_a0.3.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.9 --ours --variant k4 --alpha 0.3
+results/r12/m5_store_dept/k4_cr0.9_a0.5.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.9 --ours --variant k4 --alpha 0.5
+results/r12/m5_store_dept/k4_cr0.9_a0.7.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.9 --ours --variant k4 --alpha 0.7
+results/r12/m5_store_dept/k4_cr0.9_a0.9.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.9 --ours --variant k4 --alpha 0.9
+results/r12/m5_item_state/k1_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant k1 --alpha 0.1
+results/r12/m5_item_state/k1_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant k1 --alpha 0.3
+results/r12/m5_item_state/k1_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant k1 --alpha 0.5
+results/r12/m5_item_state/k1_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant k1 --alpha 0.7
+results/r12/m5_item_state/k1_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant k1 --alpha 0.9
+results/r12/m5_item_state/avg_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant avg --alpha 0.1
+results/r12/m5_item_state/avg_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant avg --alpha 0.3
+results/r12/m5_item_state/avg_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant avg --alpha 0.5
+results/r12/m5_item_state/avg_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant avg --alpha 0.7
+results/r12/m5_item_state/avg_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant avg --alpha 0.9
+results/r12/m5_item_state/map_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant map --alpha 0.1
+results/r12/m5_item_state/map_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant map --alpha 0.3
+results/r12/m5_item_state/map_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant map --alpha 0.5
+results/r12/m5_item_state/map_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant map --alpha 0.7
+results/r12/m5_item_state/map_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset m5_item_state --cr 0.95 --ours --variant map --alpha 0.9
+results/r12/m5/k1_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant k1 --alpha 0.1
+results/r12/m5/k1_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant k1 --alpha 0.3
+results/r12/m5/k1_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant k1 --alpha 0.5
+results/r12/m5/k1_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant k1 --alpha 0.7
+results/r12/m5/k1_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant k1 --alpha 0.9
+results/r12/m5/avg_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant avg --alpha 0.1
+results/r12/m5/avg_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant avg --alpha 0.3
+results/r12/m5/avg_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant avg --alpha 0.5
+results/r12/m5/avg_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant avg --alpha 0.7
+results/r12/m5/avg_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant avg --alpha 0.9
+results/r12/m5/map_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant map --alpha 0.1
+results/r12/m5/map_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant map --alpha 0.3
+results/r12/m5/map_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant map --alpha 0.5
+results/r12/m5/map_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant map --alpha 0.7
+results/r12/m5/map_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset m5 --cr 0.95 --ours --variant map --alpha 0.9
+results/r12/owid_countries/k1_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant k1 --alpha 0.1
+results/r12/owid_countries/k1_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant k1 --alpha 0.3
+results/r12/owid_countries/k1_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant k1 --alpha 0.5
+results/r12/owid_countries/k1_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant k1 --alpha 0.7
+results/r12/owid_countries/k1_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant k1 --alpha 0.9
+results/r12/owid_countries/avg_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant avg --alpha 0.1
+results/r12/owid_countries/avg_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant avg --alpha 0.3
+results/r12/owid_countries/avg_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant avg --alpha 0.5
+results/r12/owid_countries/avg_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant avg --alpha 0.7
+results/r12/owid_countries/avg_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant avg --alpha 0.9
+results/r12/owid_countries/map_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant map --alpha 0.1
+results/r12/owid_countries/map_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant map --alpha 0.3
+results/r12/owid_countries/map_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant map --alpha 0.5
+results/r12/owid_countries/map_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant map --alpha 0.7
+results/r12/owid_countries/map_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset owid_countries --cr 0.95 --ours --variant map --alpha 0.9
+results/r12/m5_store_dept/k1_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant k1 --alpha 0.1
+results/r12/m5_store_dept/k1_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant k1 --alpha 0.3
+results/r12/m5_store_dept/k1_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant k1 --alpha 0.5
+results/r12/m5_store_dept/k1_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant k1 --alpha 0.7
+results/r12/m5_store_dept/k1_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant k1 --alpha 0.9
+results/r12/m5_store_dept/avg_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant avg --alpha 0.1
+results/r12/m5_store_dept/avg_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant avg --alpha 0.3
+results/r12/m5_store_dept/avg_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant avg --alpha 0.5
+results/r12/m5_store_dept/avg_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant avg --alpha 0.7
+results/r12/m5_store_dept/avg_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant avg --alpha 0.9
+results/r12/m5_store_dept/map_cr0.95_a0.1.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant map --alpha 0.1
+results/r12/m5_store_dept/map_cr0.95_a0.3.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant map --alpha 0.3
+results/r12/m5_store_dept/map_cr0.95_a0.5.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant map --alpha 0.5
+results/r12/m5_store_dept/map_cr0.95_a0.7.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant map --alpha 0.7
+results/r12/m5_store_dept/map_cr0.95_a0.9.csv python scripts/r12_high_service.py --dataset m5_store_dept --cr 0.95 --ours --variant map --alpha 0.9

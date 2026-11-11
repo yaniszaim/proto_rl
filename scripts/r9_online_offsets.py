@@ -77,11 +77,14 @@ def load(name: str) -> list[dict]:
 
 # ----------------------------------------------------------------------------------------------- ours
 def run_level(series: list[dict], alpha: float, K: int, censored: bool, online: bool, cr: float = CR,
-              ckpt: Path | None = None) -> list[np.ndarray]:
+              ckpt: Path | None = None, rule: str = "stakes") -> list[np.ndarray]:
     """r5c_level_regimes.run_level at one critical ratio, with optional online weekday offsets (re-estimated every 7
     days from the observed history: demand, or sales when censored). online=False reproduces R5c exactly.
     With ckpt, the full state is saved at refit points (every 10 minutes at most) and a rerun resumes from it; the
-    output is identical to an uninterrupted run (the EM is seeded per refit call)."""
+    output is identical to an uninterrupted run (the EM is seeded per refit call).
+    rule (R12): "stakes" (default, unchanged) orders the cr-quantile of the belief-weighted mixture of the regime
+    libraries; "avg" the belief-weighted average of each library's own cr-quantile; "map" the most likely regime's."""
+    assert rule in ("stakes", "avg", "map")
     S = len(series)
     out = [np.full(len(s["x"]), np.nan) for s in series]
     Ln = np.array([len(s["x"]) for s in series])
@@ -140,7 +143,21 @@ def run_level(series: list[dict], alpha: float, K: int, censored: bool, online: 
                 cfs = np.concatenate([c for v, c in libs if len(v)]).astype(int)
                 wts = np.concatenate([np.full(len(v), bp[k] / len(v)) for k, (v, _) in enumerate(libs) if len(v)])
                 base = z["lvl"] + z["off"][w[t]]
-                if censored:
+                if rule != "stakes":
+                    qk, bk = [], []
+                    for k, (v, c) in enumerate(libs):
+                        if not len(v):
+                            continue
+                        if censored:
+                            d_ = B.km_quantile(v, c.astype(int), cr)
+                            d_ = d_ if np.isfinite(d_) else v.max() + 0.1
+                        else:
+                            vs = np.sort(v)
+                            d_ = vs[min(max(0, int(np.ceil(cr * len(vs))) - 1), len(vs) - 1)]
+                        qk.append(d_); bk.append(bp[k])
+                    qk, bk = np.array(qk), np.array(bk)
+                    dq = float(qk @ (bk / bk.sum())) if rule == "avg" else float(qk[np.argmax(bk)])
+                elif censored:
                     dq = B.km_quantile(vals, cfs, cr, wts / wts.sum())
                     dq = dq if np.isfinite(dq) else vals.max() + 0.1
                 else:

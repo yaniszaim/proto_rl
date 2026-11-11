@@ -3495,3 +3495,56 @@ All 55 runs finished (no failures). Graded by `scripts/run_x6_protohedge_paper.p
 - **Expectation, written now.** X7-0 passes in both worlds (the code is the authors'). If it fails under stochastic volatility, the published gap is not reproducible from the released code either.
 - **What follows (each pre-registered separately).** (i) If X7-0 passes, our PyTorch port is rerun with Deep-Hedging-visited prototypes, to confirm that the prototype source explains X6. (ii) Regime-aware ProtoHedge is implemented on top of the original code (per-regime prototype libraries from Deep-Hedging-visited states, the stakes rule with the HMM belief). It is developed on separate seeds and test worlds, then confirmed on fresh ones.
 - **Compute.** 6 chains (2 worlds × 3 seeds) of Deep Hedging, ProtoHedge at the paper's K and with K = 16, about 3 hours each, on 6 workers (`configs/lanes/x7.txt`).
+
+## 2026-11-10 — R12 pre-registration: the censored newsvendor at high service levels on all five panels, with the regime and rule ablations (before any run)
+
+- **Researcher's request.** A real-data experiment where our work genuinely shows improvement, verified for mistakes and unrealistic assumptions before running.
+- **Why high service levels.** On Rossmann, with only sales observed and every method tuned on 30% of the stores, our lead over the best published method grows with the service level: +2.0% at a critical ratio of 0.5, +5.0% at 0.7 and +7.4% at 0.9 (R10, R8b). The censored likelihood matters more the further into the tail the order must reach. A tail service level also makes mistakes lopsided, one of the three conditions under which our theory says the regimes and the stakes rule should matter. R10 ran only Rossmann.
+- **Design** (`scripts/r12_high_service.py`):
+  - **Setting.** R5d's equal-information protocol: every method sees the same uncensored 60-day burn-in, then only sales min(D, q) and the stockout flag. Perishable daily newsvendor, cost h(q − D)⁺ + b(D − q)⁺ with h = 1 and b = cr/(1 − cr), demand scaled by the burn-in mean.
+  - **Critical ratios.** 0.7, 0.9 and 0.95 (0.95 is new on every panel).
+  - **Panels.**
+
+    | Panel | Series | Days | Demand | Previous use |
+    |---|---|---|---|---|
+    | Rossmann | 1,115 | 592–942 | customers, open days | R5–R10; 0.7 and 0.9 seen |
+    | OWID countries | 55 | 512–884 | COVID-19 tests per thousand | R5c–R8b, at 0.7 |
+    | M5 items | 600 | 1,594–1,941 | units sold, item × store | R5c–R5e, at 0.7 |
+    | M5 item × state | 600 | 439–1,941 | units sold | R9, at 0.7 |
+    | M5 store × department | 70 | 1,940 | units sold | R9, at 0.7 |
+
+  - **Ours.** R9's v2, frozen: R5c with online weekday offsets, K = 4 demand regimes, and the stakes rule (the cr-quantile of the belief-weighted mixture of the regime case libraries), with level speed α ∈ {0.1, 0.3, 0.5, 0.7, 0.9}.
+  - **Ablations,** at cr 0.95 only, each with its own α tuned the same way:
+    - K = 1 (no regimes);
+    - averaging (the belief-weighted average of per-regime quantiles);
+    - MAP (the most likely regime's quantile).
+  - **Baselines.** Every R5d family as published, with raw, fixed or online weekday factors (52 variants): KM-SAA, KM moving windows, Chen et al. Algorithm 2, ES with the stockout fix, AIM with decaying and constant steps.
+- **Tuning protocols.**
+  - **Temporal (primary; new, with no look-ahead).** Each method's variant (ours: α) is chosen on the first half of every series' scored days and scored on the second halves.
+  - **R8b (secondary).** Chosen on 30% of the series (whole period), scored on the other 70%; split 0, plus 20 splits for spread.
+  - **Hindsight (reported).**
+  - Intervals: bootstrap over series (2,000 replicates).
+- **Checks run before this entry** (`--check`, all passed), on 12 random Rossmann and 12 random M5 item × state series at cr 0.95:
+  1. The new rule option leaves the default output bit-identical, and the three rules coincide at K = 1.
+  2. No look-ahead: multiplying demand after day 210 by random factors leaves every order through day 210 unchanged, for all three rules and every baseline variant.
+  3. Only sales are seen: raising demand on every stockout day (212–424 days per check) leaves every order unchanged, for all three rules and every baseline variant.
+  4. The cost function.
+- **Assumptions, stated rather than fixed.**
+  - Observed sales, customers or tests are treated as demand (trace-driven simulation; real stockouts in the data are not observable).
+  - The perishable daily newsvendor has no carry-over and no lead time; lead times were R6, where a KM window won.
+  - Orders are continuous.
+  - Rossmann customers stand for demand for a capacity decision.
+  - These are the setting of the published censored-newsvendor methods we compare against.
+- **Predictions** (temporal protocol, ours = K = 4 with the stakes rule):
+  - **R12-1 (primary).** Rossmann, cr 0.95: ours is cheaper than the best baseline (lower bound > 0).
+  - **R12-2.** At cr 0.95, ours beats the best baseline (lower bound > 0) on at least 3 of the 5 panels.
+  - **R12-3.** Ours' lead over the best baseline is larger at 0.95 than at 0.7 on at least 4 of the 5 panels.
+  - **R12-4 (regimes).** Rossmann, cr 0.95: K = 4 is cheaper than K = 1 (lower bound > 0).
+  - **R12-5 (rule).** At cr 0.95, stakes is non-inferior to averaging (lower bound > −1%) on at least 4 of the 5 panels, and beats MAP on Rossmann (lower bound > 0).
+- **Reported without prediction.** Every comparison at 0.7 and 0.9; R8b and hindsight results; series-better counts; averaging against the best baseline.
+- **Expectation, written now.**
+  - R12-1 likely holds (R10's trend).
+  - R12-2 is uncertain: at 0.7 a short window won on the countries and AIM on the M5 items.
+  - R12-4 is uncertain: four regimes beat one by 4% censored on Rossmann at 0.7 (R5e), but lost 1–2% on M5 (R9-4). Per-regime Kaplan–Meier tails are noisier at high ratios.
+  - Stakes should not lose to averaging, and should beat MAP.
+- **Compute.** 150 runs of ours plus 15 baseline jobs, about 80 CPU-hours, through `configs/lanes/r12.txt` (primary cells first).
