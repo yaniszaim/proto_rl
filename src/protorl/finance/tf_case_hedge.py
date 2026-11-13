@@ -1,0 +1,182 @@
+"""X9: case-based hedgers built on ProtoHedge's original prototype layer (protohedge-main, unmodified).
+
+`CaseHedgeAgent` generalises ProtoHedge's ProtoAgent along three model choices of ours:
+
+  form   'trade'   the value stored with case k is a trade, as in ProtoHedge: a(x) = sum_k w_k(x) v_k
+         'target'  the value stored with case k is the holding to reach: a(x) = sum_k w_k(x) v_k - delta(x),
+                   where delta(x) is the current holding (the gym's `delta` feature). The gym adds the trade to the
+                   holding, so this agent holds sum_k w_k(x) v_k after each trade.
+  libs   one library (its features may include the belief), or one library per regime combined through the belief
+         by `rule` (stakes | avg | map), as in X8.
+  init   'random'  ProtoHedge's initialisation of the case values (Keras random_normal)
+         'teacher' v_k starts at Deep Hedging's value at case k's state (its trade, or its holding after the trade),
+                   read from the library file's `teacher_<form>` entry, written by scripts/x9_case_hedge.py.
+
+  metric 'learned'  the original ClusteredProtoLayer: a learned 32-unit projection of the standardised features, then
+                   softmax of minus the squared distance to each case
+         'residual' our subclass of it: the projection is x / sqrt(tau) plus the same MLP with its last layer starting
+                   at zero, so training starts from a Gaussian kernel on the standardised features and learns a
+                   correction (the X9 diagnostic's untrained kernel)
+
+The case values pass through the layer's soft clip, as in ProtoHedge. Everything else (gym, world, trainer, objective)
+is ProtoHedge's code, unchanged.
+"""
+from __future__ import annotations
+
+import pickle
+
+import numpy as np
+
+
+def install() -> None:
+    """Route agent configs that carry `case_form` to CaseHedgeAgent; keep X8's regime agent and ProtoHedge's agents."""
+    import deephedging.gym as G
+    from protorl.finance import tf_regime_proto as T
+    T.install()                                             # X8's patch first (regime_paths), then ours on top
+    if getattr(G, "_case_installed", False):
+        return
+    prev = G.AgentFactory
+
+    def factory(nInst, config, name=None, dtype=None):
+        if config("case_form", None, help="X9: 'trade' or 'target'") is not None:
+            return _agent_class()(nInst, config, name=name)
+        return prev(nInst, config, name=name) if dtype is None else prev(nInst, config, name=name, dtype=dtype)
+
+    G.AgentFactory = factory
+    G._case_installed = True
+
+
+def inverse_softclip(layer, v: np.ndarray) -> np.ndarray:
+    """Unbounded weights u with layer.softclip(u) = v (v strictly inside the layer's bounds)."""
+    import tensorflow as tf
+    lb, ub = layer.lbnd.numpy(), layer.ubnd.numpy()
+    rel = np.clip((v - lb) / (ub - lb), 1e-4, 1 - 1e-4).astype(np.float32)
+    u = layer.softclip.softclip.inverse(tf.constant(rel)).numpy() * (ub - lb) + lb
+    return u.astype(np.float32)
+
+
+_RES = None
+
+
+def _residual_layer_class():
+    global _RES
+    if _RES is not None:
+        return _RES
+    import tensorflow as tf
+    from deephedging.layers import ClusteredProtoLayer
+
+    class ResidualMetricProtoLayer(ClusteredProtoLayer):
+        def __init__(self, nInst, prototypes, config, tau, name=None):
+            super().__init__(nInst, prototypes, config, name=name)
+            self.pre_mlp(self.prototypes[:1])                                     # build the projection now
+            last = self.pre_mlp.layers[-1]
+            last.kernel.assign(tf.zeros_like(last.kernel))
+            last.bias.assign(tf.zeros_like(last.bias))
+            self.metric_scale = self.add_weight(name="metric_scale", shape=(), trainable=True,
+                                                initializer=tf.constant_initializer(1.0 / np.sqrt(tau)))
+
+        def call(self, x):
+            xl = self.metric_scale * x + self.pre_mlp(x)
+            pl = self.metric_scale * self.prototypes + self.pre_mlp(self.prototypes)
+            d = tf.reduce_sum(tf.square(xl[:, tf.newaxis, :] - pl[tf.newaxis, :, :]), axis=2)
+            w = tf.nn.softmax(-d, axis=1)
+            return tf.matmul(w, self.softclip(self.prototype_actions_unbounded, self.lbnd, self.ubnd))
+
+    _RES = ResidualMetricProtoLayer
+    return _RES
+
+
+_CLS = None
+
+
+def _agent_class():
+    global _CLS
+    if _CLS is not None:
+        return _CLS
+    import tensorflow as tf
+    from deephedging.layers import ClusteredProtoLayer
+
+    class CaseHedgeAgent(tf.keras.layers.Layer):
+        def __init__(self, nInst, config, name=None):
+            super().__init__(name=name)
+            self.form = config("case_form", None)                 # same default as the factory's read
+            assert self.form in ("trade", "target"), self.form
+            features = config("features", ["price", "delta", "time_left"], list)
+            paths = config("case_paths", None, list, "one library file, or one per regime")
+            self.rule = config("rule", "stakes", ["stakes", "avg", "map"])
+            stakes = np.asarray(config("stakes", [1.0, 1.0], list), dtype=np.float32)
+            init = config("case_init", "random", ["random", "teacher"])
+            metric = config("case_metric", "learned", ["learned", "residual"])
+            tau = config("case_tau", 0.2, float)
+            self.belief_name = config("belief_feature", "belief", str)
+            config("agent_type", "feed_forward")          # read with the gym's default; runs set "protopnet"
+            libs = [pickle.load(open(p, "rb")) for p in paths]
+            sc = libs[0]["scaler"]
+            self.feature_mean = tf.constant(sc.mean_, dtype=tf.float32)
+            self.feature_std = tf.constant(sc.scale_, dtype=tf.float32)
+            self.stakes = tf.constant(stakes / stakes.sum(), dtype=tf.float32)
+            self.nInst = int(nInst)
+            self.features = sorted(features)
+            if metric == "learned":
+                self.layers_ = [ClusteredProtoLayer(nInst=self.nInst, prototypes=d["prototypes"], config=config,
+                                                    name=f"{name}_lib{i}") for i, d in enumerate(libs)]
+            else:
+                L = _residual_layer_class()
+                self.layers_ = [L(self.nInst, d["prototypes"], config, tau, name=f"{name}_lib{i}")
+                                for i, d in enumerate(libs)]
+            if init == "teacher":
+                for layer, d in zip(self.layers_, libs):
+                    layer.prototype_actions_unbounded.assign(inverse_softclip(layer, np.asarray(d[f"teacher_{self.form}"])))
+            config.done()
+
+        def call(self, all_features, training=False):
+            x = tf.concat([all_features[k] for k in self.features], axis=-1)
+            x = (x - self.feature_mean) / self.feature_std
+            if len(self.layers_) == 1:
+                v = self.layers_[0](x)
+            else:
+                p = tf.reshape(all_features[self.belief_name], [-1, 1])
+                b = tf.concat([1.0 - p, p], axis=-1)                              # [B, R]
+                if self.rule == "stakes":
+                    c = b * self.stakes[tf.newaxis, :]
+                    c = c / tf.reduce_sum(c, axis=-1, keepdims=True)
+                elif self.rule == "avg":
+                    c = b
+                else:
+                    c = tf.one_hot(tf.cast(p[:, 0] > 0.5, tf.int32), 2)
+                mus = tf.stack([l(x) for l in self.layers_], axis=-1)             # [B, nInst, R]
+                v = tf.reduce_sum(mus * c[:, tf.newaxis, :], axis=-1)
+            if self.form == "target":
+                v = v - all_features["delta"]
+            return v, None
+
+        @property
+        def is_recurrent(self):
+            return False
+
+        @property
+        def has_initial_delta(self):
+            return False
+
+        @property
+        def nFeatures(self):
+            return len(self.features) + (1 if len(self.layers_) > 1 else 0)
+
+        @property
+        def available_features(self):
+            return list(self.features) + ([self.belief_name] if len(self.layers_) > 1 else [])
+
+        @property
+        def public_features(self):
+            return self.available_features
+
+        @property
+        def num_trainable_weights(self):
+            return int(np.sum([np.prod(w.shape) for w in self.trainable_weights]))
+
+        @property
+        def description(self):
+            return f"CaseHedgeAgent ({self.form}, {len(self.layers_)} libraries) for {self.nInst} instruments"
+
+    _CLS = CaseHedgeAgent
+    return _CLS

@@ -3657,3 +3657,41 @@ Stochastic volatility, ProtoHedge's published configuration and original code, m
 - **Failure rate** (test utility more than 3% behind the same seed's Deep Hedging): 1/10 for each prototype agent (ProtoHedge seed 12, ProtoHedge given the belief seed 9, averaging seed 10, ours seed 5); Deep Hedging 0/10. With X7's SV seeds, ProtoHedge failed 2 of 13 runs.
 - **Correction to X7** (the X7 pre-registration, line "the authors did not seed initialisation", and the X7 outcome). The authors do set seeds: their gym calls `tf.random.set_seed(423423423)` at construction, which overrides the seed our runner set just before. Keras 2.13's unseeded initialisers draw their seeds from Python's `random` module, which neither their notebooks nor our runner seed. Two processes with identical numpy and TensorFlow seeds therefore start from different weights; with `random.seed(0)` added they start from the same weights. So our "model seed" labels in X7 and X8 are labels for independent random restarts, not reproducible seeds, and the authors' published runs are not reproducible from their seeds either. ProtoHedge seed 1 failing in both X7 worlds was a coincidence of two independent restarts. The X7 and X8 statistics are unaffected: each seed is still an independent training run, which is what the seeds-and-paths interval assumes.
 - **Consequence.** The hedging result that can be claimed is: regime information cuts the original ProtoHedge's tail risk (CVaR5 −4%, CVaR1 −10%) with no measurable cost on the paper's metric at the point estimate, and closes 40–47% of its tail gap to Deep Hedging, whether it enters as a feature or through per-regime libraries. The per-regime libraries and the stakes rule are not supported in this world. Next, as the user asked on 2026-11-11: a reproducible rerun of the paper's configuration with the paper's seeds and Python's `random` seeded in our runner (their code unchanged), then our method on those same seeds, pre-registered first.
+
+## 2026-11-13 — X9 development plan (not confirmatory): case hedgers that store target holdings, to improve on the original ProtoHedge
+
+- **Why.** X8 confirmed lighter tails than ProtoHedge, but only through the belief input, and did not show non-inferiority on the paper's metric. The user asked (2026-11-13) for a plan to iterate on that improves on ProtoHedge. ProtoHedge keeps its code and the paper's training settings.
+- **Diagnostic** (inference only; seed 0; development test worlds 41 and 42; `scripts/x9_diagnostic.py`, whose numpy replay of the gym matches Deep Hedging's gains to 1e-7):
+  - ProtoHedge stores a trade with each case, and the gym adds the trade to the holding. To hold a target it must output target minus current holding, a linear function of the holding that a weighted average of constants only approximates.
+  - On ProtoHedge's worst 5% of paths its spot holding is 0.23–0.32 away from Deep Hedging's, against 0.09–0.10 on average. These paths are not concentrated in high realised volatility (18–28% fall in the top quintile).
+  - Untrained case libraries on ProtoHedge's 500 case states, with a fixed Gaussian kernel (τ = 0.2), world 41:
+
+    | Policy | CVaR50 | CVaR5 | CVaR1 |
+    |---|---|---|---|
+    | Deep Hedging | −0.0899 | −0.1622 | −0.2048 |
+    | ProtoHedge, trained | −0.0899 | −0.1771 | −0.2489 |
+    | Cases store Deep Hedging's trade, untrained | −0.0965 | −0.1768 | −0.2323 |
+    | Cases store Deep Hedging's holding after the trade, untrained | −0.0910 | −0.1636 | −0.2067 |
+
+    World 42 shows the same pattern (holdings: −0.0897/−0.1590/−0.1936; Deep Hedging −0.0887/−0.1579/−0.1953).
+  - ProtoHedge's training loss is lowest at epoch 161 on seeds 0 and 2 and worse afterwards; the trainer keeps the best epoch. By epoch 100 it is within 0.3–0.5% of that best.
+- **Model** (ours; `src/protorl/finance/tf_case_hedge.py`). `CaseHedgeAgent` on the original `ClusteredProtoLayer`:
+  - **Target form:** a case stores the holding to reach, so the trade is the weighted case holding minus the current holding.
+  - **Optional teacher initialisation:** case values start at the seed's Deep Hedging holding at each case state. ProtoHedge already takes its case states from that Deep Hedging.
+  - **Optional residual metric:** the projection is x/√τ plus the original MLP, with its last layer starting at zero, so training starts from the diagnostic's kernel.
+  - Optional belief library (X8's).
+  - Case states, extraction, gym, trainer, objective, world, epochs, batch and optimiser are ProtoHedge's SV settings. Every X9 run seeds Python's `random`, numpy and TensorFlow before the gym is built, so X9 runs are reproducible.
+- **Iteration protocol** (`scripts/x9_case_hedge.py`):
+  - Development uses only model seeds 0–2 and test worlds 41–45. These are X8 development's paths, so X8's 800-epoch ProtoHedge, Deep Hedging and belief runs are references on identical paths.
+  - **Round 1** (pilot, 100 epochs, an eighth of the paper's budget; seeds 0–2):
+    - ProtoHedge at 100 epochs, as the same-budget reference;
+    - `target`, `target_res`, `target_teacher`, `target_teacher_res`;
+    - `trade_teacher_res`: the ablation that separates the form from the teacher;
+    - `target_belief`, `target_teacher_res_belief`;
+    - `target_teacher_res` untrained (0 epochs).
+  - **Later rounds** may change any part of our model: form, initialisation, metric, τ, belief or regime libraries and rule, at most 500 cases, and our optimiser schedule (reported with ProtoHedge given the same schedule).
+  - At most 4 rounds. Every variant tried is listed in the X9 outcome and in the paper.
+  - **Selection:** the variant with the best mean CVaR5 relative to ProtoHedge over development seeds at 800 epochs, among those whose mean CVaR50 is at most 0.2% below ProtoHedge's. On ties, the simplest.
+- **Then.** A separate confirmation pre-registration with the chosen variant frozen: fresh test worlds 71–80; the model seeds, and whether X8's trained ProtoHedge and Deep Hedging are reused, decided there; hypotheses on CVaR50 (the paper's metric), CVaR5 and CVaR1 against ProtoHedge, and reported against Deep Hedging.
+- **Smoke tests** (2 epochs, 1,000 test paths, separate caches, then deleted). Every variant and the untrained run complete end to end. The variants learn in the expected order after 2 epochs, test CVaR50: ProtoHedge −0.294, target −0.142, `target_teacher_res` −0.089, `trade_teacher_res` −0.091 (CVaR1 −0.215 against −0.194 for the target form). The HMM fit, identical in every job, is cached in `results/x9/hmm_SV.pkl`.
+- **Compute.** 3 workers at nice 10 (`configs/lanes/x9_pilot.txt`), beside R12's 3 workers and the user's own jobs.

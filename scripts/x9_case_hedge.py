@@ -1,0 +1,257 @@
+#!/usr/bin/env python
+"""X9: case-based hedgers on ProtoHedge's original code that store target holdings (src/protorl/finance/tf_case_hedge.py),
+against the original ProtoHedge and Deep Hedging in the stochastic-volatility world of ProtoHedge's paper.
+
+Variants (ours; ProtoHedge and Deep Hedging run with their code and the paper's SV settings):
+  ph                         the original ProtoHedge (their ProtoAgent and prototypes)
+  target                     cases store the holding to reach, not the trade; ProtoHedge's layer, initialisation, cases
+  target_teacher             ... case values start at Deep Hedging's holding at each case state
+  target_teacher_res         ... and the similarity starts from a Gaussian kernel (residual metric)
+  target_belief              target form, library in (belief, state) as X8's ProtoHedge-with-belief
+  target_teacher_res_belief  all of the above
+  target_res                 target form, residual metric, random initialisation
+Cases are X7/X8's: the authors' extraction (k-means medoids of Deep-Hedging-visited states) from that seed's Deep
+Hedging, which is also the teacher. Every run seeds Python's `random`, numpy and TensorFlow with the model seed before
+the gym is built, so runs are reproducible (Keras draws initial weights through Python's `random`).
+
+  /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 0 --variant target
+  ... --grade --phase pilot
+Protocol: docs/decision_log.md (X9).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pickle
+import random
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "src"))
+
+import x8_regime_ph_orig as X8                             # imports X7 (sets up .ph_pkg and thread limits)
+X7 = X8.X7
+import numpy as np
+
+OUT = ROOT / "results" / "x9"
+TEST = {"pilot": list(range(41, 46)), "dev": list(range(41, 46)), "confirm": list(range(71, 81))}
+EPOCHS = {"pilot": 100, "dev": 800, "confirm": 800}
+K = 500
+SIZES = {"belief": 1, "delta": 2, "price": 2, "time_left": 1}
+BASE = ["price", "delta", "time_left"]
+VARIANTS = {
+    "ph": dict(kind="ph"),
+    "dh": dict(kind="dh"),
+    "target": dict(form="target", lib="ph", init="random", metric="learned"),
+    "target_res": dict(form="target", lib="ph", init="random", metric="residual"),
+    "target_teacher": dict(form="target", lib="ph", init="teacher", metric="learned"),
+    "target_teacher_res": dict(form="target", lib="ph", init="teacher", metric="residual"),
+    "target_belief": dict(form="target", lib="belief", init="random", metric="learned"),
+    "target_teacher_res_belief": dict(form="target", lib="belief", init="teacher", metric="residual"),
+    "trade_teacher_res": dict(form="trade", lib="ph", init="teacher", metric="residual"),
+}
+
+
+def seed_all(seed: int) -> None:
+    import tensorflow as tf
+    random.seed(seed)
+    np.random.seed(seed)
+    tf.random.set_seed(seed)
+
+
+def teacher_library(dh, world, src: Path, dst: Path, features: list[str]) -> None:
+    """Copy of library `src` with Deep Hedging's soft-clipped trade at each case state (`teacher_trade`) and its
+    holding after that trade (`teacher_target`). Written atomically, so concurrent jobs may race harmlessly."""
+    import tensorflow as tf
+    if dst.exists():
+        return
+    d = pickle.load(open(src, "rb"))
+    raw = d["scaler"].inverse_transform(d["prototypes"])
+    cols, i = {}, 0
+    for k in sorted(features):                              # the agents concatenate features in sorted order
+        cols[k] = raw[:, i:i + SIZES[k]]
+        i += SIZES[k]
+    assert i == raw.shape[1], (src, raw.shape)
+    out = dh.agent({k: tf.constant(cols[k], tf.float32) for k in BASE})[0]
+    n = out.shape[0]
+    m = world.data.market
+    lb = tf.constant(np.repeat(np.asarray(m.lbnd_a)[:1, 0, :], n, 0), tf.float32)
+    ub = tf.constant(np.repeat(np.asarray(m.ubnd_a)[:1, 0, :], n, 0), tf.float32)
+    a = np.asarray(dh.softclip(out, lb, ub))
+    d = {**d, "teacher_trade": a.astype(np.float32), "teacher_target": (cols["delta"] + a).astype(np.float32),
+         "teacher_source": str(src)}
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_suffix(f".tmp{os.getpid()}")
+    with open(tmp, "wb") as fh:
+        pickle.dump(d, fh)
+    os.replace(tmp, dst)
+
+
+def libraries(variant: str, seed: int, world, val_world, smoke: bool) -> list[str]:
+    """Library files for a variant: X7/X8's case files for this seed, with teacher values added if needed."""
+    v = VARIANTS[variant]
+    P = X8.proto_paths("SV", seed, K, False)
+    src = [P["ph"]] if v["lib"] == "ph" else [P["belief"]] if v["lib"] == "belief" else list(P["regime"])
+    for p in src:
+        assert p.exists(), f"missing case library {p} (its Deep Hedging run must extract it first)"
+    if v["init"] != "teacher":
+        return [str(p) for p in src]
+    feats = BASE + (["belief"] if v["lib"] == "belief" else [])
+    lib_dir = OUT / ("prototypes_smoke" if smoke else "prototypes")
+    dst = [lib_dir / (p.stem + "_teacher.pkl") for p in src]
+    if not all(p.exists() for p in dst):
+        dh, _ = X8.trained("SV", "dh", seed, 800, world, val_world)      # the seed's Deep Hedging, from its cache
+        for s, t in zip(src, dst):
+            teacher_library(dh, world, s, t, feats)
+    return [str(p) for p in dst]
+
+
+def cached_hmm(world):
+    """X8's HMM (2 states on the training world's log returns, 10 starts, seed 0), fitted once and cached: every X9 job
+    uses the same training world, so the fit is the same in every job."""
+    f = OUT / "hmm_SV.pkl"
+    if f.exists():
+        return pickle.load(open(f, "rb"))
+    hmm = X8.hmm_for(world)
+    OUT.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(f".tmp{os.getpid()}")
+    with open(tmp, "wb") as fh:
+        pickle.dump(hmm, fh)
+    os.replace(tmp, f)
+    return hmm
+
+
+def build_and_train(variant: str, seed: int, epochs: int, world, val_world, tag: str, smoke: bool, hmm):
+    from deephedging.gym import VanillaDeepHedgingGym
+    from deephedging.trainer import train
+    v = VARIANTS[variant]
+    cache = OUT / "tf_cache" / (f"smoke_{tag}" if smoke else tag)
+    c = X7.base_config("SV", epochs, cache)
+    if v.get("kind") == "dh":
+        c.gym.agent.network.depth = 3
+        c.gym.agent.network.activation = "softplus"
+        c.gym.agent.init_delta.active = False
+    elif v.get("kind") == "ph":
+        c.gym.agent.agent_type = "protopnet"
+        c.gym.agent.features = BASE
+        c.gym.agent.prototype_path = str(X8.proto_paths("SV", seed, K, False)["ph"])
+    else:
+        c.gym.agent.agent_type = "protopnet"                 # as ProtoHedge: the gym adds no extra soft clip
+        c.gym.agent.features = BASE + (["belief"] if v["lib"] == "belief" else [])
+        c.gym.agent.case_form = v["form"]
+        c.gym.agent.case_paths = libraries(variant, seed, world, val_world, smoke)
+        c.gym.agent.case_init = v["init"]
+        c.gym.agent.case_metric = v["metric"]
+        if v["lib"] == "regime":
+            c.gym.agent.rule = v["rule"]
+            c.gym.agent.stakes = [float(x) for x in hmm.var]
+    seed_all(seed)
+    gym = VanillaDeepHedgingGym(c.gym)
+    t0 = time.time()
+    if epochs == 0:                                         # untrained: build the agent with its initial values only
+        gym(world.tf_data)
+    else:
+        train(gym=gym, world=world, val_world=val_world, config=c.trainer)
+    return gym, time.time() - t0
+
+
+def run(seed: int, variant: str, phase: str, epochs: int, smoke: bool) -> None:
+    X7.tf_setup()
+    from protorl.finance import tf_case_hedge as C
+    from protorl.finance import tf_regime_proto as T
+    C.install()
+    tag = f"{phase}_SV_{variant}_s{seed}_e{epochs}" + ("_smoke" if smoke else "")
+    c = X7.base_config("SV", epochs, OUT / "tmp")
+    world, val_world = X7.make_worlds(c)
+    hmm = cached_hmm(world)
+    for w in (world, val_world):
+        T.add_belief(w, hmm)
+    X7.TEST_SEEDS = TEST[phase]
+    ts = X7.test_worlds("SV", 200 if smoke else None)
+    for w in ts:
+        T.add_belief(w, hmm)
+    gym, secs = build_and_train(variant, seed, epochs, world, val_world, tag, smoke, hmm)
+    ev = X7.evaluate(gym, world, ts)
+    (OUT / "runs").mkdir(parents=True, exist_ok=True)
+    (OUT / "episodes").mkdir(parents=True, exist_ok=True)
+    for part in ("in", "test"):
+        np.save(OUT / "episodes" / f"{tag}_{part}_gains.npy", ev[part]["gains"].astype(np.float32))
+    meta = {"world": "SV", "variant": variant, "seed": seed, "phase": phase, "epochs": epochs,
+            **{k: v for k, v in VARIANTS[variant].items()}}
+    (OUT / "runs" / f"{tag}.json").write_text(json.dumps({**meta, "train_secs": secs, **X7.summarise(ev)}, indent=1))
+
+
+# ---------------------------------------------------------------------------------------------------------------- grade
+
+def _refs(phase: str) -> dict:
+    """Reference agents on the same test paths: X8 development's 800-epoch runs on worlds 41-45 (X7's Deep Hedging and
+    ProtoHedge re-evaluated there, and X8's ProtoHedge with the belief and regime agent)."""
+    if phase not in ("pilot", "dev"):
+        return {}
+    out = {}
+    for a in ("dh", "ph", "ph_belief", "regime_stakes"):
+        for s in (0, 1, 2):
+            f = ROOT / "results" / "x8" / "episodes" / f"dev_SV_{a}_s{s}_test_gains.npy"
+            if f.exists():
+                out.setdefault(f"{a}@800(X8)", {})[s] = np.load(f).reshape(-1)
+    return out
+
+
+def grade(phase: str) -> None:
+    runs = [json.loads(f.read_text()) for f in sorted((OUT / "runs").glob(f"{phase}_*.json")) if "smoke" not in f.name]
+    G = {}
+    for r in runs:
+        tag = f"{phase}_SV_{r['variant']}_s{r['seed']}_e{r['epochs']}"
+        G.setdefault(f"{r['variant']}@{r['epochs']}", {})[r["seed"]] = np.load(OUT / "episodes" / f"{tag}_test_gains.npy")
+    G.update(_refs(phase))
+    cv = X8._cv
+    lines = [f"# X9 ({phase}): case hedgers that store target holdings, on ProtoHedge's original code", "",
+             f"Test worlds {TEST[phase][0]}-{TEST[phase][-1]}; CVaR of per-path gains (higher = less risk). "
+             "Rows `x@800(X8)` are X8 development's runs on the same paths.", "",
+             "| Agent | Seeds | CVaR50 | CVaR5 | CVaR1 | Mean |", "|---|---|---|---|---|---|"]
+    for a in sorted(G):
+        S = sorted(G[a])
+        f = lambda al: np.mean([cv(G[a][s], al) for s in S])
+        lines.append(f"| {a} | {S} | {f(.5):.5f} | {f(.05):.4f} | {f(.01):.4f} | "
+                     f"{np.mean([G[a][s].mean() for s in S]):.5f} |")
+    lines += ["", "Per seed (CVaR50 / CVaR5 / CVaR1):", "", "| Agent | " + " | ".join(f"seed {s}" for s in (0, 1, 2)) + " |",
+              "|---|---|---|---|"]
+    for a in sorted(G):
+        lines.append(f"| {a} | " + " | ".join(
+            f"{cv(G[a][s], .5):.5f} / {cv(G[a][s], .05):.4f} / {cv(G[a][s], .01):.4f}" if s in G[a] else ""
+            for s in (0, 1, 2)) + " |")
+    refs = [r for r in ("ph@800(X8)", "dh@800(X8)", f"ph@{EPOCHS[phase]}") if r in G]
+    lines += ["", "| Comparison | Metric | Change (+ = less risk) | 95%, paths | Seeds better |", "|---|---|---|---|---|"]
+    for a in sorted(G):
+        if "(X8)" in a or a.startswith("ph@"):
+            continue
+        for b in refs:
+            S = sorted(set(G[a]) & set(G[b]))
+            if not S:
+                continue
+            A = np.stack([G[a][s] for s in S]); B = np.stack([G[b][s] for s in S])
+            for al, nm in ((.5, "CVaR50"), (.05, "CVaR5"), (.01, "CVaR1")):
+                pt, (lo, hi), _ = X8.boot(A, B, al, seed=20261113, B=500)
+                better = sum(cv(x, al) > cv(y, al) for x, y in zip(A, B))
+                lines.append(f"| {a} vs {b} | {nm} | {pt:+.2%} | [{lo:+.2%}, {hi:+.2%}] | {better}/{len(S)} |")
+    (OUT / f"SUMMARY_{phase}.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--variant", choices=sorted(VARIANTS))
+    ap.add_argument("--phase", choices=sorted(TEST), default="pilot")
+    ap.add_argument("--epochs", type=int, default=None)
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--grade", action="store_true")
+    a = ap.parse_args()
+    if a.grade:
+        grade(a.phase)
+    else:
+        run(a.seed, a.variant, a.phase, a.epochs if a.epochs is not None else (2 if a.smoke else EPOCHS[a.phase]), a.smoke)
