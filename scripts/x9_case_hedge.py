@@ -202,6 +202,30 @@ def progress(cache: Path):
     return pickle.load(open(fs[0], "rb"))["progress_data"]
 
 
+def _claim(tag: str) -> bool:
+    """Take results/x9/locks/<tag>.lock for this process (removed at exit); False if a live process holds it."""
+    import atexit
+    lk = OUT / "locks" / f"{tag}.lock"
+    lk.parent.mkdir(parents=True, exist_ok=True)
+    for _ in range(2):
+        try:
+            fd = os.open(lk, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            try:
+                os.kill(int(lk.read_text().strip()), 0)              # holder alive?
+                return False
+            except PermissionError:
+                return False
+            except (ValueError, ProcessLookupError, FileNotFoundError):
+                lk.unlink(missing_ok=True)                            # stale lock: take it over
+                continue
+        os.write(fd, str(os.getpid()).encode())
+        os.close(fd)
+        atexit.register(lambda: lk.unlink(missing_ok=True))
+        return True
+    return False
+
+
 def _save(tag: str, ev: dict, meta: dict) -> None:
     (OUT / "runs").mkdir(parents=True, exist_ok=True)
     (OUT / "episodes").mkdir(parents=True, exist_ok=True)
@@ -215,6 +239,9 @@ def run(seed: int, variant: str, phase: str, epochs: int, smoke: bool, force: bo
     vjson = OUT / "runs" / f"{phase}_SV_{variant}+val_s{seed}_e{epochs}.json"
     if not (smoke or force) and (OUT / "runs" / f"{tag}.json").exists() and (epochs == 0 or vjson.exists()):
         print(f"{tag}: records exist, skipping (--force reruns)")   # a second lane runner may have run it already
+        return
+    if not _claim(tag):
+        print(f"{tag}: running in another process, skipping")
         return
     X7.tf_setup()
     from protorl.finance import tf_case_hedge as C
