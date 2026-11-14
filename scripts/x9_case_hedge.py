@@ -210,13 +210,17 @@ def _save(tag: str, ev: dict, meta: dict) -> None:
     (OUT / "runs" / f"{tag}.json").write_text(json.dumps({**meta, **X7.summarise(ev)}, indent=1))
 
 
-def run(seed: int, variant: str, phase: str, epochs: int, smoke: bool) -> None:
+def run(seed: int, variant: str, phase: str, epochs: int, smoke: bool, force: bool = False) -> None:
+    tag = f"{phase}_SV_{variant}_s{seed}_e{epochs}" + ("_smoke" if smoke else "")
+    vjson = OUT / "runs" / f"{phase}_SV_{variant}+val_s{seed}_e{epochs}.json"
+    if not (smoke or force) and (OUT / "runs" / f"{tag}.json").exists() and (epochs == 0 or vjson.exists()):
+        print(f"{tag}: records exist, skipping (--force reruns)")   # a second lane runner may have run it already
+        return
     X7.tf_setup()
     from protorl.finance import tf_case_hedge as C
     from protorl.finance import tf_regime_proto as T
     C.install()
     install_val_tracker()
-    tag = f"{phase}_SV_{variant}_s{seed}_e{epochs}" + ("_smoke" if smoke else "")
     c = X7.base_config("SV", epochs, OUT / "tmp")
     world, val_world = X7.make_worlds(c)
     hmm = cached_hmm(world)
@@ -310,8 +314,10 @@ if __name__ == "__main__":
     ap.add_argument("--epochs", type=int, default=None)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--grade", action="store_true")
+    ap.add_argument("--force", action="store_true", help="rerun even if the run's records exist")
     a = ap.parse_args()
     if a.grade:
         grade(a.phase)
     else:
-        run(a.seed, a.variant, a.phase, a.epochs if a.epochs is not None else (2 if a.smoke else EPOCHS[a.phase]), a.smoke)
+        run(a.seed, a.variant, a.phase, a.epochs if a.epochs is not None else (2 if a.smoke else EPOCHS[a.phase]), a.smoke,
+            a.force)

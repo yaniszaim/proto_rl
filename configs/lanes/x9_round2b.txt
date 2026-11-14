@@ -1,0 +1,6 @@
+# X9 round 2, extra lane (2026-11-14): the last pilots of configs/lanes/x9_round2.txt on 2 more workers, so the pilots finish
+# sooner. The main runner reaches these jobs hours later; x9_case_hedge.py then finds their records and skips.
+results/x9/runs/pilot_SV_target_regime_s0_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 0 --variant target_regime --epochs 100
+results/x9/runs/pilot_SV_target_regime_s2_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 2 --variant target_regime --epochs 100
+results/x9/runs/pilot_SV_target_regime_s1_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 1 --variant target_regime --epochs 100
+results/x9/runs/pilot_SV_target_mkt_s1_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 1 --variant target_mkt --epochs 100
