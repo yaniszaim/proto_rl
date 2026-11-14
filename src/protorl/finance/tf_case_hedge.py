@@ -18,6 +18,14 @@
                    at zero, so training starts from a Gaussian kernel on the standardised features and learns a
                    correction (the X9 diagnostic's untrained kernel)
 
+  rate   'one'     (target form) trade to the weighted case holding
+         'learned' trade a learned fraction rho_i of the way, per instrument: a = rho * (sum_k w_k v_k - delta), rho in
+                   (0, 1) through a sigmoid, starting at `case_rate_init`. The case value is then the holding to aim for
+                   (partial adjustment towards an aim portfolio, as in Garleanu and Pedersen 2013)
+  state  'full'    cases are matched on all agent features, the current holding included (ProtoHedge's choice)
+         'market'  cases are matched on the market state only (all features but `delta`): the same case states, with
+                   their holding coordinates dropped from the similarity
+
 The case values pass through the layer's soft clip, as in ProtoHedge. Everything else (gym, world, trainer, objective)
 is ProtoHedge's code, unchanged.
 """
@@ -26,6 +34,8 @@ from __future__ import annotations
 import pickle
 
 import numpy as np
+
+SIZES = {"belief": 1, "delta": 2, "price": 2, "time_left": 1}     # feature widths in the SV world (2 instruments)
 
 
 def install() -> None:
@@ -108,29 +118,45 @@ def _agent_class():
             init = config("case_init", "random", ["random", "teacher"])
             metric = config("case_metric", "learned", ["learned", "residual"])
             tau = config("case_tau", 0.2, float)
+            self.rate_mode = config("case_rate", "one", ["one", "learned"], "X9: trade all ('one') or a learned "
+                                    "fraction of the way to the weighted case holding")
+            rate0 = config("case_rate_init", 0.9, float, "X9: starting fraction for case_rate 'learned'")
+            state = config("case_state", "full", ["full", "market"], "X9: match cases on all features or on the "
+                           "market state only")
             self.belief_name = config("belief_feature", "belief", str)
             config("agent_type", "feed_forward")          # read with the gym's default; runs set "protopnet"
+            assert self.rate_mode == "one" or self.form == "target", "a trading rate needs the target form"
             libs = [pickle.load(open(p, "rb")) for p in paths]
             sc = libs[0]["scaler"]
-            self.feature_mean = tf.constant(sc.mean_, dtype=tf.float32)
-            self.feature_std = tf.constant(sc.scale_, dtype=tf.float32)
-            self.stakes = tf.constant(stakes / stakes.sum(), dtype=tf.float32)
             self.nInst = int(nInst)
             self.features = sorted(features)
+            cols, i = [], 0                                       # library columns follow the sorted feature order
+            for k in self.features:
+                if state == "full" or k != "delta":
+                    cols += list(range(i, i + SIZES[k]))
+                i += SIZES[k]
+            assert i == np.asarray(libs[0]["prototypes"]).shape[1], (i, np.asarray(libs[0]["prototypes"]).shape)
+            self.kernel_features = [k for k in self.features if state == "full" or k != "delta"]
+            self.feature_mean = tf.constant(np.asarray(sc.mean_)[cols], dtype=tf.float32)
+            self.feature_std = tf.constant(np.asarray(sc.scale_)[cols], dtype=tf.float32)
+            protos = [np.asarray(d["prototypes"])[:, cols] for d in libs]
+            self.stakes = tf.constant(stakes / stakes.sum(), dtype=tf.float32)
             if metric == "learned":
-                self.layers_ = [ClusteredProtoLayer(nInst=self.nInst, prototypes=d["prototypes"], config=config,
-                                                    name=f"{name}_lib{i}") for i, d in enumerate(libs)]
+                self.layers_ = [ClusteredProtoLayer(nInst=self.nInst, prototypes=p, config=config,
+                                                    name=f"{name}_lib{i}") for i, p in enumerate(protos)]
             else:
                 L = _residual_layer_class()
-                self.layers_ = [L(self.nInst, d["prototypes"], config, tau, name=f"{name}_lib{i}")
-                                for i, d in enumerate(libs)]
+                self.layers_ = [L(self.nInst, p, config, tau, name=f"{name}_lib{i}") for i, p in enumerate(protos)]
             if init == "teacher":
                 for layer, d in zip(self.layers_, libs):
                     layer.prototype_actions_unbounded.assign(inverse_softclip(layer, np.asarray(d[f"teacher_{self.form}"])))
+            if self.rate_mode == "learned":
+                self.rate_logit = self.add_weight(name="rate_logit", shape=(self.nInst,), trainable=True,
+                                                  initializer=tf.constant_initializer(np.log(rate0 / (1.0 - rate0))))
             config.done()
 
         def call(self, all_features, training=False):
-            x = tf.concat([all_features[k] for k in self.features], axis=-1)
+            x = tf.concat([all_features[k] for k in self.kernel_features], axis=-1)
             x = (x - self.feature_mean) / self.feature_std
             if len(self.layers_) == 1:
                 v = self.layers_[0](x)
@@ -148,6 +174,8 @@ def _agent_class():
                 v = tf.reduce_sum(mus * c[:, tf.newaxis, :], axis=-1)
             if self.form == "target":
                 v = v - all_features["delta"]
+                if self.rate_mode == "learned":
+                    v = tf.sigmoid(self.rate_logit)[tf.newaxis, :] * v
             return v, None
 
         @property

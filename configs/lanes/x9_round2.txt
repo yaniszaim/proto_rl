@@ -1,0 +1,24 @@
+# X9 round 2 (docs/decision_log.md, 2026-11-14): target at 800 epochs (selection candidate), pilots of the trading-rate
+# and market-state variants at 100 epochs, then target_teacher and ProtoHedge at 800 epochs. Every run also records the
+# epoch with the lowest validation loss (<variant>+val). Order = priority.
+results/x9/runs/dev_SV_target_s0_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant target
+results/x9/runs/dev_SV_target_s1_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant target
+results/x9/runs/dev_SV_target_s2_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant target
+results/x9/runs/pilot_SV_aim_s0_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 0 --variant aim --epochs 100
+results/x9/runs/pilot_SV_aim_s2_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 2 --variant aim --epochs 100
+results/x9/runs/pilot_SV_aim_s1_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 1 --variant aim --epochs 100
+results/x9/runs/pilot_SV_aim_mkt_s0_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 0 --variant aim_mkt --epochs 100
+results/x9/runs/pilot_SV_aim_mkt_s2_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 2 --variant aim_mkt --epochs 100
+results/x9/runs/pilot_SV_aim_mkt_s1_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 1 --variant aim_mkt --epochs 100
+results/x9/runs/pilot_SV_target_mkt_s0_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 0 --variant target_mkt --epochs 100
+results/x9/runs/pilot_SV_target_mkt_s2_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 2 --variant target_mkt --epochs 100
+results/x9/runs/pilot_SV_target_mkt_s1_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 1 --variant target_mkt --epochs 100
+results/x9/runs/pilot_SV_target_regime_s0_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 0 --variant target_regime --epochs 100
+results/x9/runs/pilot_SV_target_regime_s2_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 2 --variant target_regime --epochs 100
+results/x9/runs/pilot_SV_target_regime_s1_e100.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 1 --variant target_regime --epochs 100
+results/x9/runs/dev_SV_target_teacher_s0_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant target_teacher
+results/x9/runs/dev_SV_target_teacher_s1_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant target_teacher
+results/x9/runs/dev_SV_target_teacher_s2_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant target_teacher
+results/x9/runs/dev_SV_ph_s0_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant ph
+results/x9/runs/dev_SV_ph_s1_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant ph
+results/x9/runs/dev_SV_ph_s2_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant ph

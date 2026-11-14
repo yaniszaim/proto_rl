@@ -10,6 +10,12 @@ Variants (ours; ProtoHedge and Deep Hedging run with their code and the paper's 
   target_belief              target form, library in (belief, state) as X8's ProtoHedge-with-belief
   target_teacher_res_belief  all of the above
   target_res                 target form, residual metric, random initialisation
+  aim                        target form with a learned per-instrument trading rate: trade = rho * (case holding - holding)
+  aim_mkt                    ... with cases matched on the market state only (their holding coordinates dropped)
+  target_mkt                 target form, cases matched on the market state only
+  target_regime              target form, X8's two regime libraries combined through the belief by stakes
+Every run from round 2 on also records the epoch with the lowest validation loss and evaluates it as `<variant>+val`,
+beside the trainer's own choice (lowest training loss).
 Cases are X7/X8's: the authors' extraction (k-means medoids of Deep-Hedging-visited states) from that seed's Deep
 Hedging, which is also the teacher. Every run seeds Python's `random`, numpy and TensorFlow with the model seed before
 the gym is built, so runs are reproducible (Keras draws initial weights through Python's `random`).
@@ -53,6 +59,11 @@ VARIANTS = {
     "target_belief": dict(form="target", lib="belief", init="random", metric="learned"),
     "target_teacher_res_belief": dict(form="target", lib="belief", init="teacher", metric="residual"),
     "trade_teacher_res": dict(form="trade", lib="ph", init="teacher", metric="residual"),
+    # round 2 (2026-11-14): a learned per-instrument trading rate, and cases matched on the market state only
+    "aim": dict(form="target", lib="ph", init="random", metric="learned", rate="learned"),
+    "aim_mkt": dict(form="target", lib="ph", init="random", metric="learned", rate="learned", state="market"),
+    "target_mkt": dict(form="target", lib="ph", init="random", metric="learned", state="market"),
+    "target_regime": dict(form="target", lib="regime", init="random", metric="learned", rule="stakes"),
 }
 
 
@@ -149,6 +160,10 @@ def build_and_train(variant: str, seed: int, epochs: int, world, val_world, tag:
         if v["lib"] == "regime":
             c.gym.agent.rule = v["rule"]
             c.gym.agent.stakes = [float(x) for x in hmm.var]
+        if v.get("rate") == "learned":                       # set only when used, so earlier caches keep their keys
+            c.gym.agent.case_rate = "learned"
+        if v.get("state") == "market":
+            c.gym.agent.case_state = "market"
     seed_all(seed)
     gym = VanillaDeepHedgingGym(c.gym)
     t0 = time.time()
@@ -159,11 +174,48 @@ def build_and_train(variant: str, seed: int, epochs: int, world, val_world, tag:
     return gym, time.time() - t0
 
 
+def install_val_tracker() -> None:
+    """Beside ProtoHedge's trainer, which keeps the epoch with the lowest training loss, record the weights of the epoch
+    with the lowest validation loss (the validation world it already evaluates every epoch). This adds attributes to
+    the trainer's progress record and changes nothing the trainer does; both selections are then evaluated."""
+    import deephedging.trainer as TR
+    P = TR.TrainingProgressData
+    if getattr(P, "_x9_val", False):
+        return
+    orig = P.on_epoch_end
+
+    def on_epoch_end(self, *, gym, world, val_world, loop_epoch, time_epoch, batch_loss):
+        orig(self, gym=gym, world=world, val_world=val_world, loop_epoch=loop_epoch, time_epoch=time_epoch,
+             batch_loss=batch_loss)
+        v = float(self.losses.val[-1])
+        if v < getattr(self, "x9_best_val", np.inf):
+            self.x9_best_val, self.x9_best_val_epoch, self.x9_best_val_weights = v, self.epoch, gym.get_weights()
+
+    P.on_epoch_end = on_epoch_end
+    P._x9_val = True
+
+
+def progress(cache: Path):
+    """The trainer's progress record, from its cache file (written when training ends)."""
+    fs = sorted(cache.glob("*.pck"))
+    assert len(fs) == 1, (cache, fs)
+    return pickle.load(open(fs[0], "rb"))["progress_data"]
+
+
+def _save(tag: str, ev: dict, meta: dict) -> None:
+    (OUT / "runs").mkdir(parents=True, exist_ok=True)
+    (OUT / "episodes").mkdir(parents=True, exist_ok=True)
+    for part in ("in", "test"):
+        np.save(OUT / "episodes" / f"{tag}_{part}_gains.npy", ev[part]["gains"].astype(np.float32))
+    (OUT / "runs" / f"{tag}.json").write_text(json.dumps({**meta, **X7.summarise(ev)}, indent=1))
+
+
 def run(seed: int, variant: str, phase: str, epochs: int, smoke: bool) -> None:
     X7.tf_setup()
     from protorl.finance import tf_case_hedge as C
     from protorl.finance import tf_regime_proto as T
     C.install()
+    install_val_tracker()
     tag = f"{phase}_SV_{variant}_s{seed}_e{epochs}" + ("_smoke" if smoke else "")
     c = X7.base_config("SV", epochs, OUT / "tmp")
     world, val_world = X7.make_worlds(c)
@@ -175,14 +227,22 @@ def run(seed: int, variant: str, phase: str, epochs: int, smoke: bool) -> None:
     for w in ts:
         T.add_belief(w, hmm)
     gym, secs = build_and_train(variant, seed, epochs, world, val_world, tag, smoke, hmm)
-    ev = X7.evaluate(gym, world, ts)
-    (OUT / "runs").mkdir(parents=True, exist_ok=True)
-    (OUT / "episodes").mkdir(parents=True, exist_ok=True)
-    for part in ("in", "test"):
-        np.save(OUT / "episodes" / f"{tag}_{part}_gains.npy", ev[part]["gains"].astype(np.float32))
     meta = {"world": "SV", "variant": variant, "seed": seed, "phase": phase, "epochs": epochs,
-            **{k: v for k, v in VARIANTS[variant].items()}}
-    (OUT / "runs" / f"{tag}.json").write_text(json.dumps({**meta, "train_secs": secs, **X7.summarise(ev)}, indent=1))
+            **{k: v for k, v in VARIANTS[variant].items()}, "train_secs": secs}
+    pd = None
+    if epochs > 0:
+        pd = progress(OUT / "tf_cache" / (f"smoke_{tag}" if smoke else tag))
+        meta.update(best_epoch=int(pd.best_epoch), last_epoch=int(pd.epoch),
+                    curve_train=[round(float(x), 6) for x in pd.losses.training],
+                    curve_val=[round(float(x), 6) for x in pd.losses.val])
+    # 1) ProtoHedge's trainer's selection: the epoch with the lowest training loss (what the gym holds now)
+    _save(tag, X7.evaluate(gym, world, ts), {**meta, "selection": "train"})
+    # 2) the epoch with the lowest validation loss, recorded by install_val_tracker (runs from round 2 on)
+    if pd is not None and hasattr(pd, "x9_best_val_weights"):
+        gym.set_weights(pd.x9_best_val_weights)
+        vtag = f"{phase}_SV_{variant}+val_s{seed}_e{epochs}" + ("_smoke" if smoke else "")
+        _save(vtag, X7.evaluate(gym, world, ts), {**meta, "variant": f"{variant}+val", "selection": "val",
+                                                   "val_epoch": int(pd.x9_best_val_epoch)})
 
 
 # ---------------------------------------------------------------------------------------------------------------- grade
@@ -224,10 +284,10 @@ def grade(phase: str) -> None:
         lines.append(f"| {a} | " + " | ".join(
             f"{cv(G[a][s], .5):.5f} / {cv(G[a][s], .05):.4f} / {cv(G[a][s], .01):.4f}" if s in G[a] else ""
             for s in (0, 1, 2)) + " |")
-    refs = [r for r in ("ph@800(X8)", "dh@800(X8)", f"ph@{EPOCHS[phase]}") if r in G]
+    refs = [r for r in ("ph@800(X8)", "dh@800(X8)", f"ph@{EPOCHS[phase]}", f"ph+val@{EPOCHS[phase]}") if r in G]
     lines += ["", "| Comparison | Metric | Change (+ = less risk) | 95%, paths | Seeds better |", "|---|---|---|---|---|"]
     for a in sorted(G):
-        if "(X8)" in a or a.startswith("ph@"):
+        if "(X8)" in a or a.startswith("ph@") or a.startswith("ph+val@"):
             continue
         for b in refs:
             S = sorted(set(G[a]) & set(G[b]))

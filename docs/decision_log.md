@@ -3695,3 +3695,77 @@ Stochastic volatility, ProtoHedge's published configuration and original code, m
 - **Then.** A separate confirmation pre-registration with the chosen variant frozen: fresh test worlds 71–80; the model seeds, and whether X8's trained ProtoHedge and Deep Hedging are reused, decided there; hypotheses on CVaR50 (the paper's metric), CVaR5 and CVaR1 against ProtoHedge, and reported against Deep Hedging.
 - **Smoke tests** (2 epochs, 1,000 test paths, separate caches, then deleted). Every variant and the untrained run complete end to end. The variants learn in the expected order after 2 epochs, test CVaR50: ProtoHedge −0.294, target −0.142, `target_teacher_res` −0.089, `trade_teacher_res` −0.091 (CVaR1 −0.215 against −0.194 for the target form). The HMM fit, identical in every job, is cached in `results/x9/hmm_SV.pkl`.
 - **Compute.** 3 workers at nice 10 (`configs/lanes/x9_pilot.txt`), beside R12's 3 workers and the user's own jobs.
+
+## 2026-11-14 — X9 round 1 outcome and round 2 plan (development, not confirmatory)
+
+- **Round 1** (100 epochs, model seeds 0–2, test worlds 41–45; `results/x9/SUMMARY_pilot.md`). Each value is the mean over seeds of that seed's CVaR on 25,000 test paths. The 800-epoch rows are X8 development's runs on the same paths.
+
+  | Agent | Epochs | CVaR50 | CVaR5 | CVaR1 |
+  |---|---|---|---|---|
+  | Deep Hedging (X8) | 800 | −0.08955 | −0.1615 | −0.2037 |
+  | ProtoHedge (X8) | 800 | −0.09412 | −0.1836 | −0.2496 |
+  | ProtoHedge | 100 | −0.09424 | −0.1776 | −0.2267 |
+  | `target` | 100 | −0.09047 | −0.1640 | −0.2082 |
+  | `target_teacher` | 100 | −0.09110 | −0.1677 | −0.2150 |
+  | `target_teacher_res` | 100 | −0.09153 | −0.1690 | −0.2149 |
+  | `target_teacher_res`, untrained | 0 | −0.09060 | −0.1623 | −0.2035 |
+  | `target_teacher_res_belief` | 100 | −0.09193 | −0.1708 | −0.2214 |
+  | `target_belief` | 100 | −0.09206 | −0.1717 | −0.2194 |
+  | `trade_teacher_res` | 100 | −0.09228 | −0.1790 | −0.2397 |
+  | `target_res` | 100 | −0.09564 | −0.1825 | −0.2352 |
+
+- **The target form gives the tail gain.**
+  - `target` differs from ProtoHedge only in what a case stores. Its layer, initialisation, cases, trainer and settings are ProtoHedge's.
+  - After 100 epochs, `target` has lighter tails than ProtoHedge after 800, on all 3 seeds: CVaR5 +10.7% [+9.6, +11.6], CVaR1 +16.6% [+14.7, +18.7] (intervals over paths). Against ProtoHedge at 100 epochs the gains are +7.7% and +8.2%, also 3/3 seeds.
+  - `target` is still 1.6% behind Deep Hedging on CVaR5 (0/3 seeds).
+  - The same model storing trades instead (`trade_teacher_res`, CVaR5 −0.1790) keeps ProtoHedge-like tails. Storing holdings (`target_teacher_res`) gives −0.1690. So the form, not the teacher, does the work.
+- **CVaR50 is not yet at ProtoHedge's level on ProtoHedge's good seeds.**
+  - Pooled over seeds, `target` is +3.9% above ProtoHedge on CVaR50. That comes from ProtoHedge's seed 1, which stalls at −0.1035.
+  - On seeds 0 and 2, `target` is 0.8% and 1.0% below ProtoHedge (−0.0901 and −0.0904, against −0.0894 and −0.0895).
+  - `target`'s training and validation losses are still falling together at epoch 100: validation 0.2134–0.2136 at its best, against 0.2114–0.2241 for ProtoHedge and 0.2129–0.2131 for Deep Hedging, each at its best over 800 epochs.
+- **Teacher initialisation overfits under ProtoHedge's trainer.**
+  - Training loss falls to 0.208–0.210 by epoch 100.
+  - For `target_teacher` and `target_teacher_res`, validation loss is lowest early, at epochs 5–19 (one run at 96), at 0.2127–0.2132. That is level with Deep Hedging's best. On the five early runs it then rises, to 0.2148–0.2254 at epoch 100.
+  - The trainer keeps the epoch with the lowest training loss, so the trained teacher variants end worse than the untrained one.
+  - The untrained `target_teacher_res` (Deep Hedging's holdings at the cases under a fixed Gaussian kernel) is within 0.5% of Deep Hedging on CVaR5 and 1.2% on CVaR50.
+  - Random-initialised variants show no gap between training and validation loss at epoch 100.
+- **Dropped:**
+  - the residual metric without the teacher: it stalls on seed 1, at −0.1063;
+  - the belief input: seed 1 at −0.0961. X8 also found no gain from the belief for Deep Hedging.
+- **Diagnostics** (inference only; seeds 0 and 2, test world 41):
+  - Trading costs are 0.0005–0.0014 per path, against a CVaR50 of about 0.09. The CVaR50 differences remain with costs added back (seed 0, frictionless CVaR50: Deep Hedging −0.0893, ProtoHedge −0.0891, `target` −0.0897). So the gap is hedging error, not costs.
+  - Response of the post-trade holding to the current holding (median finite difference, seed 0):
+
+    | Policy | Spot | Option |
+    |---|---|---|
+    | Deep Hedging | +0.005 | +0.77 |
+    | ProtoHedge | +0.01 | +0.99 |
+    | `target` | −0.05 | −1.78 |
+    | untrained `target_teacher_res` | +0.33 | +0.45 |
+
+    The untrained kernel is sticky in the spot holding, which explains its CVaR50. Trained `target` follows the market state in the spot, but overshoots in the option, where Deep Hedging keeps most of its position.
+- **Round 2** (before any round-2 run; `configs/lanes/x9_round2.txt`, in this order):
+  1. `target` at 800 epochs (`--phase dev`), seeds 0–2. This is the selection candidate.
+  2. Pilots at 100 epochs, seeds 0–2:
+     - `aim`: the target form with a learned trading rate per instrument. The trade is ρ ⊙ (weighted case holding − holding), with ρ ∈ (0, 1) through a sigmoid, starting at 0.9. A case then stores the holding to aim for: partial adjustment towards an aim portfolio (Gârleanu and Pedersen 2013). With ρ = 1 this is the target form; a small option rate keeps most of the option position, as Deep Hedging does.
+     - `aim_mkt`: `aim` with cases matched on the market state only, their holding coordinates dropped.
+     - `target_mkt`: the target form, with cases matched on the market state.
+     - `target_regime`: the target form on X8's two regime libraries (250 cases each), combined through the belief by stakes. This is the paper's framework with holdings stored.
+  3. `target_teacher` at 800 epochs, seeds 0–2.
+  4. ProtoHedge at 800 epochs with X9's seeding, seeds 0–2.
+- **Two selections per run.** From round 2 on, every run also records the weights of the epoch with the lowest validation loss and evaluates them as `<variant>+val`, beside the trainer's own choice (lowest training loss).
+  - The validation world is the one the trainer already evaluates every epoch, 1,000 paths.
+  - The record adds attributes to the trainer's progress object and changes nothing the trainer does.
+  - ProtoHedge gets the same record (step 4).
+- **Selection rule**, unchanged, with the references stated now:
+  - A variant with the trainer's selection is compared with X8's ProtoHedge at 800 epochs, as in round 1.
+  - A `+val` variant is compared with ProtoHedge selected by validation (`ph+val@800`).
+  - X9's seeded ProtoHedge at 800 epochs is reported beside both.
+  - CVaR50 is also reported per seed against ProtoHedge's seeds that did not stall, because the pooled CVaR50 condition is loose while ProtoHedge stalls on a development seed.
+- **Promotion to round 3.** A round-2 pilot gets 800-epoch runs if, at 100 epochs, its mean CVaR50 is above `target`'s (−0.09047) and its mean CVaR5 is no more than 0.5% below `target`'s (−0.1640).
+- **Smoke tests** (2 epochs, 1,000 test paths, then deleted):
+  - `aim`, `aim_mkt`, `target_mkt`, `target_regime` and ProtoHedge in the development phase run end to end and write both records.
+  - ProtoHedge's 2-epoch result equals round 1's (CVaR50 −0.2937), so the recorder leaves training unchanged.
+  - The trading rates train: they start at 0.9 and are 0.85–0.89 after 2 epochs.
+  - The market-state variants match on 3 features instead of 5.
+- **Compute.** 5 workers at nice 10, beside R12's 3 workers (R12 at 124 of 165 jobs) and the user's own jobs.
