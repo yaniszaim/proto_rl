@@ -1,0 +1,10 @@
+# X9 round 3 (docs/decision_log.md, 2026-11-14): 800-epoch development runs of aim (promoted by round 2's rule) and
+# target_k100 (100 cases, against the 500-case target form's overfitting), interleaved by seed so seed-matched results
+# arrive together. A second runner may work through the same list later; x9_case_hedge.py's records check and per-run
+# lock keep any run from being trained twice. Order = priority.
+results/x9/runs/dev_SV_aim_s0_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant aim
+results/x9/runs/dev_SV_target_k100_s0_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant target_k100
+results/x9/runs/dev_SV_aim_s1_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant aim
+results/x9/runs/dev_SV_target_k100_s1_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant target_k100
+results/x9/runs/dev_SV_aim_s2_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant aim
+results/x9/runs/dev_SV_target_k100_s2_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant target_k100

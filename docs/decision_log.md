@@ -3769,3 +3769,65 @@ Stochastic volatility, ProtoHedge's published configuration and original code, m
   - The trading rates train: they start at 0.9 and are 0.85–0.89 after 2 epochs.
   - The market-state variants match on 3 features instead of 5.
 - **Compute.** 5 workers at nice 10, beside R12's 3 workers (R12 at 124 of 165 jobs) and the user's own jobs.
+
+## 2026-11-14 — X9 round 2 outcome and round 3 plan (development, not confirmatory)
+
+- **`target` at 800 epochs** (development seeds 0–2, test worlds 41–45; `results/x9/SUMMARY_dev.md`). Each value is the mean over seeds of that seed's CVaR on 25,000 test paths.
+
+  | Agent | CVaR50 | CVaR5 | CVaR1 | Per seed CVaR50 |
+  |---|---|---|---|---|
+  | Deep Hedging (X8), 800 | −0.08955 | −0.1615 | −0.2037 | −0.08965, −0.08950, −0.08950 |
+  | ProtoHedge (X8), 800 | −0.09412 | −0.1836 | −0.2496 | −0.08939, −0.10351 (stalls), −0.08947 |
+  | `target`, 100 | −0.09047 | −0.1640 | −0.2082 | −0.09010, −0.09091, −0.09039 |
+  | `target`, 800 | −0.09023 | −0.1699 | −0.2204 | −0.08986, −0.09019, −0.09064 |
+  | `target+val`, 800 | −0.09032 | −0.1685 | −0.2153 | −0.09006, −0.09018, −0.09070 |
+
+  - Against ProtoHedge at 800 epochs, `target` at 800 has CVaR5 +7.5% [+6.4, +8.4] (2/3 seeds) and CVaR1 +11.7% [+9.8, +14.0] (3/3 seeds). Pooled CVaR50 is +4.1%, from ProtoHedge's stalled seed 1.
+  - On ProtoHedge's seeds that did not stall, `target`'s CVaR50 is 0.5% (seed 0) and 1.3% (seed 2) below ProtoHedge's. On seed 2 its CVaR5 is 0.5% below ProtoHedge's too (−0.1719 against −0.1710).
+  - From 100 to 800 epochs, `target` gains 0.3% on CVaR50 and loses 3.6% on CVaR5 and 5.9% on CVaR1.
+  - The validation selection changes little: validation is lowest at epochs 544–752.
+  - The first 100 epochs of each 800-epoch run repeat its 100-epoch pilot exactly (identical training and validation losses), so X9's seeding makes training deterministic.
+  - Under the selection rule, `target` at 800 qualifies (pooled CVaR50 above ProtoHedge's), with CVaR5 +7.5%.
+- **Pilots** (100 epochs, seeds 0–2; `results/x9/SUMMARY_pilot.md`):
+
+  | Variant | CVaR50 | CVaR5 | CVaR1 | Promoted |
+  |---|---|---|---|---|
+  | `target` (round 1) | −0.09047 | −0.1640 | −0.2082 | (the reference) |
+  | `aim` | −0.09037 | −0.1643 | −0.2076 | yes |
+  | `aim_mkt` | −0.09068 | −0.1620 | −0.2044 | no: CVaR50 |
+  | `target_mkt` | −0.09072 | −0.1619 | −0.2032 | no: CVaR50 |
+  | `target_regime` | −0.09504 | −0.1834 | −0.2424 | no: seed 1 stalls (−0.1020), seed 2 at −0.0931 |
+
+  - Under the promotion rule stated before round 2 (CVaR50 above −0.09047, CVaR5 at least −0.16482), `aim` goes to 800 epochs.
+  - Matching cases on the market state gives the lightest tails so far: `target_mkt` is within 0.3% of Deep Hedging on CVaR5 and CVaR1, at 100 epochs. Its CVaR50 is lower.
+  - The learned trading rates start at 0.9. At epoch 95–99:
+    - `aim`: spot 0.87–0.92, option 0.74–0.81;
+    - `aim_mkt`: spot 0.89, option 0.61–0.70.
+    The option rate is still falling, towards Deep Hedging's sticky option holding (median response of its post-trade option holding to the current one: 0.77, i.e. a rate near 0.23).
+  - The `+val` records are within 0.1% of the trainer's on CVaR50; validation is lowest at epochs 77–97.
+- **Diagnosis: the 500-case target form overfits at 800 epochs.** Losses at the trainer's selected epoch (from the training caches):
+
+  | Model | Epoch | Training loss | Validation loss | Validation − training |
+  |---|---|---|---|---|
+  | Deep Hedging | 779–783 | 0.2141–0.2143 | 0.2130–0.2135 | −0.0007 to −0.0012 |
+  | ProtoHedge, seeds 0 and 2 | 161 | 0.2128, 0.2133 | 0.2114, 0.2122 | −0.0014, −0.0011 |
+  | `target`, 100 epochs | 90–95 | 0.2145–0.2154 | 0.2135–0.2137 | −0.0010 to −0.0017 |
+  | `target`, 800 epochs | 695–791 | 0.2126–0.2133 | 0.2132–0.2147 | +0.0001 to +0.0013 |
+  | `target_mkt`, 100 epochs | 94–99 | 0.2130–0.2135 | 0.2129–0.2139 | −0.0001 to +0.0006 |
+  | `aim_mkt`, 100 epochs | 95–99 | 0.2128–0.2134 | 0.2132–0.2140 | +0.0004 to +0.0008 |
+
+  - On these worlds, models that do not overfit have validation loss 0.0007–0.0017 below training loss.
+  - `target` at 800 epochs fits the training paths better than Deep Hedging (training loss 0.2126–0.2133 against 0.2141–0.2143), but its validation loss is above its training loss. The excess, about 0.001–0.0025, is 0.5–1.2% of the loss: the size of its per-seed CVaR50 shortfall against ProtoHedge.
+  - The market-state variants overfit by 100 epochs already.
+  - ProtoHedge reaches a similar training loss without the excess.
+- **Round 3** (before any round-3 run; 800 epochs, development seeds 0–2; `configs/lanes/x9_round3.txt`, interleaved by seed):
+  1. `aim`, promoted by round 2's rule. Its records carry the learned rates.
+  2. `target_k100`: the target form with 100 cases instead of 500, against the overfitting.
+     - The cases come from the authors' extraction (k-means medoids of the states the seed's Deep Hedging visits on the training world) with K = 100, ProtoHedge's library size in its Black–Scholes world.
+     - The library is written once per seed to `results/x9/prototypes/SV_s<seed>_K100.pkl`.
+     - Everything else is `target`'s.
+  - Both selections are recorded, as in round 2.
+  - Round 2's `target_teacher` and ProtoHedge at 800 epochs keep running.
+- **Round 4**, the last, is chosen from the 800-epoch development results of rounds 2 and 3 and stated here before it runs. The selection rule is unchanged.
+- **Smoke tests** (2 epochs, 200 test paths per world, then deleted): `target_k100` and `aim` run end to end in the development phase and write both records. The 100-case library has 100 cases and the same scaler as the 500-case library (the same Deep Hedging states). After 2 epochs `target_k100` is at test CVaR50 −0.141, as `target` was in round 1's smoke test (−0.142). `aim`'s records carry its rates (spot 0.854, option 0.867 after 2 epochs).
+- **Compute.** Round 3 starts on the 2 workers freed by round 2's extra lane. A second runner on the same list adds 2 more workers when round 2's `target_teacher` runs end; the records check and per-run lock keep any run from being trained twice. X9 stays at 7 workers or fewer, at nice 15, beside R12 (125 of 165 jobs done, 3 workers) and the user's own jobs.

@@ -14,8 +14,10 @@ Variants (ours; ProtoHedge and Deep Hedging run with their code and the paper's 
   aim_mkt                    ... with cases matched on the market state only (their holding coordinates dropped)
   target_mkt                 target form, cases matched on the market state only
   target_regime              target form, X8's two regime libraries combined through the belief by stakes
+  target_k100                target form with 100 cases: the authors' extraction with K = 100 from the seed's Deep
+                             Hedging (the library size ProtoHedge's paper uses in its Black-Scholes world)
 Every run from round 2 on also records the epoch with the lowest validation loss and evaluates it as `<variant>+val`,
-beside the trainer's own choice (lowest training loss).
+beside the trainer's own choice (lowest training loss). Records of runs with a learned trading rate carry the rates.
 Cases are X7/X8's: the authors' extraction (k-means medoids of Deep-Hedging-visited states) from that seed's Deep
 Hedging, which is also the teacher. Every run seeds Python's `random`, numpy and TensorFlow with the model seed before
 the gym is built, so runs are reproducible (Keras draws initial weights through Python's `random`).
@@ -64,6 +66,8 @@ VARIANTS = {
     "aim_mkt": dict(form="target", lib="ph", init="random", metric="learned", rate="learned", state="market"),
     "target_mkt": dict(form="target", lib="ph", init="random", metric="learned", state="market"),
     "target_regime": dict(form="target", lib="regime", init="random", metric="learned", rule="stakes"),
+    # round 3 (2026-11-14): fewer cases, against the overfitting of the 500-case target form at 800 epochs
+    "target_k100": dict(form="target", lib="ph", init="random", metric="learned", K=100),
 }
 
 
@@ -102,10 +106,27 @@ def teacher_library(dh, world, src: Path, dst: Path, features: list[str]) -> Non
     os.replace(tmp, dst)
 
 
+def sized_library(seed: int, k: int, world, val_world, smoke: bool) -> Path:
+    """ProtoHedge's case library with k cases for this seed: the authors' extraction (X7.extract_prototypes, k-means
+    medoids of the states the seed's Deep Hedging visits on the training world), written atomically to X9's own
+    directory, so concurrent jobs may race harmlessly."""
+    dst = OUT / ("prototypes_smoke" if smoke else "prototypes") / f"SV_s{seed}_K{k}.pkl"
+    if not dst.exists():
+        dh, _ = X8.trained("SV", "dh", seed, 800, world, val_world)      # the seed's Deep Hedging, from its cache
+        tmp = dst.with_suffix(f".tmp{os.getpid()}")
+        X7.extract_prototypes(dh, world, k, tmp)
+        os.replace(tmp, dst)
+    return dst
+
+
 def libraries(variant: str, seed: int, world, val_world, smoke: bool) -> list[str]:
-    """Library files for a variant: X7/X8's case files for this seed, with teacher values added if needed."""
+    """Library files for a variant: X7/X8's case files for this seed (or ProtoHedge's extraction with another number
+    of cases), with teacher values added if needed."""
     v = VARIANTS[variant]
     P = X8.proto_paths("SV", seed, K, False)
+    if v.get("K", K) != K:
+        assert v["lib"] == "ph", "other library sizes exist for ProtoHedge's library only"
+        P = {"ph": sized_library(seed, v["K"], world, val_world, smoke)}
     src = [P["ph"]] if v["lib"] == "ph" else [P["belief"]] if v["lib"] == "belief" else list(P["regime"])
     for p in src:
         assert p.exists(), f"missing case library {p} (its Deep Hedging run must extract it first)"
@@ -266,14 +287,17 @@ def run(seed: int, variant: str, phase: str, epochs: int, smoke: bool, force: bo
         meta.update(best_epoch=int(pd.best_epoch), last_epoch=int(pd.epoch),
                     curve_train=[round(float(x), 6) for x in pd.losses.training],
                     curve_val=[round(float(x), 6) for x in pd.losses.val])
+    def rates() -> dict:                                    # learned trading rates (spot, option), if the model has them
+        r = getattr(gym.agent, "rate_logit", None)
+        return {} if r is None else {"rates": [round(float(x), 4) for x in 1.0 / (1.0 + np.exp(-r.numpy()))]}
     # 1) ProtoHedge's trainer's selection: the epoch with the lowest training loss (what the gym holds now)
-    _save(tag, X7.evaluate(gym, world, ts), {**meta, "selection": "train"})
+    _save(tag, X7.evaluate(gym, world, ts), {**meta, "selection": "train", **rates()})
     # 2) the epoch with the lowest validation loss, recorded by install_val_tracker (runs from round 2 on)
     if pd is not None and hasattr(pd, "x9_best_val_weights"):
         gym.set_weights(pd.x9_best_val_weights)
         vtag = f"{phase}_SV_{variant}+val_s{seed}_e{epochs}" + ("_smoke" if smoke else "")
         _save(vtag, X7.evaluate(gym, world, ts), {**meta, "variant": f"{variant}+val", "selection": "val",
-                                                   "val_epoch": int(pd.x9_best_val_epoch)})
+                                                   "val_epoch": int(pd.x9_best_val_epoch), **rates()})
 
 
 # ---------------------------------------------------------------------------------------------------------------- grade
