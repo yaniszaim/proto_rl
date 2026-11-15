@@ -1,0 +1,33 @@
+# X9 confirmation (docs/decision_log.md, 2026-11-15 pre-registration): target_teacher+val@20 frozen, model seeds 3-12, test worlds 71-80. Order = priority:
+# X8's Deep Hedging and ProtoHedge re-evaluated on the new worlds (inference only, restored read-only from X8's caches),
+# then the selected variant, then the trade-form ablation. One runner with 2 workers; another runner is also safe (records check, per-run lock).
+results/x9/runs/refs_confirm_SV_ph_s3.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --refs --phase confirm --seed 3
+results/x9/runs/refs_confirm_SV_ph_s4.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --refs --phase confirm --seed 4
+results/x9/runs/refs_confirm_SV_ph_s5.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --refs --phase confirm --seed 5
+results/x9/runs/refs_confirm_SV_ph_s6.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --refs --phase confirm --seed 6
+results/x9/runs/refs_confirm_SV_ph_s7.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --refs --phase confirm --seed 7
+results/x9/runs/refs_confirm_SV_ph_s8.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --refs --phase confirm --seed 8
+results/x9/runs/refs_confirm_SV_ph_s9.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --refs --phase confirm --seed 9
+results/x9/runs/refs_confirm_SV_ph_s10.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --refs --phase confirm --seed 10
+results/x9/runs/refs_confirm_SV_ph_s11.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --refs --phase confirm --seed 11
+results/x9/runs/refs_confirm_SV_ph_s12.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --refs --phase confirm --seed 12
+results/x9/runs/confirm_SV_target_teacher+val_s3_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 3 --variant target_teacher --epochs 20
+results/x9/runs/confirm_SV_target_teacher+val_s4_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 4 --variant target_teacher --epochs 20
+results/x9/runs/confirm_SV_target_teacher+val_s5_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 5 --variant target_teacher --epochs 20
+results/x9/runs/confirm_SV_target_teacher+val_s6_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 6 --variant target_teacher --epochs 20
+results/x9/runs/confirm_SV_target_teacher+val_s7_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 7 --variant target_teacher --epochs 20
+results/x9/runs/confirm_SV_target_teacher+val_s8_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 8 --variant target_teacher --epochs 20
+results/x9/runs/confirm_SV_target_teacher+val_s9_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 9 --variant target_teacher --epochs 20
+results/x9/runs/confirm_SV_target_teacher+val_s10_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 10 --variant target_teacher --epochs 20
+results/x9/runs/confirm_SV_target_teacher+val_s11_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 11 --variant target_teacher --epochs 20
+results/x9/runs/confirm_SV_target_teacher+val_s12_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 12 --variant target_teacher --epochs 20
+results/x9/runs/confirm_SV_trade_teacher+val_s3_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 3 --variant trade_teacher --epochs 20
+results/x9/runs/confirm_SV_trade_teacher+val_s4_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 4 --variant trade_teacher --epochs 20
+results/x9/runs/confirm_SV_trade_teacher+val_s5_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 5 --variant trade_teacher --epochs 20
+results/x9/runs/confirm_SV_trade_teacher+val_s6_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 6 --variant trade_teacher --epochs 20
+results/x9/runs/confirm_SV_trade_teacher+val_s7_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 7 --variant trade_teacher --epochs 20
+results/x9/runs/confirm_SV_trade_teacher+val_s8_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 8 --variant trade_teacher --epochs 20
+results/x9/runs/confirm_SV_trade_teacher+val_s9_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 9 --variant trade_teacher --epochs 20
+results/x9/runs/confirm_SV_trade_teacher+val_s10_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 10 --variant trade_teacher --epochs 20
+results/x9/runs/confirm_SV_trade_teacher+val_s11_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 11 --variant trade_teacher --epochs 20
+results/x9/runs/confirm_SV_trade_teacher+val_s12_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase confirm --seed 12 --variant trade_teacher --epochs 20

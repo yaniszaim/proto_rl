@@ -27,6 +27,10 @@ the gym is built, so runs are reproducible (Keras draws initial weights through 
 
   /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase pilot --seed 0 --variant target
   ... --grade --phase pilot
+Confirmation (frozen 2026-11-15: target_teacher+val@20, seeds 3-12, test worlds 71-80; configs/lanes/x9_confirm.txt):
+  ... --refs --phase confirm --seed 3                     X8's Deep Hedging and ProtoHedge of seed 3 on the new worlds
+  ... --phase confirm --seed 3 --variant target_teacher --epochs 20
+  ... --grade --phase confirm                             the frozen agents, hypotheses and pairs (grade_confirm)
 Protocol: docs/decision_log.md (X9).
 """
 from __future__ import annotations
@@ -336,6 +340,9 @@ def refs(seed: int, phase: str, smoke: bool = False) -> None:
     X8's training caches and evaluated on this phase's test worlds: the references of the confirmation. The caches are
     opened read-only and an epoch that starts raises, so nothing is retrained and X8's files are not written. Saved as
     results/x9/{runs,episodes}/refs_<phase>_SV_<dh|ph>_s<seed>*."""
+    if not smoke and not _claim(f"refs_{phase}_SV_s{seed}"):
+        print(f"refs {phase} seed {seed}: running in another process, skipping")
+        return
     X7.tf_setup()
     from protorl.finance import tf_regime_proto as T
     T.install()                                             # as in X8's runs
@@ -423,9 +430,22 @@ def grade(phase: str) -> None:
 # The confirmation's agents (labels `<variant>@<epochs>` of X9's runs, and X8's references) and hypotheses, frozen in the
 # confirmation pre-registration (docs/decision_log.md). A hypothesis is met if the lower bound of the 95% interval over
 # model seeds and test paths clears its threshold.
-CONFIRM = {"ours": None, "ph": "ph@800(X8)", "dh": "dh@800(X8)"}
-HYPOTHESES = ()                                             # (name, agent, against, alpha, threshold)
-PAIRS = ()                                                  # further pairs, reported without prediction
+CONFIRM = {"ours": "target_teacher+val@20",                 # selected in development (decision log, 2026-11-15)
+           "ours (trainer's selection)": "target_teacher@20",
+           "trade form": "trade_teacher+val@20",            # the ablation of the form
+           "ph": "ph@800(X8)", "dh": "dh@800(X8)"}
+HYPOTHESES = (                                              # (name, agent, against, alpha, threshold)
+    ("X9-1 (primary)", "ours", "ph", .05, 0.0),
+    ("X9-2", "ours", "ph", .01, 0.0),
+    ("X9-3", "ours", "ph", .5, -0.01),
+    ("X9-4", "ours", "dh", .5, -0.005),
+    ("X9-5", "ours", "dh", .05, -0.01),
+    ("X9-6", "ours", "dh", .5, 0.0),
+    ("X9-7", "ours", "trade form", .05, 0.0),
+)
+PAIRS = (("ours", "dh"), ("ours", "trade form"),           # further pairs, reported without prediction
+         ("ours (trainer's selection)", "ph"), ("ours (trainer's selection)", "dh"),
+         ("trade form", "ph"), ("trade form", "dh"), ("ph", "dh"))
 FAIL = X8.FAIL                                              # test utility more than 3% behind the seed's Deep Hedging
 
 
@@ -507,8 +527,79 @@ def grade_confirm(phase: str = "confirm", agents: dict | None = None, hypotheses
     for s in seeds:
         lines.append(f"| {s} | " + " | ".join(f"{cv(G[a][s], .5):.5f} / {cv(G[a][s], .05):.4f} / {cv(G[a][s], .01):.4f}"
                                               if s in G[a] else "" for a in show) + " |")
+    lines += fidelity({a: sorted(G[a]) for a in show if a != dh}, phase)  # reported without prediction
     (out or OUT / f"SUMMARY_{phase}_confirmation.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
+
+
+# ------------------------------------------------------------------------------------------------------- case fidelity
+
+def _case_values(cache_dir: Path, selection: str) -> np.ndarray:
+    """The values a trained case layer uses (ProtoHedge's DHSoftClip, with its default settings and the layer's default
+    bounds of -5 and 5, applied to the unbounded weights), from the training cache (read only). The trainer's selection
+    is the progress record's `best_weights` (the cache's gym weights are the last epoch's: the trainer writes the cache
+    before it restores the best epoch); the validation selection is X9's record of it."""
+    import tensorflow as tf
+    from deephedging.base import Config
+    from deephedging.softclip import DHSoftClip
+    fs = sorted(cache_dir.glob("*.pck"))
+    assert len(fs) == 1, (cache_dir, fs)
+    c = pickle.load(open(fs[0], "rb"))
+    w = c["progress_data"].x9_best_val_weights if selection == "val" else c["progress_data"].best_weights
+    u = np.asarray(w[0], np.float32)
+    assert u.ndim == 2 and u.shape[1] == 2, u.shape
+    lb, ub = tf.constant([-5.0, -5.0]), tf.constant([5.0, 5.0])
+    return np.asarray(DHSoftClip(Config())(tf.constant(u), lb, ub))
+
+
+def fidelity(agents: dict, phase: str) -> list[str]:
+    """Case fidelity (inference only): for each case, the position its stored value implies after the trade (the stored
+    holding in the target form; the case state's holding plus the stored trade in the trade form) against Deep Hedging's
+    position after its trade at the same case state (`teacher_target` of the teacher library). Per agent: the median and
+    90th percentile over cases of the absolute gap, in units of each instrument, averaged over seeds. `agents` maps
+    labels to the seeds graded for them (finished runs only): our runs (`<variant>[+val]@<epochs>`) and ProtoHedge
+    (`ph@800(X8)`, trade form, random start), on the same case states."""
+    rows = []
+    for a, seeds in agents.items():
+        if a == "ph@800(X8)":
+            form, k = "trade", K
+            cache = lambda s: next(d for d in (ROOT / "results" / "x8" / "tf_cache" / f"SV_ph500_s{s}",
+                                               ROOT / "results" / "x7" / "tf_cache" / f"SV_ph500_s{s}")
+                                   if any(d.glob("*.pck")))
+            sel = "train"
+        else:
+            name, ep = a.split("@")
+            sel = "val" if name.endswith("+val") else "train"
+            v = name.removesuffix("+val")
+            if VARIANTS[v].get("lib") != "ph" or "rate" in VARIANTS[v]:
+                continue                                    # implied position defined here for ProtoHedge's library
+            form, k = VARIANTS[v]["form"], VARIANTS[v].get("K", K)
+            cache = lambda s, v=v, ep=ep: OUT / "tf_cache" / f"{phase}_SV_{v}_s{s}_e{ep}"
+        st = []
+        for s in seeds:
+            lib = OUT / "prototypes" / f"SV_s{s}_K{k}_teacher.pkl"
+            try:
+                d = cache(s)
+            except StopIteration:
+                continue
+            if not lib.exists() or not any(d.glob("*.pck")):
+                continue
+            t = pickle.load(open(lib, "rb"))
+            ref = t["teacher_target"] if form == "target" else t["teacher_trade"]   # the gap is the same in both forms
+            gap = np.abs(_case_values(d, sel) - ref)
+            st.append([np.median(gap[:, 0]), np.quantile(gap[:, 0], .9), np.median(gap[:, 1]), np.quantile(gap[:, 1], .9),
+                       np.median(np.abs(t["teacher_trade"][:, 0])), np.median(np.abs(t["teacher_trade"][:, 1]))])
+        if st:
+            m = np.mean(st, axis=0)
+            rows.append(f"| {a} | {len(st)} | {m[0]:.4f} | {m[1]:.4f} | {m[2]:.4f} | {m[3]:.4f} | {m[4]:.4f} / {m[5]:.4f} |")
+    if not rows:
+        return []
+    return ["", "Case fidelity (inference only): absolute gap between the position a case's stored value implies after the "
+            "trade and Deep Hedging's position after its trade at the case's state, in units of each instrument; median "
+            "and 90th percentile over cases, averaged over seeds. Last column: Deep Hedging's median absolute trade at "
+            "the case states (spot / option), for scale.", "",
+            "| Agent | Seeds | Spot, median | Spot, p90 | Option, median | Option, p90 | DH median trade |",
+            "|---|---|---|---|---|---|---|"] + rows
 
 
 if __name__ == "__main__":
@@ -523,7 +614,10 @@ if __name__ == "__main__":
     ap.add_argument("--refs", action="store_true", help="evaluate X8's trained Deep Hedging and ProtoHedge of --seed "
                     "on the phase's test worlds (the confirmation's references)")
     a = ap.parse_args()
-    if a.grade:
+    if a.grade and a.phase == "confirm":
+        X7.tf_setup()                                       # the case fidelity table reads trained weights
+        grade_confirm()
+    elif a.grade:
         grade(a.phase)
     elif a.refs:
         refs(a.seed, a.phase, a.smoke)
