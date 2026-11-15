@@ -1,0 +1,194 @@
+# X10, the final hedging experiment (docs/decision_log.md, 2026-11-15 pre-registration): model seeds 3-12; SV and BS test worlds 81-90;
+# SPY test episodes 2019-02 to 2025-08. Order = priority: Deep Hedging (the teacher and case source) first, then SV's restored
+# references and short runs, the SPY and BS arms, SV's 800-epoch fairness arms, and last ProtoHedge's seeded SV rerun. Dependent
+# jobs wait for their seed's case library. One runner, 4 workers, nice 10; records check and per-run lock make reruns safe.
+results/x10/runs/SPY_dh+val_s3_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm dh --seed 3 --epochs 800
+results/x10/runs/SPY_dh+val_s4_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm dh --seed 4 --epochs 800
+results/x10/runs/SPY_dh+val_s5_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm dh --seed 5 --epochs 800
+results/x10/runs/SPY_dh+val_s6_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm dh --seed 6 --epochs 800
+results/x10/runs/SPY_dh+val_s7_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm dh --seed 7 --epochs 800
+results/x10/runs/SPY_dh+val_s8_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm dh --seed 8 --epochs 800
+results/x10/runs/SPY_dh+val_s9_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm dh --seed 9 --epochs 800
+results/x10/runs/SPY_dh+val_s10_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm dh --seed 10 --epochs 800
+results/x10/runs/SPY_dh+val_s11_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm dh --seed 11 --epochs 800
+results/x10/runs/SPY_dh+val_s12_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm dh --seed 12 --epochs 800
+results/x10/runs/BS_dh+val_s3_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm dh --seed 3 --epochs 800
+results/x10/runs/BS_dh+val_s4_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm dh --seed 4 --epochs 800
+results/x10/runs/BS_dh+val_s5_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm dh --seed 5 --epochs 800
+results/x10/runs/BS_dh+val_s6_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm dh --seed 6 --epochs 800
+results/x10/runs/BS_dh+val_s7_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm dh --seed 7 --epochs 800
+results/x10/runs/BS_dh+val_s8_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm dh --seed 8 --epochs 800
+results/x10/runs/BS_dh+val_s9_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm dh --seed 9 --epochs 800
+results/x10/runs/BS_dh+val_s10_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm dh --seed 10 --epochs 800
+results/x10/runs/BS_dh+val_s11_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm dh --seed 11 --epochs 800
+results/x10/runs/BS_dh+val_s12_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm dh --seed 12 --epochs 800
+results/x10/runs/SV_dh_s3_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm dh --seed 3 --epochs 800
+results/x10/runs/SV_ph_s3_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph --seed 3 --epochs 800
+results/x10/runs/SV_dh_s4_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm dh --seed 4 --epochs 800
+results/x10/runs/SV_ph_s4_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph --seed 4 --epochs 800
+results/x10/runs/SV_dh_s5_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm dh --seed 5 --epochs 800
+results/x10/runs/SV_ph_s5_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph --seed 5 --epochs 800
+results/x10/runs/SV_dh_s6_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm dh --seed 6 --epochs 800
+results/x10/runs/SV_ph_s6_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph --seed 6 --epochs 800
+results/x10/runs/SV_dh_s7_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm dh --seed 7 --epochs 800
+results/x10/runs/SV_ph_s7_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph --seed 7 --epochs 800
+results/x10/runs/SV_dh_s8_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm dh --seed 8 --epochs 800
+results/x10/runs/SV_ph_s8_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph --seed 8 --epochs 800
+results/x10/runs/SV_dh_s9_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm dh --seed 9 --epochs 800
+results/x10/runs/SV_ph_s9_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph --seed 9 --epochs 800
+results/x10/runs/SV_dh_s10_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm dh --seed 10 --epochs 800
+results/x10/runs/SV_ph_s10_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph --seed 10 --epochs 800
+results/x10/runs/SV_dh_s11_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm dh --seed 11 --epochs 800
+results/x10/runs/SV_ph_s11_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph --seed 11 --epochs 800
+results/x10/runs/SV_dh_s12_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm dh --seed 12 --epochs 800
+results/x10/runs/SV_ph_s12_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph --seed 12 --epochs 800
+results/x10/runs/SV_ours+val_s3_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 3 --epochs 20
+results/x10/runs/SV_ph_dh+val_s3_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 3 --epochs 20
+results/x10/runs/SV_ours+val_s4_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 4 --epochs 20
+results/x10/runs/SV_ph_dh+val_s4_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 4 --epochs 20
+results/x10/runs/SV_ours+val_s5_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 5 --epochs 20
+results/x10/runs/SV_ph_dh+val_s5_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 5 --epochs 20
+results/x10/runs/SV_ours+val_s6_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 6 --epochs 20
+results/x10/runs/SV_ph_dh+val_s6_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 6 --epochs 20
+results/x10/runs/SV_ours+val_s7_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 7 --epochs 20
+results/x10/runs/SV_ph_dh+val_s7_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 7 --epochs 20
+results/x10/runs/SV_ours+val_s8_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 8 --epochs 20
+results/x10/runs/SV_ph_dh+val_s8_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 8 --epochs 20
+results/x10/runs/SV_ours+val_s9_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 9 --epochs 20
+results/x10/runs/SV_ph_dh+val_s9_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 9 --epochs 20
+results/x10/runs/SV_ours+val_s10_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 10 --epochs 20
+results/x10/runs/SV_ph_dh+val_s10_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 10 --epochs 20
+results/x10/runs/SV_ours+val_s11_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 11 --epochs 20
+results/x10/runs/SV_ph_dh+val_s11_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 11 --epochs 20
+results/x10/runs/SV_ours+val_s12_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 12 --epochs 20
+results/x10/runs/SV_ph_dh+val_s12_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 12 --epochs 20
+results/x10/runs/SPY_ours 20+val_s3_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 20 --seed 3 --epochs 
+results/x10/runs/SPY_ph_dh 20+val_s3_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 20 --seed 3 --epochs 
+results/x10/runs/SPY_ph 800+val_s3_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph 800 --seed 3 --epochs 
+results/x10/runs/SPY_ours 800+val_s3_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 800 --seed 3 --epochs 
+results/x10/runs/SPY_ph_dh 800+val_s3_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 800 --seed 3 --epochs 
+results/x10/runs/SPY_ours 20+val_s4_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 20 --seed 4 --epochs 
+results/x10/runs/SPY_ph_dh 20+val_s4_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 20 --seed 4 --epochs 
+results/x10/runs/SPY_ph 800+val_s4_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph 800 --seed 4 --epochs 
+results/x10/runs/SPY_ours 800+val_s4_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 800 --seed 4 --epochs 
+results/x10/runs/SPY_ph_dh 800+val_s4_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 800 --seed 4 --epochs 
+results/x10/runs/SPY_ours 20+val_s5_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 20 --seed 5 --epochs 
+results/x10/runs/SPY_ph_dh 20+val_s5_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 20 --seed 5 --epochs 
+results/x10/runs/SPY_ph 800+val_s5_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph 800 --seed 5 --epochs 
+results/x10/runs/SPY_ours 800+val_s5_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 800 --seed 5 --epochs 
+results/x10/runs/SPY_ph_dh 800+val_s5_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 800 --seed 5 --epochs 
+results/x10/runs/SPY_ours 20+val_s6_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 20 --seed 6 --epochs 
+results/x10/runs/SPY_ph_dh 20+val_s6_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 20 --seed 6 --epochs 
+results/x10/runs/SPY_ph 800+val_s6_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph 800 --seed 6 --epochs 
+results/x10/runs/SPY_ours 800+val_s6_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 800 --seed 6 --epochs 
+results/x10/runs/SPY_ph_dh 800+val_s6_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 800 --seed 6 --epochs 
+results/x10/runs/SPY_ours 20+val_s7_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 20 --seed 7 --epochs 
+results/x10/runs/SPY_ph_dh 20+val_s7_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 20 --seed 7 --epochs 
+results/x10/runs/SPY_ph 800+val_s7_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph 800 --seed 7 --epochs 
+results/x10/runs/SPY_ours 800+val_s7_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 800 --seed 7 --epochs 
+results/x10/runs/SPY_ph_dh 800+val_s7_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 800 --seed 7 --epochs 
+results/x10/runs/SPY_ours 20+val_s8_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 20 --seed 8 --epochs 
+results/x10/runs/SPY_ph_dh 20+val_s8_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 20 --seed 8 --epochs 
+results/x10/runs/SPY_ph 800+val_s8_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph 800 --seed 8 --epochs 
+results/x10/runs/SPY_ours 800+val_s8_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 800 --seed 8 --epochs 
+results/x10/runs/SPY_ph_dh 800+val_s8_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 800 --seed 8 --epochs 
+results/x10/runs/SPY_ours 20+val_s9_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 20 --seed 9 --epochs 
+results/x10/runs/SPY_ph_dh 20+val_s9_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 20 --seed 9 --epochs 
+results/x10/runs/SPY_ph 800+val_s9_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph 800 --seed 9 --epochs 
+results/x10/runs/SPY_ours 800+val_s9_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 800 --seed 9 --epochs 
+results/x10/runs/SPY_ph_dh 800+val_s9_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 800 --seed 9 --epochs 
+results/x10/runs/SPY_ours 20+val_s10_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 20 --seed 10 --epochs 
+results/x10/runs/SPY_ph_dh 20+val_s10_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 20 --seed 10 --epochs 
+results/x10/runs/SPY_ph 800+val_s10_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph 800 --seed 10 --epochs 
+results/x10/runs/SPY_ours 800+val_s10_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 800 --seed 10 --epochs 
+results/x10/runs/SPY_ph_dh 800+val_s10_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 800 --seed 10 --epochs 
+results/x10/runs/SPY_ours 20+val_s11_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 20 --seed 11 --epochs 
+results/x10/runs/SPY_ph_dh 20+val_s11_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 20 --seed 11 --epochs 
+results/x10/runs/SPY_ph 800+val_s11_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph 800 --seed 11 --epochs 
+results/x10/runs/SPY_ours 800+val_s11_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 800 --seed 11 --epochs 
+results/x10/runs/SPY_ph_dh 800+val_s11_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 800 --seed 11 --epochs 
+results/x10/runs/SPY_ours 20+val_s12_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 20 --seed 12 --epochs 
+results/x10/runs/SPY_ph_dh 20+val_s12_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 20 --seed 12 --epochs 
+results/x10/runs/SPY_ph 800+val_s12_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph 800 --seed 12 --epochs 
+results/x10/runs/SPY_ours 800+val_s12_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ours 800 --seed 12 --epochs 
+results/x10/runs/SPY_ph_dh 800+val_s12_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SPY --arm ph_dh 800 --seed 12 --epochs 
+results/x10/runs/BS_ours 20+val_s3_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 20 --seed 3 --epochs 
+results/x10/runs/BS_ph_dh 20+val_s3_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 20 --seed 3 --epochs 
+results/x10/runs/BS_ph 800+val_s3_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph 800 --seed 3 --epochs 
+results/x10/runs/BS_ours 800+val_s3_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 800 --seed 3 --epochs 
+results/x10/runs/BS_ph_dh 800+val_s3_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 800 --seed 3 --epochs 
+results/x10/runs/BS_ours 20+val_s4_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 20 --seed 4 --epochs 
+results/x10/runs/BS_ph_dh 20+val_s4_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 20 --seed 4 --epochs 
+results/x10/runs/BS_ph 800+val_s4_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph 800 --seed 4 --epochs 
+results/x10/runs/BS_ours 800+val_s4_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 800 --seed 4 --epochs 
+results/x10/runs/BS_ph_dh 800+val_s4_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 800 --seed 4 --epochs 
+results/x10/runs/BS_ours 20+val_s5_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 20 --seed 5 --epochs 
+results/x10/runs/BS_ph_dh 20+val_s5_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 20 --seed 5 --epochs 
+results/x10/runs/BS_ph 800+val_s5_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph 800 --seed 5 --epochs 
+results/x10/runs/BS_ours 800+val_s5_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 800 --seed 5 --epochs 
+results/x10/runs/BS_ph_dh 800+val_s5_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 800 --seed 5 --epochs 
+results/x10/runs/BS_ours 20+val_s6_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 20 --seed 6 --epochs 
+results/x10/runs/BS_ph_dh 20+val_s6_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 20 --seed 6 --epochs 
+results/x10/runs/BS_ph 800+val_s6_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph 800 --seed 6 --epochs 
+results/x10/runs/BS_ours 800+val_s6_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 800 --seed 6 --epochs 
+results/x10/runs/BS_ph_dh 800+val_s6_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 800 --seed 6 --epochs 
+results/x10/runs/BS_ours 20+val_s7_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 20 --seed 7 --epochs 
+results/x10/runs/BS_ph_dh 20+val_s7_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 20 --seed 7 --epochs 
+results/x10/runs/BS_ph 800+val_s7_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph 800 --seed 7 --epochs 
+results/x10/runs/BS_ours 800+val_s7_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 800 --seed 7 --epochs 
+results/x10/runs/BS_ph_dh 800+val_s7_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 800 --seed 7 --epochs 
+results/x10/runs/BS_ours 20+val_s8_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 20 --seed 8 --epochs 
+results/x10/runs/BS_ph_dh 20+val_s8_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 20 --seed 8 --epochs 
+results/x10/runs/BS_ph 800+val_s8_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph 800 --seed 8 --epochs 
+results/x10/runs/BS_ours 800+val_s8_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 800 --seed 8 --epochs 
+results/x10/runs/BS_ph_dh 800+val_s8_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 800 --seed 8 --epochs 
+results/x10/runs/BS_ours 20+val_s9_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 20 --seed 9 --epochs 
+results/x10/runs/BS_ph_dh 20+val_s9_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 20 --seed 9 --epochs 
+results/x10/runs/BS_ph 800+val_s9_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph 800 --seed 9 --epochs 
+results/x10/runs/BS_ours 800+val_s9_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 800 --seed 9 --epochs 
+results/x10/runs/BS_ph_dh 800+val_s9_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 800 --seed 9 --epochs 
+results/x10/runs/BS_ours 20+val_s10_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 20 --seed 10 --epochs 
+results/x10/runs/BS_ph_dh 20+val_s10_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 20 --seed 10 --epochs 
+results/x10/runs/BS_ph 800+val_s10_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph 800 --seed 10 --epochs 
+results/x10/runs/BS_ours 800+val_s10_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 800 --seed 10 --epochs 
+results/x10/runs/BS_ph_dh 800+val_s10_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 800 --seed 10 --epochs 
+results/x10/runs/BS_ours 20+val_s11_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 20 --seed 11 --epochs 
+results/x10/runs/BS_ph_dh 20+val_s11_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 20 --seed 11 --epochs 
+results/x10/runs/BS_ph 800+val_s11_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph 800 --seed 11 --epochs 
+results/x10/runs/BS_ours 800+val_s11_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 800 --seed 11 --epochs 
+results/x10/runs/BS_ph_dh 800+val_s11_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 800 --seed 11 --epochs 
+results/x10/runs/BS_ours 20+val_s12_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 20 --seed 12 --epochs 
+results/x10/runs/BS_ph_dh 20+val_s12_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 20 --seed 12 --epochs 
+results/x10/runs/BS_ph 800+val_s12_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph 800 --seed 12 --epochs 
+results/x10/runs/BS_ours 800+val_s12_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ours 800 --seed 12 --epochs 
+results/x10/runs/BS_ph_dh 800+val_s12_e.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world BS --arm ph_dh 800 --seed 12 --epochs 
+results/x10/runs/SV_ours+val_s3_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 3 --epochs 800
+results/x10/runs/SV_ph_dh+val_s3_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 3 --epochs 800
+results/x10/runs/SV_ours+val_s4_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 4 --epochs 800
+results/x10/runs/SV_ph_dh+val_s4_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 4 --epochs 800
+results/x10/runs/SV_ours+val_s5_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 5 --epochs 800
+results/x10/runs/SV_ph_dh+val_s5_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 5 --epochs 800
+results/x10/runs/SV_ours+val_s6_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 6 --epochs 800
+results/x10/runs/SV_ph_dh+val_s6_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 6 --epochs 800
+results/x10/runs/SV_ours+val_s7_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 7 --epochs 800
+results/x10/runs/SV_ph_dh+val_s7_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 7 --epochs 800
+results/x10/runs/SV_ours+val_s8_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 8 --epochs 800
+results/x10/runs/SV_ph_dh+val_s8_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 8 --epochs 800
+results/x10/runs/SV_ours+val_s9_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 9 --epochs 800
+results/x10/runs/SV_ph_dh+val_s9_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 9 --epochs 800
+results/x10/runs/SV_ours+val_s10_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 10 --epochs 800
+results/x10/runs/SV_ph_dh+val_s10_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 10 --epochs 800
+results/x10/runs/SV_ours+val_s11_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 11 --epochs 800
+results/x10/runs/SV_ph_dh+val_s11_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 11 --epochs 800
+results/x10/runs/SV_ours+val_s12_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ours --seed 12 --epochs 800
+results/x10/runs/SV_ph_dh+val_s12_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_dh --seed 12 --epochs 800
+results/x10/runs/SV_ph_rerun+val_s3_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_rerun --seed 3 --epochs 800
+results/x10/runs/SV_ph_rerun+val_s4_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_rerun --seed 4 --epochs 800
+results/x10/runs/SV_ph_rerun+val_s5_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_rerun --seed 5 --epochs 800
+results/x10/runs/SV_ph_rerun+val_s6_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_rerun --seed 6 --epochs 800
+results/x10/runs/SV_ph_rerun+val_s7_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_rerun --seed 7 --epochs 800
+results/x10/runs/SV_ph_rerun+val_s8_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_rerun --seed 8 --epochs 800
+results/x10/runs/SV_ph_rerun+val_s9_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_rerun --seed 9 --epochs 800
+results/x10/runs/SV_ph_rerun+val_s10_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_rerun --seed 10 --epochs 800
+results/x10/runs/SV_ph_rerun+val_s11_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_rerun --seed 11 --epochs 800
+results/x10/runs/SV_ph_rerun+val_s12_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x10_hedge.py --world SV --arm ph_rerun --seed 12 --epochs 800

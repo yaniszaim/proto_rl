@@ -38,6 +38,11 @@ import numpy as np
 SIZES = {"belief": 1, "delta": 2, "price": 2, "time_left": 1}     # feature widths in the SV world (2 instruments)
 
 
+def sizes(n_inst: int) -> dict:
+    """Feature widths for n_inst hedging instruments (SV: 2, giving SIZES; Black-Scholes and SPY: 1)."""
+    return {"belief": 1, "delta": n_inst, "price": n_inst, "time_left": 1}
+
+
 def install() -> None:
     """Route agent configs that carry `case_form` to CaseHedgeAgent; keep X8's regime agent and ProtoHedge's agents."""
     import deephedging.gym as G
@@ -130,11 +135,12 @@ def _agent_class():
             sc = libs[0]["scaler"]
             self.nInst = int(nInst)
             self.features = sorted(features)
+            width = sizes(self.nInst)                             # = SIZES with 2 instruments (X9 unchanged)
             cols, i = [], 0                                       # library columns follow the sorted feature order
             for k in self.features:
                 if state == "full" or k != "delta":
-                    cols += list(range(i, i + SIZES[k]))
-                i += SIZES[k]
+                    cols += list(range(i, i + width[k]))
+                i += width[k]
             assert i == np.asarray(libs[0]["prototypes"]).shape[1], (i, np.asarray(libs[0]["prototypes"]).shape)
             self.kernel_features = [k for k in self.features if state == "full" or k != "delta"]
             self.feature_mean = tf.constant(np.asarray(sc.mean_)[cols], dtype=tf.float32)

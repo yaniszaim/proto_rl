@@ -1,0 +1,16 @@
+{
+ "1a shapes": true,
+ "1b finite": true,
+ "1c dates": true,
+ "2a at the money": true,
+ "2b expiry after the episode": true,
+ "3a premium = first price": true,
+ "3b terminal value >= intrinsic": true,
+ "3c payoff range": true,
+ "4 gains = price change + dividend": true,
+ "5a delta in [0, 1]": true,
+ "5b delta = BS delta from the panel's ivol": true,
+ "6 implied vol": true,
+ "7 R3's delta hedge reproduced": true,
+ "8 gym accounting = R3's": true
+}

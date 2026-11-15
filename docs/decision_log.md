@@ -4185,3 +4185,121 @@ Seeds 0–2, test worlds 41–45 (`results/x9/SUMMARY_dev.md`). Changes are rela
     - One world: ProtoHedge's stochastic-volatility world, with ProtoHedge's settings and K = 500.
     - ProtoHedge and Deep Hedging run with the authors' code, settings, budget and selection.
     - Black–Scholes was not tested, and ProtoHedge with the validation selection was not tested on these seeds (in development it did not help).
+
+## 2026-11-15 — X10 pre-registration, the final hedging experiment: X9's frozen case hedger against ProtoHedge and Deep Hedging, fairly compared, in ProtoHedge's two simulated worlds and on real SPY options (before any X10 run on test data)
+
+- **Researcher's request** (2026-11-15).
+  - A final experiment that confirms, with fair comparisons, that our model works on deep hedging.
+  - Equal training where it makes sense, enough seeds and enough worlds (stochastic volatility, Black–Scholes, S&P 500).
+  - Model seeds 3–12 reused in SV; 4 workers once R12 finishes.
+  - The corrected SPY panel, with the data pipeline checked and the data inspected.
+- **What X10 adds to X9.** X9 confirmed the frozen hedger against ProtoHedge as its authors train it, in one world. It left three questions open:
+  1. Training was not equal: ours fine-tunes for 20 epochs from Deep Hedging's positions; ProtoHedge trains for 800 from random values.
+  2. ProtoHedge was never given the Deep Hedging start at 800 epochs, nor validation selection on the confirmation seeds.
+  3. Only one world was tested.
+- **The frozen method** is X9's `target_teacher+val@20`, unchanged:
+  - ProtoHedge's layer, learned metric, trainer and settings, on the seed's case library from the authors' extraction;
+  - each case stores the holding to reach, starting at Deep Hedging's holding after its trade at the case state;
+  - 20 epochs, keeping the epoch with the lowest loss on ProtoHedge's validation world.
+
+  Nothing in it is tuned for Black–Scholes or SPY, and no X10 choice uses X10 test data. The number of cases is ProtoHedge's for each world: 500 in SV and 100 in BS (the paper's choices), and 100 in SPY, which hedges with the spot only, as BS does.
+- **Worlds** (ProtoHedge's code throughout: gym, trainer, case extraction, Deep Hedging, ProtoAgent; nothing in `protohedge-main` modified):
+  - **SV.** ProtoHedge's stochastic-volatility world in the published configuration (X7–X9), K = 500. Test worlds 81–90, 5,000 paths each, never used.
+  - **BS.** ProtoHedge's Black–Scholes world in the published configuration (X7: the BS notebook's Keras-default optimiser), K = 100. Test worlds 81–90, never used.
+  - **SPY.** The corrected panel (R3's), loaded through `src/protorl/finance/tf_spy_world.py`.
+    - Each episode is 20 trading days with a short listed at-the-money call, about 30 days to expiry, hedged with SPY only.
+    - R3's accounting in ProtoHedge's gym form: prices normalised by the first spot; payoff = premium − terminal value of the call; CRSP total-return hedge gains; 2 bp per share traded. The gym has no terminal liquidation cost, which averages 1.1 bp for the delta hedge.
+    - ProtoHedge's settings, with the SV notebook's optimiser (lr 1e-3, clipvalue 1, global_clipnorm 1); K = 100.
+    - Splits: train on episodes in 2005–2015 (1,379), validate on 2016–2018 (387; ProtoHedge's validation world for every run), test on 2019-02-05 to 2025-08-28 (867: 361 in 2019–2021, 402 in 2022–2024, 104 in 2025). The 8 episodes that straddle a boundary are dropped.
+    - R3 used 2019–2025 for its own hedgers. None of X10's hedgers or code has seen SPY data before this entry, apart from the checks below, which use 2005–2018 only.
+- **Data checks** (`scripts/x10_spy_data.py`, `results/x10/SPY_DATA.md`; all 14 passed, before any learning run):
+  - integrity: shapes, finite values, increasing dates, no gaps over 4 days;
+  - the contract: strike/S0 between 0.996 and 1.004 (1st to 99th percentile); expiry after the episode end;
+  - the premium is the first quoted price exactly, and every terminal value is at or above intrinsic value;
+  - hedge gains = price change + dividends (3.9 ex-days a year, median 47 bp);
+  - deltas in [0, 1], with correlation 0.997 to Black–Scholes deltas from the panel's implied volatility;
+  - implied volatility median 14.7% against 13.6% realised;
+  - R3's committed delta-hedge aggregates reproduced to 1e-9;
+  - ProtoHedge's gym accounting equal to R3's minus its terminal cost, path by path, to 6e-17.
+- **Model seeds 3–12** in every world, seeded as X9 (Python `random`, numpy, TensorFlow).
+  - SV reuses X8's Deep Hedging and ProtoHedge (restored read-only with the epoch guard; cache files unchanged), X8's case libraries and X9's teacher libraries.
+  - BS and SPY train every model anew. Each seed's Deep Hedging writes its case library (the authors' extraction) and teacher values, and the dependent jobs wait for them.
+  - SPY's caches, case libraries and per-episode gains stay outside the repository (`~/deephedging/.deephedging_real_runs/protorl_x10`).
+- **Arms** (`scripts/x10_hedge.py`). Every learned arm uses ProtoHedge's trainer and settings, and every training run records both selections: the trainer's (lowest training loss) and validation (`+val`).
+
+  | Arm | What it is | Epochs |
+  |---|---|---|
+  | `dh` | Deep Hedging (depth 3, softplus), the teacher and the source of the cases | 800 |
+  | `ph` | ProtoHedge as published: random case values. SV: X8's runs, trainer's selection only | 800 |
+  | `ph_rerun` | SV only: the same, a new seeded run, for ProtoHedge with validation selection | 800 |
+  | `ph_dh` | ProtoHedge's own `ProtoAgent`, its case values started at Deep Hedging's trade at each case state | 20 and 800 |
+  | `ours` | the frozen hedger (`target_teacher`) | 20 and 800 |
+
+- **Equal training, defined.** Besides the published comparison (each method as its authors train it), there are three controls:
+  - **Equal start, budget and selection:** `ours+val@20` against `ph_dh+val@20`.
+  - **Equal start, ProtoHedge's 800 epochs, equal selection:** `ours+val@800` against `ph_dh+val@800`.
+  - **ProtoHedge's own recipe given validation selection:** `ours+val@20` against `ph+val@800` (SV: `ph_rerun+val@800`).
+- **Statistics** (`grade()`; 2,000 replicates, seed 20261115).
+  - SV and BS: the relative change in the seed-mean CVaR of the per-path test gains (+ = less risk), with X8's interval (model seeds, then test paths within each drawn seed).
+  - SPY: the difference in basis points of the initial spot, with an interval that resamples model seeds and moving blocks of 20 consecutive test episodes, the same blocks for every seed. The episodes overlap, and every seed sees the same history. Relative changes are unstable on SPY, whose CVaR50 is near zero (R3).
+  - A hypothesis is met if the interval's lower bound clears its threshold: at the Bonferroni level 1 − 0.05/3 (98.33%) for the primary family, at 95% for the rest.
+- **Hypotheses** (frozen as `PRIMARY`, `SECONDARY` and `INTERP`):
+  - **Primary** (the published comparison: `ours+val@20` vs `ph@800`, CVaR5):
+    - **P-SV:** > 0;
+    - **P-BS:** > −1% (ProtoHedge ties Deep Hedging under Black–Scholes, so non-inferiority);
+    - **P-SPY:** > −5 bp (non-inferiority).
+  - **Secondary**, each world:
+    - **F20:** `ours+val@20` vs `ph_dh+val@20`, CVaR5 > 0;
+    - **F800:** `ours+val@800` vs `ph_dh+val@800`, CVaR5 > 0;
+    - **V:** `ours+val@20` vs ProtoHedge with validation selection, CVaR5 > 0 (SV), > −1% (BS), > −5 bp (SPY);
+    - **D50:** `ours+val@20` vs `dh@800`, CVaR50 > −0.5% (SV, BS), > −2 bp (SPY);
+    - **D5:** the same pair, CVaR5 > −1% (SV, BS), > −5 bp (SPY).
+  - **Interpretability**, each world (I-SV, I-BS, I-SPY): the median case-fidelity gap (spot) of `ours+val@20` is below `ph@800`'s on all 10 seeds.
+- **Reported without prediction.**
+  - Every agent against ProtoHedge and against Deep Hedging, on CVaR50, CVaR5 and CVaR1.
+  - The trainer's selections; `ph_dh` against `ph`.
+  - SPY: the panel's delta hedge and the unhedged position (no learning) as references, every agent against the delta hedge, and the sub-windows 2019–2021, 2022–2024 and 2025.
+  - Failure rates: test utility more than 3% behind the seed's Deep Hedging (SV, BS), or more than 2 bp behind it (SPY).
+  - Per-seed tables.
+  - Interpretability, on the decisions of the first 2,000 paths of the first test world (SPY: all test episodes):
+    - case fidelity, median and 90th percentile over cases;
+    - effective number of cases per decision, 1/Σw²;
+    - weight of the 5 heaviest cases;
+    - the change in the weighted case value when only those 5 are kept.
+    The weights are recomputed from the layer and checked against its own output (`recompute_max_abs`).
+  - SV: the largest weight difference to X9's run of the same seed, for `ours@20` and `ph_dh@20`.
+  - SPY: each agent's holding minus the listed call's delta (mean, mean absolute), and the P&L of that difference, in basis points per episode.
+- **Expectations, written now.**
+  - **SV.** P-SV, F20, D50 and D5 met (X9: +11.8%, +6.5%, +0.18%, +0.69% on worlds 71–80, with the same models). F800 and V likely met: in development, validation selection did not help ProtoHedge, and the trade form drifted away from its teacher as it trained.
+  - **BS.** ProtoHedge matches Deep Hedging there (published; X7: tails 2.4–3.0% worse on the seeds where it trained, one seed of three stalled). P-BS and D likely met. F20 and F800 uncertain: in SV the form's effect was in the spot, which is BS's only instrument, but its size there is unknown.
+  - **SPY.** Uncertain throughout. With about 1,400 training episodes every learned agent may overfit. On an earlier version of this data, learned CVaR50 hedgers had fatter tails than delta hedging (D3). Ours and `ph_dh` start from the teacher.
+  - **Interpretability.** I-SV met (X9: 0.026 against 0.319); I-BS and I-SPY likely met.
+- **What will be claimed** (decision rule, written now). "Our hedger beats or matches ProtoHedge on deep hedging under fair comparisons" if:
+  - all three primary hypotheses are met;
+  - F20 and F800 are met in SV and BS.
+
+  SPY is reported as it comes out: it extends the claim to real data if P-SPY is met, and superiority there is claimed only if its 95% interval lies above 0 (reported). Any hypothesis not met is reported as not met.
+- **Checks before this entry** (no test data used):
+  1. **Smoke runs.** 2-epoch runs of every arm in every world: SV and BS on development worlds 41–45 (200 paths), SPY on its validation years. Every run completes and writes both records. Interpretability weights are recomputed to within 4e-7 of each layer's output. The grade ran end to end on the smoke records, and both bootstrap schemes were exercised (the SPY blocks cover all 867 test positions). The files were then deleted.
+  2. **Reproduction of X9 through training** (SV, development seed 0, 20 epochs). X10's code retrains X9's development runs from scratch. Both match bit for bit: identical weights at both selections, and identical training and validation losses at all 20 epochs.
+     - `ph_dh`, which is ProtoHedge's own `ProtoAgent`, against X9's `trade_teacher`, which uses our class: epochs 19 and 16. So X9's trade-form ablation was ProtoHedge's own model, verified through training.
+     - `ours` against X9's `target_teacher`: epochs 18 and 18.
+  3. **Deep Hedging learns on SPY** (development seed 0, 800 epochs, ProtoHedge's settings, scored on 2016–2018 only; 35 minutes).
+   - On the validation years:
+
+     | Policy | CVaR50 | CVaR5 | Mean P&L |
+     |---|---|---|---|
+     | Deep Hedging, trainer's selection (epoch 730) | +1.6 bp | −147 bp | +47 bp |
+     | Deep Hedging, validation selection (epoch 469) | +2.2 bp | −129 bp | |
+     | the listed call's delta hedge | −33.7 bp | −133 bp | +3 bp |
+     | unhedged | −36.7 bp | −183 bp | |
+
+   - It does not bet on the drift: its holding is within +0.03 and −0.01 of the call's delta on average.
+   - It departs from that delta by 0.17 shares per decision on average, and those departures earn about +40 bp per episode, on the training years and on the validation years alike.
+   - No look-ahead: the features are known at each decision, and hedge gains are the next day's move (data check 4).
+   - On the training years, which include 2008, its CVaR5 is worse than the delta hedge's (−245 bp against −161 bp): the CVaR50 objective trades the extreme tail for the middle of the distribution.
+   - Because of this, every SPY run also reports its holding minus the call's delta and the P&L of that difference (`spy_excess`), and the delta hedge is reported beside every agent.
+   - The teacher stays Deep Hedging with the trainer's selection, as in SV and BS (validation loss: minimum 0.00349 at epoch 469, 0.00387 at 800).
+- **Compute.** `configs/lanes/x10.txt`: 190 jobs, one runner with 4 workers at nice 10, started once R12 has finished.
+  - Order: Deep Hedging (SPY, then BS); SV's restored references and 20-epoch arms; the SPY and BS arms; SV's 800-epoch fairness arms; ProtoHedge's seeded SV rerun last.
+  - About 220 worker-hours, about 2.3 days under the current load.
