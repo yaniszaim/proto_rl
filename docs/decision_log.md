@@ -4303,3 +4303,70 @@ Seeds 0–2, test worlds 41–45 (`results/x9/SUMMARY_dev.md`). Changes are rela
 - **Compute.** `configs/lanes/x10.txt`: 190 jobs, one runner with 4 workers at nice 10, started once R12 has finished.
   - Order: Deep Hedging (SPY, then BS); SV's restored references and 20-epoch arms; the SPY and BS arms; SV's 800-epoch fairness arms; ProtoHedge's seeded SV rerun last.
   - About 220 worker-hours, about 2.3 days under the current load.
+
+## 2026-11-15 — R12 outcome: all five predictions met. At high service levels the case-based newsvendor beats the best published censored-demand method on 4 of 5 panels, its lead grows with the service level on all 5, and the regimes and the stakes rule matter
+
+- **Run.** All 165 pre-registered jobs finished at 13:42: ours at 5 level speeds × 5 panels × 3 critical ratios, the ablations at 0.95, and the baseline jobs. Nothing was changed after the pre-registration.
+  - Graded with `scripts/r12_high_service.py --grade`: `results/r12/SUMMARY.md`, `results/r12/comparisons.csv`.
+  - The verdicts below are computed from `comparisons.csv` with the pre-registered rules.
+- **Setting** (as pre-registered): R5d's equal-information protocol. Every method sees the same uncensored 60-day burn-in, then only sales and the stockout flag. Ours is R9's v2, frozen: R5c with online weekday offsets, four demand regimes, and the stakes rule. The baselines are 52 variants of every published censored-demand family.
+- **Statistic.** The primary protocol is temporal: each method's variant is chosen on the first half of every series' scored days and scored on the second half. Intervals are bootstrapped over series (2,000 replicates).
+- **Predictions** (temporal protocol; + = ours cheaper):
+
+  | | Prediction | Result | Verdict |
+  |---|---|---|---|
+  | R12-1 (primary) | Rossmann, critical ratio 0.95: ours beats the best baseline (lower bound > 0) | +17.5% [+16.9%, +18.0%], 1,076/1,115 stores | **met** |
+  | R12-2 | At 0.95, ours beats the best baseline (lower bound > 0) on ≥ 3 of 5 panels | 4 of 5 (see below) | **met** |
+  | R12-3 | Ours' lead is larger at 0.95 than at 0.7 on ≥ 4 of 5 panels | 5 of 5 (see below) | **met** |
+  | R12-4 (regimes) | Rossmann, 0.95: four regimes beat one (lower bound > 0) | +5.7% [+5.3%, +6.1%], 896/1,115 | **met** |
+  | R12-5 (rule) | At 0.95, stakes non-inferior to averaging (lower bound > −1%) on ≥ 4 of 5 panels, and stakes beats MAP on Rossmann (lower bound > 0) | non-inferior on 4 of 5 (see below); MAP +14.3% [+13.3%, +15.2%] | **met** |
+
+  - **R12-2 per panel** at 0.95:
+    - interval above 0: M5 items +11.5% [+5.5%, +16.5%] (519/600), M5 store × department +9.1% [+5.1%, +12.4%] (56/70), M5 item × state +3.6% [+1.6%, +5.2%] (458/600);
+    - interval touching 0: the COVID-19 countries, +17.1% [−0.4%, +31.6%] (37/55).
+  - **R12-3 per panel** (0.7 → 0.95): Rossmann +7.1% → +17.5%; countries −28.6% → +17.1%; M5 items −0.2% → +11.5%; item × state +0.3% → +3.6%; store × department +2.5% → +9.1%.
+  - **R12-5, stakes against averaging** at 0.95 (lower bounds in brackets):
+    - Rossmann +8.9% [+8.3%];
+    - M5 items +17.6% [+11.8%];
+    - item × state +5.0% [+3.8%];
+    - store × department +3.3% [+2.0%];
+    - countries −4.6% [−10.8%], the one panel where non-inferiority is not shown.
+- **Reported without prediction.**
+  - **The tuning protocols agree on Rossmann, item × state and store × department, but not on M5 items.** Ours against the best baseline at 0.95, under the primary protocol, tuned on 30% of the series (R8b; range over 20 splits), and in hindsight:
+
+    | Panel | Primary | R8b, split 0 | R8b, 20 splits | Hindsight |
+    |---|---|---|---|---|
+    | Rossmann | +17.5% | +14.8% | +14.8% to +15.7% | +15.1% |
+    | item × state | +3.6% | +3.2% | | +3.3% |
+    | store × department | +9.1% | +7.8% | | +6.7% |
+    | countries | +17.1% | +15.1% | +5.8% to +40.5% | +17.0% |
+    | M5 items | +11.5% | +5.7% | −4.5% to +6.9% | −2.0% |
+
+    The M5 item win therefore depends on the tuning protocol.
+  - **Critical ratio 0.9:** Rossmann +15.5%, countries +15.5%, M5 items +13.3%, item × state +2.4%, store × department +6.0%. All five intervals are above 0.
+  - **Critical ratio 0.7:**
+    - Rossmann +7.1% [+6.6%, +7.6%];
+    - a short Kaplan–Meier window wins on the countries, −28.6% [−38.1%, −21.3%];
+    - the three Walmart panels are level (M5 items −0.2%, item × state +0.3%, store × department +2.5%; intervals contain 0).
+  - **The regimes** (four against one, 0.95):
+    - countries +7.8% [+4.9%, +11.2%];
+    - store × department +2.5% [+1.4%, +3.8%];
+    - M5 items +0.8% [−0.7%, +2.2%] and item × state +0.9% [−0.3%, +2.0%], not significant.
+  - **The rule** (0.95):
+    - stakes beats MAP by 7.0–16.9% on the four retail panels (M5 items +16.9%, item × state +10.3%, store × department +7.0%, Rossmann +14.3%);
+    - on the countries, stakes, averaging and MAP are level (stakes vs MAP −0.8% [−8.5%, +5.9%]).
+  - **Averaging the same libraries against the best baseline** (0.95):
+    - Rossmann +9.4%, countries +20.8%, store × department +6.1%;
+    - M5 items −7.3% [−24.2%, +4.1%] and item × state −1.5% [−3.4%, +0.3%].
+    So on the M5 panels, the stakes rule is what puts the regime libraries ahead of the baselines.
+- **Reading.**
+  - At a high service level the censored newsvendor's mistakes are lopsided: a stockout costs 19 times an unsold unit at 0.95. The case-based policy that tracks demand through its censored likelihood is then cheaper than every published censored-demand method on four of five panels, and its lead grows with the service level on all five.
+  - The regimes and the stakes rule, which add little or nothing at 0.7 on intermittent Walmart items (R5e, R9-4), matter at 0.95:
+    - stakes beats averaging the same regime libraries on all four retail panels;
+    - stakes beats MAP on all four retail panels;
+    - four regimes beat one on Rossmann, the countries and store × department.
+  - This matches the paper's criterion: regime knowledge and the stakes term pay where mistakes are lopsided.
+  - Limits:
+    - the M5 item win is not robust to the tuning protocol;
+    - on the countries the rule does not matter, and the primary interval touches 0;
+    - the setting remains the perishable daily newsvendor without lead times (R6, where a Kaplan–Meier window won with lead times).

@@ -67,7 +67,10 @@ censored-demand methods on Rossmann stores and COVID-19 testing, and ties the be
 its regimes add 4--11\% over the same policy without them where demand has recurring states (none on Walmart items). When every method is tuned on some
 stores and tested on others, it still beats the best baseline by 5\% when only sales are observed, while simple smoothing
 is better when demand is observed; on intermittent Walmart items, notably with lead times, a Kaplan--Meier window is
-best. On 17
+best. At a high service level (critical ratio 0.95), where a stockout costs 19 times an unsold unit, it beats the best
+published censored-demand method on four of five panels, by 17.5\% on Rossmann and 3.6--11.5\% on three Walmart panels,
+its lead grows with the service level on all five, and there the stakes rule beats averaging the same regime libraries
+by 3--18\%. On 17
 months of held-out Walmart sales the policy matches gradient-boosted forecasters and beats standard practice by
 31--39\%. On the real-data benchmark of HDPO, the current neural inventory method, a case-based ordering policy keeps
 98\% of HDPO's profit and beats the published heuristic by 15\%. In simulated hedging, regime-aware ProtoHedge has 4--6\% less tail risk than a small ProtoHedge in one
@@ -483,6 +486,22 @@ panels. On Rossmann, the panel that motivated the change, so the result is explo
 cheaper than the best baseline tuned in hindsight in both settings ($[3.0, 3.3]$ and $[2.7, 3.5]$), reversing the 4.4\%
 loss above. With every method tuned on 30\% of the stores it is 3.2\% ($[3.0, 3.5]$) and 7.4\% ($[6.9, 7.9]$) cheaper. On the COVID-19 series a 7-day window still wins, by 12\%.
 
+\paragraph{High service levels.} The criterion of Section~\ref{sec:when} says regimes and the stakes term should matter
+most where mistakes are lopsided, and a high service level makes them so: at critical ratio 0.95 a stockout costs 19
+times an unsold unit. We froze the version with online weekday offsets (four regimes, the stakes rule) and ran it with
+only sales observed on all five panels at critical ratios 0.7, 0.9 and 0.95, against 52 variants of every published
+censored-demand method, each method's parameters chosen on the first half of every series and scored on the second
+half. All five pre-registered predictions held. At 0.95, ours is 17.5\% cheaper than the best baseline on Rossmann
+($[16.9, 18.0]$, 1,076 of 1,115 stores), and cheaper with intervals above zero on M5 items (11.5\%, $[5.5, 16.5]$),
+store--department series (9.1\%, $[5.1, 12.4]$) and item--state series (3.6\%, $[1.6, 5.2]$); on the COVID-19 series
+the gain is 17.1\% with an interval that touches zero. Its lead over the best baseline grows from 0.7 to 0.95 on all
+five panels. Here the regimes and the rule matter: four regimes beat one by 5.7\% on Rossmann ($[5.3, 6.1]$), 7.8\% on
+the COVID-19 series and 2.5\% on store--department series, and the stakes rule beats averaging the same libraries by
+3.3--17.6\% and MAP by 7.0--16.9\% on all four retail panels; averaging alone is behind the best baseline on M5 items
+($-7.3\%$). On the COVID-19 series the rules tie. The M5 item win depends on the tuning protocol (with every method
+tuned on 30\% of the series, $+5.7\%$, between $-4.5\%$ and $+6.9\%$ over 20 splits; in hindsight $-2.0\%$); the
+Rossmann win does not ($+14.8\%$ and $+15.1\%$).
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{censoring_trap.png}
@@ -616,6 +635,7 @@ Robots, hard & yes & yes & yes & $+780$ to $+1{,}920$ return\\
 Robots, standard & yes & no & no & tie\\
 Newsvendor, Rossmann & yes & partly & yes & regimes $+11\%$ over none; $-4\%$ vs tuned smoothing ($+3\%$ with online offsets, exploratory)\\
 Newsvendor, sales only & yes & yes & yes & regimes $+4\%$ over none; $+2\%$ vs best tuned\\
+Newsvendor, high service (0.95) & yes & partly & yes & $+17.5\%$ (Rossmann), 4/5 panels; stakes $+3$--$18\%$ over averaging\\
 Inventory, M5 & yes & partly & yes & $\approx$ best learner\\
 Lead times, M5 & yes & partly & yes & none (window best)\\
 Hedging, correlation flip (sim.) & yes & partly & yes & $+7\%$ CVaR5 over one library\\
@@ -712,7 +732,9 @@ published methods on Rossmann stores and when only sales are seen, and its regim
 not beat a Kaplan--Meier window on intermittent items or with lead times. The wins follow the criterion of
 Section~\ref{sec:when}: knowing the regime pays where regimes change the right action, are revealed slowly, and make
 mistakes lopsided. The losses on intermittent items come from a demand model that fits low counts poorly, not from the
-combination rule. On ProtoHedge's own code, what a case stores matters as much as which cases there are: storing the
+combination rule. At high service levels, where mistakes are most lopsided, the regimes and the stakes rule matter
+most: there the case-based newsvendor beats the best published method on four of five panels, and stakes beats
+averaging the same libraries on all four retail panels. On ProtoHedge's own code, what a case stores matters as much as which cases there are: storing the
 holding to reach instead of the trade, and starting from the expert's holdings, gives a case-based hedger that beats
 ProtoHedge on every seed and matches Deep Hedging, with each case still readable as the expert's position at a real
 state.

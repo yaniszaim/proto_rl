@@ -572,6 +572,35 @@ best family tuned in hindsight by $+3.1\%$ $[3.0, 3.3]$ (exponential smoothing 0
 (R8b's protocol, under which v1 was 3.5\% behind and 5.0\% ahead); on the countries it beats v1 by 17.4\% and 10.8\% but loses to a tuned 7-day window by 11.7\% and 11.8\%, and
 by 13.7\% and 12.8\% when both are tuned on 30\% of the countries (faster speeds do not help).
 
+\paragraph{High service levels on all five panels (R12).} The theory says the regimes and the stakes term should matter
+most where mistakes are lopsided; a high service level makes them so (at critical ratio 0.95 a stockout costs 19 times
+an unsold unit). R5d's equal-information protocol (a shared uncensored 60-day burn-in, then only sales and the stockout
+flag), on all five panels (Rossmann, 1,115 stores; the COVID-19 countries, 55; M5 items, 600; M5 item--state, 600; M5
+store--department, 70) at critical ratios 0.7, 0.9 and 0.95. Ours is R9's v2, frozen (four regimes, the stakes rule,
+online weekday offsets), with level speed $\alpha\in\{0.1,0.3,0.5,0.7,0.9\}$; the baselines are every R5d family as
+published with raw, fixed or online weekday factors (52 variants). Primary protocol, new and without look-ahead: each
+method's variant is chosen on the first half of every series' scored days and scored on the second half; intervals
+bootstrap the series. Checks before any run: the rule option leaves the default output bit-identical; no look-ahead
+(changing demand after a day leaves every earlier order unchanged); only sales are seen (raising demand on stockout days
+leaves every order unchanged). All five predictions are met. R12-1 (primary): on Rossmann at 0.95, ours is $+17.5\%$
+$[16.9, 18.0]$ cheaper than the best baseline (1,076 of 1,115 stores). R12-2: at 0.95 its interval is above 0 on 4 of
+the 5 panels, M5 items $+11.5\%$ $[5.5, 16.5]$, store--department $+9.1\%$ $[5.1, 12.4]$ and item--state $+3.6\%$ $[1.6,
+5.2]$, and touches 0 on the countries ($+17.1\%$ $[-0.4, 31.6]$). R12-3: its lead is larger at 0.95 than at 0.7 on all
+five panels (Rossmann $+7.1\%\to+17.5\%$; countries $-28.6\%\to+17.1\%$; M5 items $-0.2\%\to+11.5\%$; item--state
+$+0.3\%\to+3.6\%$; store--department $+2.5\%\to+9.1\%$). R12-4: on Rossmann at 0.95, four regimes beat one by $+5.7\%$
+$[5.3, 6.1]$. R12-5: stakes is non-inferior to averaging the same libraries on 4 of 5 panels (Rossmann $+8.9\%$, M5
+items $+17.6\%$, item--state $+5.0\%$, store--department $+3.3\%$; countries $-4.6\%$ $[-10.8, 1.0]$) and beats MAP on
+Rossmann by $+14.3\%$ $[13.3, 15.2]$. Reported without prediction: at 0.9 all five intervals are above 0 (Rossmann
+$+15.5\%$, countries $+15.5\%$, M5 items $+13.3\%$, item--state $+2.4\%$, store--department $+6.0\%$); at 0.7 a short
+Kaplan--Meier window wins on the countries ($-28.6\%$) and the Walmart panels are level. Four regimes beat one on the
+countries ($+7.8\%$) and store--department series ($+2.5\%$), not significantly on M5 items or item--state ($+0.8\%$,
+$+0.9\%$). Stakes beats MAP by 7.0--16.9\% on the four retail panels, and is level with averaging and MAP on the
+countries. Averaging the same libraries is behind the best baseline on M5 items ($-7.3\%$) and item--state ($-1.5\%$),
+so there the stakes rule is what puts the regime libraries ahead. The other tuning protocols agree on Rossmann (every
+method tuned on 30\% of the stores: $+14.8\%$, $+14.8\%$ to $+15.7\%$ over 20 splits; in hindsight $+15.1\%$),
+item--state ($+3.2\%$, $+3.3\%$) and store--department ($+7.8\%$, $+6.7\%$), but not on M5 items ($+5.7\%$, $-4.5\%$ to
+$+6.9\%$ over 20 splits, and $-2.0\%$ in hindsight), so the M5 item win depends on the tuning protocol.
+
 \paragraph{Lost sales with lead times (R6, R6b).} On Zipkin's model with 600 M5 items (lead times 1, 2, 4; penalties 4,
 9, 19), a Poisson-HMM forecaster lost to the Kaplan--Meier moving window by 2--12\% in every setting, and the frozen
 newsvendor forecaster by 4--17\%; HDPO trails the window in eight of nine settings. Both of our forecasters are
