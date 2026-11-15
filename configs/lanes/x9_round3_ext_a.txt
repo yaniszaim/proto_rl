@@ -1,0 +1,12 @@
+# X9 round 3, extended, part a (docs/decision_log.md, 2026-11-14): target_teacher fine-tuned for 20, 40 and 10 epochs
+# (development phase, seeds 0-2). Training is deterministic, so each run repeats the first epochs of the 800-epoch
+# run. Order = priority.
+results/x9/runs/dev_SV_target_teacher_s0_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant target_teacher --epochs 20
+results/x9/runs/dev_SV_target_teacher_s1_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant target_teacher --epochs 20
+results/x9/runs/dev_SV_target_teacher_s2_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant target_teacher --epochs 20
+results/x9/runs/dev_SV_target_teacher_s0_e40.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant target_teacher --epochs 40
+results/x9/runs/dev_SV_target_teacher_s1_e40.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant target_teacher --epochs 40
+results/x9/runs/dev_SV_target_teacher_s2_e40.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant target_teacher --epochs 40
+results/x9/runs/dev_SV_target_teacher_s0_e10.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant target_teacher --epochs 10
+results/x9/runs/dev_SV_target_teacher_s1_e10.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant target_teacher --epochs 10
+results/x9/runs/dev_SV_target_teacher_s2_e10.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant target_teacher --epochs 10

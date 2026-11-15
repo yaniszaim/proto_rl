@@ -1,0 +1,6 @@
+# X9 round 3, extended, part b (docs/decision_log.md, 2026-11-14): target_teacher_k100 (the teacher initialisation on
+# the 100-case library) at 800 epochs, development seeds 0-2. Started when X9 is back to 6 workers or fewer; a second
+# runner on the same list is safe (records check and per-run lock). Order = priority.
+results/x9/runs/dev_SV_target_teacher_k100_s0_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant target_teacher_k100
+results/x9/runs/dev_SV_target_teacher_k100_s1_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant target_teacher_k100
+results/x9/runs/dev_SV_target_teacher_k100_s2_e800.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant target_teacher_k100

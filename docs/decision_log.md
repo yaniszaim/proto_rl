@@ -3831,3 +3831,58 @@ Stochastic volatility, ProtoHedge's published configuration and original code, m
 - **Round 4**, the last, is chosen from the 800-epoch development results of rounds 2 and 3 and stated here before it runs. The selection rule is unchanged.
 - **Smoke tests** (2 epochs, 200 test paths per world, then deleted): `target_k100` and `aim` run end to end in the development phase and write both records. The 100-case library has 100 cases and the same scaler as the 500-case library (the same Deep Hedging states). After 2 epochs `target_k100` is at test CVaR50 −0.141, as `target` was in round 1's smoke test (−0.142). `aim`'s records carry its rates (spot 0.854, option 0.867 after 2 epochs).
 - **Compute.** Round 3 starts on the 2 workers freed by round 2's extra lane. A second runner on the same list adds 2 more workers when round 2's `target_teacher` runs end; the records check and per-run lock keep any run from being trained twice. X9 stays at 7 workers or fewer, at nice 15, beside R12 (125 of 165 jobs done, 3 workers) and the user's own jobs.
+
+## 2026-11-14 — X9 round 3, extended (development, not confirmatory; before any of its runs)
+
+- **Round 2's last runs: `target_teacher` at 800 epochs** (seeds 0–2, test worlds 41–45; `results/x9/SUMMARY_dev.md`):
+
+  | Agent | CVaR50 | CVaR5 | CVaR1 | Per seed CVaR50 | Validation epoch |
+  |---|---|---|---|---|---|
+  | Deep Hedging (X8), 800 | −0.08955 | −0.1615 | −0.2037 | −0.08965, −0.08950, −0.08950 | |
+  | ProtoHedge (X8), 800 | −0.09412 | −0.1836 | −0.2496 | −0.08939, −0.10351 (stalls), −0.08947 | |
+  | `target_teacher`, 800 | −0.09419 | −0.1817 | −0.2380 | −0.09475, −0.09466, −0.09316 | |
+  | `target_teacher+val`, 800 | −0.08987 | −0.1624 | −0.2052 | −0.08940, −0.09093, −0.08928 | 18, 95, 9 |
+
+  - With the trainer's selection the teacher-initialised form overfits. By the trainer's epoch (524–732) its training loss is 0.2067–0.2083, against Deep Hedging's 0.2141–0.2143. Its validation loss is 0.2180–0.2193 by then; it was lowest (0.2127 on every seed) at epochs 9–95.
+  - `target_teacher+val` against ProtoHedge at 800 epochs: CVaR50 +4.5% [+4.2, +4.9] (2/3 seeds), CVaR5 +11.5% (3/3), CVaR1 +17.8% (3/3).
+  - Against Deep Hedging: −0.36%, −0.59% and −0.76% on the three metrics, with 2 of 3 seeds better on each.
+  - On seeds 0 and 2 it is at or above both baselines on every metric. On seed 1, where validation is lowest at epoch 95, its CVaR50 is 1.6% below Deep Hedging's.
+  - Under the selection rule it now leads: CVaR5 +11.5% against `target`'s +7.5%.
+- **Round 3's first result: `target_k100`, seed 0, 800 epochs.**
+  - `target_k100`: CVaR50 −0.08997, CVaR5 −0.1637, CVaR1 −0.2082.
+  - The 500-case `target` on the same seed: −0.08986, −0.1679, −0.2186.
+  - ProtoHedge on the same seed: −0.08939, −0.1745, −0.2386.
+  - At the trainer's epoch, its validation loss is 0.0003 below its training loss (the 500-case form's is above it). It trains 3.5 times faster (3.6 h).
+- **Diagnostic 2** (inference only; `scripts/x9_diagnostic_mixed.py`; seed 0, worlds 41 and 42; untrained distilled cases on the 500 case states, Gaussian kernel τ = 0.2).
+  - The gym credits each step's option trade with a fresh call that matures 4 steps later, so the option "holding" (the sum of past option trades) is not a position in one contract.
+  - Each instrument is stored either as Deep Hedging's trade or as its holding after the trade:
+
+    | Spot, option stored as | World 41 CVaR50 / CVaR5 / CVaR1 | World 42 CVaR50 / CVaR5 / CVaR1 |
+    |---|---|---|
+    | Deep Hedging | −0.08990 / −0.1622 / −0.2048 | −0.08871 / −0.1579 / −0.1953 |
+    | trade, trade (ProtoHedge's form) | −0.09652 / −0.1768 / −0.2323 | −0.09502 / −0.1699 / −0.2143 |
+    | holding, holding (X9's target form) | −0.09102 / −0.1636 / −0.2067 | −0.08974 / −0.1590 / −0.1936 |
+    | holding, trade | −0.09106 / −0.1639 / −0.2081 | −0.08972 / −0.1591 / −0.1941 |
+    | trade, holding | −0.09657 / −0.1767 / −0.2317 | −0.09506 / −0.1697 / −0.2144 |
+
+  - The spot's form is the whole difference; the option's makes at most 0.05% on CVaR50.
+  - Deep Hedging barely trades the option, which costs about 12 times the spot per unit: the median trade is 0.001–0.002 per step, and the median number of live options at the last step is 0.01.
+  - The "spot held, option traded" form is therefore not trained.
+- **Round 3, extended** (seeds 0–2, test worlds 41–45, both selections recorded, development phase):
+  1. `target_teacher` fine-tuned for 10, 20 and 40 epochs instead of 800.
+     - On 1,000 validation paths, the validation selection picks epochs anywhere from 9 to 95. A fixed short budget does not depend on that choice.
+     - Training is deterministic, so these runs repeat the first epochs of the 800-epoch runs.
+  2. `target_teacher_k100`: the teacher initialisation on round 3's 100-case library, at 800 epochs, against the overfitting.
+     - Its teacher values are Deep Hedging's holdings at the 100 case states, written once per seed to `results/x9/prototypes/SV_s<seed>_K100_teacher.pkl`.
+- **Selection rule, amended before any of these runs:** our variants may train for fewer epochs than ProtoHedge's 800, never more. The rule is otherwise unchanged:
+  - the best mean CVaR5 relative to ProtoHedge at 800 epochs over development seeds;
+  - among variants whose mean CVaR50 is at most 0.2% below ProtoHedge's;
+  - ties go to the simplest.
+- **Round 4**, the last, is chosen from rounds 2 and 3 (with this extension) and stated here before it runs.
+- **Smoke test** (2 epochs, 200 test paths, then deleted): `target_teacher_k100` runs end to end and writes both records. Its 100 cases are those of round 3's library (the extraction is deterministic). After 2 epochs it is at test CVaR50 −0.0896 on 1,000 test paths.
+- **Compute.**
+  - The 9 short runs (`configs/lanes/x9_round3_ext_a.txt`, about 2.5 h) run on the worker freed by round 2's ProtoHedge seed 0, which ended at 22:12. X9 stays at 7 workers.
+    - That run (X9's seeding, 800 epochs) is at CVaR50 −0.09024, CVaR5 −0.1806, CVaR1 −0.2527, with both selections at epoch 467.
+    - X8's ProtoHedge on the same seed, with another initialisation, was at −0.08939, −0.1745, −0.2386.
+  - `target_teacher_k100` (`configs/lanes/x9_round3_ext_b.txt`) starts when X9 is back to 6 workers or fewer.
+  - All at nice 15, beside R12 (3 workers) and the user's own jobs.
