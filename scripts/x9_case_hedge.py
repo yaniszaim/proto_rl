@@ -17,6 +17,8 @@ Variants (ours; ProtoHedge and Deep Hedging run with their code and the paper's 
   target_k100                target form with 100 cases: the authors' extraction with K = 100 from the seed's Deep
                              Hedging (the library size ProtoHedge's paper uses in its Black-Scholes world)
   target_teacher_k100        target_teacher with 100 cases (the target_k100 library)
+  trade_teacher              ProtoHedge's form (cases store trades) with the teacher initialisation: case values start
+                             at Deep Hedging's trade at each case state (the ablation of target_teacher's form)
 Every run from round 2 on also records the epoch with the lowest validation loss and evaluates it as `<variant>+val`,
 beside the trainer's own choice (lowest training loss). Records of runs with a learned trading rate carry the rates.
 Cases are X7/X8's: the authors' extraction (k-means medoids of Deep-Hedging-visited states) from that seed's Deep
@@ -71,6 +73,8 @@ VARIANTS = {
     "target_k100": dict(form="target", lib="ph", init="random", metric="learned", K=100),
     # round 3, extended (2026-11-14): the teacher initialisation with 100 cases
     "target_teacher_k100": dict(form="target", lib="ph", init="teacher", metric="learned", K=100),
+    # round 4 (2026-11-15): ProtoHedge's trade form with the teacher initialisation, at the leader's short budgets
+    "trade_teacher": dict(form="trade", lib="ph", init="teacher", metric="learned"),
 }
 
 

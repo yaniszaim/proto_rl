@@ -3886,3 +3886,65 @@ Stochastic volatility, ProtoHedge's published configuration and original code, m
     - X8's ProtoHedge on the same seed, with another initialisation, was at −0.08939, −0.1745, −0.2386.
   - `target_teacher_k100` (`configs/lanes/x9_round3_ext_b.txt`) starts when X9 is back to 6 workers or fewer.
   - All at nice 15, beside R12 (3 workers) and the user's own jobs.
+
+## 2026-11-15 — X9 round 3, extended: short fine-tuning outcome (development, not confirmatory), and round 4 plan (before any round-4 run)
+
+- **`target_teacher` fine-tuned for 10, 20 and 40 epochs** (seeds 0–2, test worlds 41–45; `results/x9/SUMMARY_dev.md`).
+  - Training is deterministic: each short run repeats the first 10, 20 or 40 epochs of its 800-epoch run exactly (identical training and validation curves on all 9 runs).
+  - Mean over seeds of each seed's CVaR on 25,000 test paths. "Epoch kept" is the trainer's choice (lowest training loss), or the lowest validation loss for `+val`:
+
+    | Agent | Epochs | CVaR50 | CVaR5 | CVaR1 | Per seed CVaR50 | Epoch kept |
+    |---|---|---|---|---|---|---|
+    | Deep Hedging (X8) | 800 | −0.08955 | −0.1615 | −0.2037 | −0.08965, −0.08950, −0.08950 | |
+    | ProtoHedge (X8) | 800 | −0.09412 | −0.1836 | −0.2496 | −0.08939, −0.10351, −0.08947 | |
+    | `target_teacher` | 10 | −0.08936 | −0.1613 | −0.2035 | −0.08941, −0.08938, −0.08928 | 9, 9, 9 |
+    | `target_teacher+val` | 10 | −0.08938 | −0.1609 | −0.2028 | −0.08941, −0.08944, −0.08928 | 9, 4, 9 |
+    | `target_teacher` | 20 | −0.08935 | −0.1612 | −0.2038 | −0.08940, −0.08941, −0.08925 | 18, 18, 19 |
+    | `target_teacher+val` | 20 | −0.08937 | −0.1608 | −0.2027 | −0.08940, −0.08944, −0.08928 | 18, 4, 9 |
+    | `target_teacher` | 40 | −0.08978 | −0.1627 | −0.2072 | −0.08995, −0.08974, −0.08965 | 39, 37, 39 |
+    | `target_teacher+val` | 40 | −0.08943 | −0.1614 | −0.2040 | −0.08940, −0.08961, −0.08928 | 18, 31, 9 |
+    | `target_teacher+val` | 800 | −0.08987 | −0.1624 | −0.2052 | −0.08940, −0.09093, −0.08928 | 18, 95, 9 |
+
+  - `target_teacher+val` at 20 epochs, against ProtoHedge (X8) at 800 (95% intervals over test paths):
+    - CVaR50 +5.05% [+4.70, +5.37], 2/3 seeds;
+    - CVaR5 +12.37% [+11.40, +13.24], 3/3;
+    - CVaR1 +18.80% [+16.88, +20.86], 3/3.
+  - The same against Deep Hedging (X8) at 800: CVaR50 +0.20% [+0.10, +0.28], CVaR5 +0.37% [+0.18, +0.55], CVaR1 +0.47% [+0.09, +0.86], each 3/3 seeds.
+  - `target_teacher` at 10 epochs, with the trainer's own selection:
+    - against ProtoHedge: +5.06%, +12.15%, +18.49%;
+    - against Deep Hedging: CVaR50 +0.21% [+0.12, +0.30] (3/3), CVaR5 +0.12% [−0.06, +0.31] (2/3), CVaR1 +0.10% [−0.29, +0.50] (2/3).
+- **Reading.**
+  - Started from Deep Hedging's holdings and fine-tuned for 10–20 epochs with ProtoHedge's trainer, the 500-case hedger matches its teacher, Deep Hedging, and has lighter tails than ProtoHedge on every seed.
+  - On ProtoHedge's two good seeds, CVaR50 is level with ProtoHedge: −0.08940 against −0.08939 on seed 0, −0.08928 against −0.08947 on seed 2. The pooled CVaR50 gain comes from ProtoHedge's stalled seed 1.
+  - The window is narrow. The trainer's selection is fine up to 20 epochs. At 40 it keeps epochs 37–39, past the overfitting onset: all three seeds are then below Deep Hedging on every metric (CVaR50 −0.26%, CVaR5 −0.77%, CVaR1 −1.75%).
+  - Within 20 epochs, the validation selection keeps the same epochs as at 800 on seeds 0 and 2. On seed 1 it keeps epoch 4 instead of 95.
+  - Under the selection rule, `target_teacher+val` at 20 epochs leads, on CVaR5 against ProtoHedge:
+
+    | Variant | CVaR5 vs ProtoHedge |
+    |---|---|
+    | `target_teacher+val`, 20 | +12.37% |
+    | `target_teacher+val`, 10 | +12.32% |
+    | `target_teacher`, 20 | +12.18% |
+    | `target_teacher`, 10 | +12.15% |
+    | `target_teacher+val`, 800 | +11.52% |
+
+    These differences, within 0.3 points, are far inside the path intervals (about ±1 point). The rule never stated a tie threshold, so it is applied as written: the highest mean CVaR5 wins.
+- **Other round-3 runs finished since 2026-11-14** (800 epochs; trainer's selection, then `+val`):
+  - `aim`, seed 0: −0.09018 / −0.1698 / −0.2240 (epoch 790). `+val` (epoch 460): −0.09004 / −0.1647 / −0.2092. On the same seed, `target` is at −0.08986 / −0.1679 / −0.2186.
+  - `target_k100`, seed 0: `+val` (epoch 83) is at −0.09040 / −0.1643 / −0.2071.
+  - ProtoHedge rerun with X9's seeding, seed 1: −0.09816 / −0.1927 / −0.2666 (epoch 396). `+val` (epoch 394): −0.09973 / −0.1930 / −0.2533. It stalls on this seed as X8's did (−0.10351).
+  - Still running: `aim` seeds 1–2, `target_k100` seeds 1–2, `target_teacher_k100` seeds 0–2, ProtoHedge rerun seed 2.
+- **Round 4, the last development round** (seeds 0–2, test worlds 41–45, both selections recorded; `configs/lanes/x9_round4.txt`, in this order):
+  1. `trade_teacher` at 20 and 10 epochs.
+     - This is ProtoHedge's form, where a case stores a trade, with the teacher initialisation: the case values start at Deep Hedging's soft-clipped trade at each case state. Layer, learned metric, 500 cases, trainer and settings are ProtoHedge's.
+     - It differs from `target_teacher` only in what a case stores, so it separates the form from the teacher at the leader's budgets.
+     - Round 1's version of this ablation (`trade_teacher_res`, residual metric, 100 epochs) was past the overfitting onset.
+     - It is also a candidate under the selection rule.
+  2. `target_teacher_k100` at 20 and 10 epochs, beside its 800-epoch runs, which are running.
+- **Selection** is made once rounds 3 and 4 are complete, by the rule as amended on 2026-11-14 (fewer epochs than ProtoHedge's 800 allowed, never more). Then comes a separate confirmation pre-registration with the chosen variant frozen, committed before any confirmation run:
+  - fresh test worlds 71–80;
+  - the model seeds, and the reuse of X8's trained Deep Hedging and ProtoHedge, decided there.
+- **Smoke test** (2 epochs, 200 test paths per world, then deleted). `trade_teacher` runs end to end and writes both records.
+  - The teacher library it rebuilds equals the one the runs use exactly.
+  - After 2 epochs: test CVaR50 −0.0912, CVaR5 −0.1695, CVaR1 −0.2177. Training loss after the first epoch is 0.2185, against 0.2149 for `target_teacher` on the same seed (same training world).
+- **Compute.** The 12 runs (about 2 h) use one worker. They start when X9 is at 6 or fewer training processes: ProtoHedge's seed-2 rerun ends about 02:00. Nice 15, beside R12 and the user's own jobs.

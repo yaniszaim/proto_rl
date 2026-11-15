@@ -1,0 +1,15 @@
+# X9 round 4, the last development round (docs/decision_log.md, 2026-11-15), seeds 0-2: trade_teacher (ProtoHedge's
+# trade form with the teacher initialisation) and target_teacher_k100, each fine-tuned for 20 and 10 epochs.
+# Order = priority.
+results/x9/runs/dev_SV_trade_teacher_s0_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant trade_teacher --epochs 20
+results/x9/runs/dev_SV_trade_teacher_s1_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant trade_teacher --epochs 20
+results/x9/runs/dev_SV_trade_teacher_s2_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant trade_teacher --epochs 20
+results/x9/runs/dev_SV_trade_teacher_s0_e10.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant trade_teacher --epochs 10
+results/x9/runs/dev_SV_trade_teacher_s1_e10.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant trade_teacher --epochs 10
+results/x9/runs/dev_SV_trade_teacher_s2_e10.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant trade_teacher --epochs 10
+results/x9/runs/dev_SV_target_teacher_k100_s0_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant target_teacher_k100 --epochs 20
+results/x9/runs/dev_SV_target_teacher_k100_s1_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant target_teacher_k100 --epochs 20
+results/x9/runs/dev_SV_target_teacher_k100_s2_e20.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant target_teacher_k100 --epochs 20
+results/x9/runs/dev_SV_target_teacher_k100_s0_e10.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 0 --variant target_teacher_k100 --epochs 10
+results/x9/runs/dev_SV_target_teacher_k100_s1_e10.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 1 --variant target_teacher_k100 --epochs 10
+results/x9/runs/dev_SV_target_teacher_k100_s2_e10.json /opt/anaconda3/envs/ph_tf213/bin/python scripts/x9_case_hedge.py --phase dev --seed 2 --variant target_teacher_k100 --epochs 10
