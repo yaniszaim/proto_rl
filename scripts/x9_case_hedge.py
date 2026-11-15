@@ -52,6 +52,7 @@ OUT = ROOT / "results" / "x9"
 TEST = {"pilot": list(range(41, 46)), "dev": list(range(41, 46)), "confirm": list(range(71, 81))}
 EPOCHS = {"pilot": 100, "dev": 800, "confirm": 800}
 K = 500
+CONFIRM_SEEDS = list(range(3, 13))                         # X8 confirmation's model seeds
 SIZES = {"belief": 1, "delta": 2, "price": 2, "time_left": 1}
 BASE = ["price", "delta", "time_left"]
 VARIANTS = {
@@ -119,7 +120,7 @@ def sized_library(seed: int, k: int, world, val_world, smoke: bool) -> Path:
     directory, so concurrent jobs may race harmlessly."""
     dst = OUT / ("prototypes_smoke" if smoke else "prototypes") / f"SV_s{seed}_K{k}.pkl"
     if not dst.exists():
-        dh, _ = X8.trained("SV", "dh", seed, 800, world, val_world)      # the seed's Deep Hedging, from its cache
+        dh, _ = restored("dh", seed, world, val_world)                   # the seed's Deep Hedging, from its cache (read-only)
         tmp = dst.with_suffix(f".tmp{os.getpid()}")
         X7.extract_prototypes(dh, world, k, tmp)
         os.replace(tmp, dst)
@@ -143,7 +144,7 @@ def libraries(variant: str, seed: int, world, val_world, smoke: bool) -> list[st
     lib_dir = OUT / ("prototypes_smoke" if smoke else "prototypes")
     dst = [lib_dir / (p.stem + "_teacher.pkl") for p in src]
     if not all(p.exists() for p in dst):
-        dh, _ = X8.trained("SV", "dh", seed, 800, world, val_world)      # the seed's Deep Hedging, from its cache
+        dh, _ = restored("dh", seed, world, val_world)                   # the seed's Deep Hedging, from its cache (read-only)
         for s, t in zip(src, dst):
             teacher_library(dh, world, s, t, feats)
     return [str(p) for p in dst]
@@ -307,19 +308,74 @@ def run(seed: int, variant: str, phase: str, epochs: int, smoke: bool, force: bo
                                                    "val_epoch": int(pd.x9_best_val_epoch), **rates()})
 
 
+def restored(kind: str, seed: int, world, val_world):
+    """The seed's trained Deep Hedging ('dh') or ProtoHedge ('ph', the authors' 500 cases) from X7's or X8's training
+    cache, built by X8's code with X8's configuration (their code and settings, 800 epochs). The cache is opened
+    read-only and an epoch that starts raises, so nothing is retrained and no cache file is written."""
+    import deephedging.trainer as TR
+    P = TR.TrainingProgressData
+    on_epoch_end, base_config = P.on_epoch_end, X7.base_config
+
+    def no_epoch(self, **kw):
+        raise RuntimeError(f"an epoch started: {kind} seed {seed} was not restored from its cache")
+
+    def readonly(*a, **k):
+        c = base_config(*a, **k)
+        c.trainer.caching.mode = "readonly"
+        return c
+    P.on_epoch_end, X7.base_config = no_epoch, readonly
+    try:
+        extra = {"path": str(X8.proto_paths("SV", seed, K, False)["ph"])} if kind == "ph" else None
+        return X8.trained("SV", kind, seed, 800, world, val_world, K=K if kind == "ph" else None, extra=extra)
+    finally:
+        P.on_epoch_end, X7.base_config = on_epoch_end, base_config
+
+
+def refs(seed: int, phase: str, smoke: bool = False) -> None:
+    """X8's trained Deep Hedging and ProtoHedge of one model seed (their code and settings, 800 epochs), restored from
+    X8's training caches and evaluated on this phase's test worlds: the references of the confirmation. The caches are
+    opened read-only and an epoch that starts raises, so nothing is retrained and X8's files are not written. Saved as
+    results/x9/{runs,episodes}/refs_<phase>_SV_<dh|ph>_s<seed>*."""
+    X7.tf_setup()
+    from protorl.finance import tf_regime_proto as T
+    T.install()                                             # as in X8's runs
+    c = X7.base_config("SV", 800, OUT / "tmp")
+    world, val_world = X7.make_worlds(c)
+    hmm = cached_hmm(world)
+    for w in (world, val_world):                            # as in X8's runs (the belief is not an input of these agents)
+        T.add_belief(w, hmm)
+    X7.TEST_SEEDS = TEST[phase]
+    ts = X7.test_worlds("SV", 200 if smoke else None)
+    for kind in ("dh", "ph"):
+        tag = f"refs_{phase}_SV_{kind}_s{seed}" + ("_smoke" if smoke else "")
+        if not smoke and (OUT / "runs" / f"{tag}.json").exists():
+            print(f"{tag}: records exist, skipping")
+            continue
+        gym, secs = restored(kind, seed, world, val_world)
+        _save(tag, X7.evaluate(gym, world, ts), {"world": "SV", "variant": f"{kind}(X8)", "seed": seed, "phase": phase,
+                                                 "epochs": 800, "selection": "train", "restore_secs": secs,
+                                                 "source": "X8's trained run, restored from its cache"})
+
+
 # ---------------------------------------------------------------------------------------------------------------- grade
 
 def _refs(phase: str) -> dict:
-    """Reference agents on the same test paths: X8 development's 800-epoch runs on worlds 41-45 (X7's Deep Hedging and
-    ProtoHedge re-evaluated there, and X8's ProtoHedge with the belief and regime agent)."""
-    if phase not in ("pilot", "dev"):
-        return {}
+    """Reference agents on the same test paths, as `<agent>@800(X8)`. Pilot and dev: X8 development's 800-epoch runs on
+    worlds 41-45 (X7's Deep Hedging and ProtoHedge re-evaluated there, and X8's ProtoHedge with the belief and regime
+    agent). Confirm: X8 confirmation's Deep Hedging and ProtoHedge (seeds 3-12), evaluated on worlds 71-80 by `--refs`."""
     out = {}
-    for a in ("dh", "ph", "ph_belief", "regime_stakes"):
-        for s in (0, 1, 2):
-            f = ROOT / "results" / "x8" / "episodes" / f"dev_SV_{a}_s{s}_test_gains.npy"
-            if f.exists():
-                out.setdefault(f"{a}@800(X8)", {})[s] = np.load(f).reshape(-1)
+    if phase in ("pilot", "dev"):
+        for a in ("dh", "ph", "ph_belief", "regime_stakes"):
+            for s in (0, 1, 2):
+                f = ROOT / "results" / "x8" / "episodes" / f"dev_SV_{a}_s{s}_test_gains.npy"
+                if f.exists():
+                    out.setdefault(f"{a}@800(X8)", {})[s] = np.load(f).reshape(-1)
+    elif phase == "confirm":
+        for a in ("dh", "ph"):
+            for s in CONFIRM_SEEDS:
+                f = OUT / "episodes" / f"refs_confirm_SV_{a}_s{s}_test_gains.npy"
+                if f.exists():
+                    out.setdefault(f"{a}@800(X8)", {})[s] = np.load(f).reshape(-1)
     return out
 
 
@@ -364,6 +420,97 @@ def grade(phase: str) -> None:
     print("\n".join(lines))
 
 
+# The confirmation's agents (labels `<variant>@<epochs>` of X9's runs, and X8's references) and hypotheses, frozen in the
+# confirmation pre-registration (docs/decision_log.md). A hypothesis is met if the lower bound of the 95% interval over
+# model seeds and test paths clears its threshold.
+CONFIRM = {"ours": None, "ph": "ph@800(X8)", "dh": "dh@800(X8)"}
+HYPOTHESES = ()                                             # (name, agent, against, alpha, threshold)
+PAIRS = ()                                                  # further pairs, reported without prediction
+FAIL = X8.FAIL                                              # test utility more than 3% behind the seed's Deep Hedging
+
+
+def grade_confirm(phase: str = "confirm", agents: dict | None = None, hypotheses=None, pairs=None, B: int = 2000,
+                  out: Path | None = None) -> None:
+    """Confirmation grade: per-agent table with failures, the hypotheses, the pairs reported without prediction (both
+    95% intervals), and per-seed results. `agents`, `hypotheses` and `pairs` default to the frozen constants above."""
+    agents = dict(CONFIRM if agents is None else agents)
+    hypotheses = HYPOTHESES if hypotheses is None else hypotheses
+    pairs = PAIRS if pairs is None else pairs
+    cv = X8._cv
+    G, U = {}, {}                                           # test gains and test utility, by agent label and seed
+    for f in sorted((OUT / "runs").glob(f"{phase}_*.json")):
+        if "smoke" in f.name:
+            continue
+        r = json.loads(f.read_text())
+        a = f"{r['variant']}@{r['epochs']}"
+        G.setdefault(a, {})[r["seed"]] = np.load(OUT / "episodes" / f"{f.stem}_test_gains.npy").reshape(-1)
+        U.setdefault(a, {})[r["seed"]] = r["test_utility"]
+    for kind in ("dh", "ph"):
+        if phase == "confirm":
+            files = sorted((OUT / "runs").glob(f"refs_confirm_SV_{kind}_s*.json"))
+            ep = lambda f: OUT / "episodes" / f"{f.stem}_test_gains.npy"
+        else:                                               # X8 development's runs on the same test worlds (checks)
+            files = sorted((ROOT / "results" / "x8" / "runs").glob(f"{phase}_SV_{kind}_s*.json"))
+            ep = lambda f: ROOT / "results" / "x8" / "episodes" / f"{f.stem}_test_gains.npy"
+        for f in files:
+            r = json.loads(f.read_text())
+            G.setdefault(f"{kind}@800(X8)", {})[r["seed"]] = np.load(ep(f)).reshape(-1)
+            U.setdefault(f"{kind}@800(X8)", {})[r["seed"]] = r["test_utility"]
+    label = {v: k for k, v in agents.items() if v is not None}
+    show = [a for a in agents.values() if a in G]
+    dh = agents["dh"]
+    lines = [f"# X9 ({phase}): the frozen case hedger against ProtoHedge and Deep Hedging, on ProtoHedge's original code",
+             "", f"Test worlds {TEST[phase][0]}-{TEST[phase][-1]}; CVaR of per-path gains (higher = less risk); utility ="
+             " the gym's CVaR50 utility (the paper's metric). Each value is the mean over model seeds of that seed's "
+             "statistic. Failure: test utility more than 3% behind the same seed's Deep Hedging.", "",
+             "| Role | Agent | Seeds | Utility | CVaR50 | CVaR5 | CVaR1 | Mean | Failures |", "|---|---|---|---|---|---|---|---|---|"]
+    for a in show:
+        S = sorted(G[a])
+        m = lambda al: np.mean([cv(G[a][s], al) for s in S])
+        fails = [s for s in S if dh in U and s in U[dh] and (U[a][s] - U[dh][s]) / abs(U[dh][s]) < FAIL]
+        lines.append(f"| {label[a]} | {a} | {len(S)} | {np.mean([U[a][s] for s in S]):.5f} | {m(.5):.5f} | {m(.05):.4f} |"
+                     f" {m(.01):.4f} | {np.mean([G[a][s].mean() for s in S]):.5f} | {len(fails)}/{len(S)}"
+                     + (f" (seeds {fails})" if fails else "") + " |")
+
+    def compare(x: str, y: str, al: float):
+        a, b = agents[x], agents[y]
+        S = sorted(set(G.get(a, {})) & set(G.get(b, {})))
+        if not S:
+            return None
+        A = np.stack([G[a][s] for s in S]); Bm = np.stack([G[b][s] for s in S])
+        pt, p95, sp95 = X8.boot(A, Bm, al, seed=20261115, B=B)
+        return pt, p95, sp95, sum(cv(u, al) > cv(v, al) for u, v in zip(A, Bm)), len(S)
+
+    nm = {.5: "CVaR50", .05: "CVaR5", .01: "CVaR1"}
+    lines += ["", "| | Comparison | Metric | Threshold | Change | 95%, seeds and paths | 95%, paths | Seeds better | Verdict |",
+              "|---|---|---|---|---|---|---|---|---|"]
+    for h, x, y, al, thr in hypotheses:
+        c = compare(x, y, al)
+        if c is None:
+            lines.append(f"| {h} | {x} vs {y} | {nm[al]} | > {thr:+.1%} | | | | | not graded (no common seeds) |")
+            continue
+        pt, (lo, hi), (lo2, hi2), better, n = c
+        lines.append(f"| {h} | {x} vs {y} | {nm[al]} | > {thr:+.1%} | {pt:+.2%} | [{lo2:+.2%}, {hi2:+.2%}] | "
+                     f"[{lo:+.2%}, {hi:+.2%}] | {better}/{n} | {'**met**' if lo2 > thr else '**not met**'} |")
+    lines += ["", "Reported without prediction:", "",
+              "| Comparison | Metric | Change | 95%, seeds and paths | 95%, paths | Seeds better |", "|---|---|---|---|---|---|"]
+    for x, y in pairs:
+        for al in (.5, .05, .01):
+            c = compare(x, y, al)
+            if c is not None:
+                pt, (lo, hi), (lo2, hi2), better, n = c
+                lines.append(f"| {x} vs {y} | {nm[al]} | {pt:+.2%} | [{lo2:+.2%}, {hi2:+.2%}] | [{lo:+.2%}, {hi:+.2%}] |"
+                             f" {better}/{n} |")
+    seeds = sorted(set().union(*[set(G[a]) for a in show])) if show else []
+    lines += ["", "Per seed (test CVaR50 / CVaR5 / CVaR1):", "", "| Seed | " + " | ".join(label[a] for a in show) + " |",
+              "|---|" + "---|" * len(show)]
+    for s in seeds:
+        lines.append(f"| {s} | " + " | ".join(f"{cv(G[a][s], .5):.5f} / {cv(G[a][s], .05):.4f} / {cv(G[a][s], .01):.4f}"
+                                              if s in G[a] else "" for a in show) + " |")
+    (out or OUT / f"SUMMARY_{phase}_confirmation.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=0)
@@ -373,9 +520,13 @@ if __name__ == "__main__":
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--grade", action="store_true")
     ap.add_argument("--force", action="store_true", help="rerun even if the run's records exist")
+    ap.add_argument("--refs", action="store_true", help="evaluate X8's trained Deep Hedging and ProtoHedge of --seed "
+                    "on the phase's test worlds (the confirmation's references)")
     a = ap.parse_args()
     if a.grade:
         grade(a.phase)
+    elif a.refs:
+        refs(a.seed, a.phase, a.smoke)
     else:
         run(a.seed, a.variant, a.phase, a.epochs if a.epochs is not None else (2 if a.smoke else EPOCHS[a.phase]), a.smoke,
             a.force)
