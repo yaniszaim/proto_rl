@@ -4128,3 +4128,60 @@ Seeds 0–2, test worlds 41–45 (`results/x9/SUMMARY_dev.md`). Changes are rela
   - then `ours` for seeds 3–12 (about 11 min each under the current load);
   - then the ablation;
   - about 4 CPU-hours in all.
+
+## 2026-11-15 — X9 confirmation outcome: all seven hypotheses met
+
+- **Run.** 05:52–07:17, `configs/lanes/x9_confirm.txt`, one runner with 2 workers. All 30 jobs finished, none failed. Results are in `results/x9/SUMMARY_confirm_confirmation.md` (`--grade --phase confirm`, the frozen grade).
+  - X8's 20 cache files of seeds 3–12 keep their modification times (2026-11-11 and 2026-11-12), and seed 3's keep their md5.
+  - Our variant kept the validation epochs 4–16 of its 20 (the trainer's selection, epochs 18–19). Each run trained for 4–9 minutes.
+- **Agents** (means over model seeds 3–12, test worlds 71–80, 50,000 paths per seed):
+
+  | Agent | Utility | CVaR50 | CVaR5 | CVaR1 | Failures |
+  |---|---|---|---|---|---|
+  | `ours` (`target_teacher+val@20`) | −0.09012 | −0.09010 | −0.1627 | −0.2054 | 0/10 |
+  | `ours (trainer's selection)` | −0.09026 | −0.09025 | −0.1638 | −0.2075 | 0/10 |
+  | `trade form` (`trade_teacher+val@20`) | −0.09072 | −0.09070 | −0.1740 | −0.2346 | 0/10 |
+  | ProtoHedge (X8, 800 epochs) | −0.09159 | −0.09156 | −0.1845 | −0.2670 | 1/10 (seed 12) |
+  | Deep Hedging (X8, 800 epochs) | −0.09027 | −0.09026 | −0.1638 | −0.2088 | 0/10 |
+
+- **Hypotheses** (95% interval over seeds and paths; met if its lower bound clears the threshold):
+
+  | | Comparison | Metric | Threshold | Change | Seeds and paths | Paths | Seeds better | Verdict |
+  |---|---|---|---|---|---|---|---|---|
+  | X9-1 (primary) | ours vs ProtoHedge | CVaR5 | > 0 | +11.82% | [+10.29%, +13.49%] | [+11.16%, +12.48%] | 10/10 | **met** |
+  | X9-2 | ours vs ProtoHedge | CVaR1 | > 0 | +23.05% | [+19.38%, +27.34%] | [+21.67%, +24.43%] | 10/10 | **met** |
+  | X9-3 | ours vs ProtoHedge | CVaR50 | > −1% | +1.60% | [+0.66%, +3.18%] | [+1.40%, +1.80%] | 10/10 | **met** |
+  | X9-4 | ours vs Deep Hedging | CVaR50 | > −0.5% | +0.18% | [+0.12%, +0.24%] | [+0.12%, +0.24%] | 10/10 | **met** |
+  | X9-5 | ours vs Deep Hedging | CVaR5 | > −1% | +0.69% | [+0.20%, +1.33%] | [+0.54%, +0.83%] | 8/10 | **met** |
+  | X9-6 | ours vs Deep Hedging | CVaR50 | > 0 | +0.18% | [+0.12%, +0.24%] | [+0.12%, +0.24%] | 10/10 | **met** |
+  | X9-7 | ours vs trade form | CVaR5 | > 0 | +6.47% | [+5.47%, +7.36%] | [+5.87%, +7.04%] | 10/10 | **met** |
+
+- **Reported without prediction** (seeds and paths intervals):
+  - `ours` vs Deep Hedging, CVaR1: +1.62% [+0.32%, +3.41%], 8/10.
+  - `ours` vs `trade form`: CVaR50 +0.66% [+0.51%, +0.83%], CVaR1 +12.44% [+10.08%, +14.66%], 10/10 each.
+  - `ours (trainer's selection)`:
+    - vs ProtoHedge: CVaR50 +1.43% [+0.50%, +2.97%] (9/10), CVaR5 +11.25% (10/10), CVaR1 +22.29% (10/10);
+    - vs Deep Hedging, level: CVaR50 +0.01% [−0.09%, +0.12%] (5/10), CVaR5 +0.05% (4/10), CVaR1 +0.64% (4/10).
+  - `trade form`:
+    - vs ProtoHedge: CVaR50 +0.94% (8/10), CVaR5 +5.72%, CVaR1 +12.11% (10/10);
+    - vs Deep Hedging: −0.48%, −6.18%, −12.37%, 0/10 on each.
+  - ProtoHedge vs Deep Hedging: CVaR50 −1.44% [−3.08%, −0.50%], CVaR5 −12.62%, CVaR1 −27.86%, 0/10 on each. This is close to X8's confirmation on worlds 61–70 (−0.99%, −11.38%, −25.50%).
+  - Case fidelity, median gap over cases, spot / option:
+    - `ours`: 0.026 / 0.014 (90th percentile 0.066 / 0.042);
+    - `ours (trainer's selection)`: 0.034 / 0.016;
+    - `trade form`: 0.041 / 0.010;
+    - ProtoHedge: 0.319 / 0.252 (90th percentile 0.532 / 0.408);
+    - Deep Hedging's median trade at the case states: 0.024 / 0.003.
+- **Reading.**
+  - **The improvement over ProtoHedge replicates** on 10 new model seeds and fresh test worlds, on every seed and every metric: CVaR5 +11.8%, CVaR1 +23.1%, CVaR50 +1.6%.
+  - The CVaR50 gain was hypothesised only as non-inferiority, but its seeds-and-paths interval is above zero. It holds on all 10 seeds, including the nine where ProtoHedge does not fail. Development's +5.05% had been inflated by ProtoHedge's stalled seed.
+  - **Ours is also slightly ahead of its teacher, Deep Hedging:** CVaR50 +0.18% (10/10, X9-6), CVaR5 +0.69% (8/10), CVaR1 +1.62% (8/10, reported).
+    - The trainer's own selection is level with Deep Hedging, so this small edge comes with the validation selection: the 20-epoch fine-tune stopped at the lowest validation loss.
+    - This is a small margin over an unconstrained network. The constrained, case-based policy matching its teacher is the main point.
+  - **The form carries the tail gain** (X9-7). With the same teacher, budget and selection, storing trades instead of holdings loses 6.5% on CVaR5 and 12.4% on CVaR1, on every seed. The trade form is below Deep Hedging on every seed and metric, though still ahead of ProtoHedge.
+  - **The cases stay readable.** Each case keeps Deep Hedging's holding at its real state to about one typical trade. ProtoHedge's stored trades are 13 typical spot trades from what Deep Hedging trades there.
+  - **Compute.** Ours fine-tunes for 20 epochs on top of the trained Deep Hedging, which ProtoHedge's case extraction also needs. ProtoHedge trains for 800 epochs on top of it. Under this machine's load, that is 4–9 minutes against about 6 hours (X9's ProtoHedge reruns).
+  - **Scope.**
+    - One world: ProtoHedge's stochastic-volatility world, with ProtoHedge's settings and K = 500.
+    - ProtoHedge and Deep Hedging run with the authors' code, settings, budget and selection.
+    - Black–Scholes was not tested, and ProtoHedge with the validation selection was not tested on these seeds (in development it did not help).

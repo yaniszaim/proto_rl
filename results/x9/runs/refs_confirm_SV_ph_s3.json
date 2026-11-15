@@ -1,0 +1,22 @@
+{
+ "world": "SV",
+ "variant": "ph(X8)",
+ "seed": 3,
+ "phase": "confirm",
+ "epochs": 800,
+ "selection": "train",
+ "restore_secs": 7.8683021068573,
+ "source": "X8's trained run, restored from its cache",
+ "in_utility": -0.0890837162733078,
+ "in_utility0": -0.12362011522054672,
+ "in_cvar50": -0.08904526382684708,
+ "in_cvar05": -0.17055991291999817,
+ "in_cvar01": -0.23037543892860413,
+ "in_mean": -0.05861016735434532,
+ "test_utility": -0.09083950519561768,
+ "test_utility0": -0.12365593761205673,
+ "test_cvar50": -0.09081384539604187,
+ "test_cvar05": -0.18021579086780548,
+ "test_cvar01": -0.2582167088985443,
+ "test_mean": -0.059461548924446106
+}
