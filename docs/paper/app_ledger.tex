@@ -59,6 +59,10 @@ M3 & HalfCheetah libraries learned without direction labels & 3/3\\
 A6(iii) & Network libraries combined by SIW; cases within 15\% of networks & 3/3\\
 A1 & Meta-RL baselines on the literature's protocol and the hard world & 3/3\\
 A2 & Ant with four hidden directions, fresh seeds & 6/6\\
+X7 & ProtoHedge's original code against its paper's Table 2: gate, ProtoHedge's mean test utility within 1\% of Deep Hedging's in each world; X7-1, Deep Hedging's gain over not hedging within $\pm0.005$ of the paper's & Gate not met on the 3-seed mean ($-7.5\%$ BS, $-5.2\%$ SV: one seed of three stalls in each world; the other two reproduce the paper); X7-1 met\\
+X8 & Regime-aware ProtoHedge on the original code, fresh seeds 3--12 and worlds 61--70: X8-1 CVaR5 and X8-2 CVaR1 gains over ProtoHedge; X8-3 CVaR50 non-inferior ($-1\%$); X8-4 gain over ProtoHedge given the belief; X8-5 stakes beats averaging (CVaR1) & X8-1, X8-2 met ($+4.2\%$, $+9.5\%$); X8-3 narrowly not met (lower bound $-1.15\%$); X8-4, X8-5 not met\\
+X9 (dev.) & Case hedgers storing holdings, development seeds 0--2: selection rule fixed before round 1 (best CVaR5 against ProtoHedge, CVaR50 at most 0.2\% below it; amended before round 3: fewer epochs allowed, never more) & 24 agents ranked; \texttt{target\_teacher+val@20} selected ($+12.4\%$)\\
+X9 & The frozen case hedger on seeds 3--12 and fresh worlds 71--80: X9-1 CVaR5, X9-2 CVaR1 and X9-3 CVaR50 ($>-1\%$) against ProtoHedge; X9-4 CVaR50 ($>-0.5\%$), X9-5 CVaR5 ($>-1\%$) and X9-6 CVaR50 ($>0$) against Deep Hedging; X9-7 CVaR5 against the trade-form ablation & 7/7 met ($+11.8\%$, $+23.1\%$, $+1.6\%$; $+0.18\%$, $+0.69\%$, $+0.18\%$; $+6.5\%$)\\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -93,6 +97,7 @@ R8 & Every method tuned in hindsight, ours included, on Rossmann: R8-1 uncensore
 R8b & Every method tuned on 30\% of the stores, scored on 70\% & R8b-1 not met; R8b-2 met ($+5.0\%$)\\
 R9 & Online weekday offsets on fresh M5 panels: R9-1 censored, R9-2 uncensored vs the best published; R9-3 vs v1; R9-4 regimes; R9-5 tuned on 30\% & R9-2, R9-3 met (4/4); R9-1 not met (store--dept.\ n.s.); R9-4 not met (2/4: regimes cost 1--2\% censored); R9-5 not met\\
 R10 & Censored Rossmann at critical ratios 0.5 and 0.9, every method tuned on 30\% of the stores & Met ($+2.0\%$, $+7.4\%$)\\
+R11 (calib.) & Decision value of the turbulence regime for buying protection (wings on the corrected panel): material if the stakes blend gains $\ge5$ bp of CVaR5 over the regime-blind policy, interval above 0 & Not material ($+0.9$ bp $[-4.0, +6.5]$); documented null\\
 \bottomrule
 \end{tabular}
 \end{table*}

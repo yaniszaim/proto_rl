@@ -198,6 +198,167 @@ libraries of about $K/3$) beat two by $10.7\%$ but trail ProtoHedge by $1.9\%$ $
 far behind Deep Hedging under stochastic volatility (ProtoHedge $-40.5\%$ in CVaR5), and in Black--Scholes all four
 hedgers tie within $0.25\%$.
 
+\paragraph{ProtoHedge's original code (X7).} The authors' released TensorFlow code (a fork of Buehler's Deep Hedging),
+run unchanged in its own environment (TensorFlow 2.13.1, the version in the authors' notebook output), with the
+configuration of their notebooks: 20 steps, 10,000 training and 1,000 validation paths, 800 epochs, batch 32, Adam, the
+CVaR50 objective (stochastic volatility adds learning rate $10^{-3}$, clipvalue 1 and global clipnorm 1); Deep Hedging
+with depth 3 and softplus; ProtoHedge's cases extracted by the authors' procedure (k-means medoids of the standardised
+states that a trained Deep Hedging agent visits on the training world; $K=100$ under Black--Scholes, 500 under
+stochastic volatility, and 16 for reference). Reading the code before any run explained X6: the authors' prototypes are
+states visited by a trained Deep Hedging agent, whereas our port took them from a Black--Scholes delta hedge holding the
+option at zero; under stochastic volatility Deep Hedging trades the option, so our cases did not cover the states a good
+hedger visits. Model seeds 0--2; 10 fresh test worlds (seeds 21--30, 5,000 paths each). Deep Hedging's gain over the
+unhedged utility is within 0.0006 (Black--Scholes) and 0.0013 (stochastic volatility) of the paper's (X7-1, met). The
+reproduction gate (ProtoHedge's mean test utility within 1\% of Deep Hedging's; the paper reports $-0.40\%$ and
+$-0.33\%$) is not met on the three-seed mean ($-7.50\%$ and $-5.16\%$), because ProtoHedge stalls on a worse plateau
+on one seed of three in each world ($-22.0\%$ and $-15.4\%$; its training loss stays near 0.230 from epoch 5 to 800,
+against 0.213 on the other seeds, while the Deep Hedging that supplies its cases is as good as the others). The other two
+seeds reproduce the paper's gap: $-0.22\%$ and $-0.30\%$ under Black--Scholes, $+0.03\%$ and $-0.15\%$ under stochastic
+volatility. On its successful seeds ProtoHedge matches Deep Hedging on CVaR50, the objective both are trained on, but
+has fatter tails under stochastic volatility (CVaR5 8.9\% and 6.8\% worse, CVaR1 18.5\% and 15.2\% worse); in
+Black--Scholes the tails are close (CVaR5 2.4\% and 3.0\% worse). ProtoHedge with 16 cases is erratic across seeds
+(within 0.1\% of Deep Hedging on one stochastic-volatility seed, 26\% behind on a Black--Scholes seed). A later
+correction (found in X8): the authors' gym fixes TensorFlow's seed at construction, but Keras 2.13 draws its initial
+weights through Python's \texttt{random}, which neither their notebooks nor our runner seeded. The ``model seeds'' of
+X7 and X8 are therefore independent random restarts rather than reproducible seeds, and the authors' published runs are
+not reproducible from their seeds either; the statistics, which treat each seed as an independent training run, are
+unaffected. From X9 on, every run also seeds Python's \texttt{random}, and training is deterministic.
+
+\paragraph{Regime-aware ProtoHedge on the original code (X8).} Our regime agent uses the original
+\texttt{ClusteredProtoLayer}, one per regime (250 of the 500 Deep-Hedging-visited cases each, split by the HMM belief
+at the case state, one shared scaler), combined through the causal two-state HMM belief by the stakes rule (stakes =
+the HMM's per-regime return variances); the trainer, gym, extraction and settings are ProtoHedge's, and ProtoHedge's
+code is not modified (the agent is injected through the gym's agent factory). \emph{Development} (stochastic volatility,
+model seeds 0--2, test worlds 41--45, X7's Deep Hedging and ProtoHedge re-evaluated): the regime agent had lighter tails
+than ProtoHedge on all three seeds (CVaR5 $+5.3\%$ $[+1.7, +10.2]$, CVaR1 $+8.4\%$ $[+4.4, +13.1]$, intervals over seeds
+and paths), tied it on CVaR50 on seed 0 and was 0.9\% behind on seed 2, where ProtoHedge trained well; ProtoHedge given
+the belief as a fourth feature got most of the CVaR5 gain; stakes had lighter tails than averaging (CVaR1 $+9.5\%$),
+averaging a slightly better CVaR50 ($+1.0\%$). Nothing was changed after development. \emph{Confirmation} (model seeds
+3--12, each training its own Deep Hedging from which every agent's cases are extracted; fresh test worlds 61--70,
+50,000 paths per seed; intervals resampling model seeds and then paths, 2,000 replicates): against ProtoHedge, CVaR5
+$+4.17\%$ $[+1.23, +7.04]$ (X8-1, primary, met; 9/10 seeds) and CVaR1 $+9.53\%$ $[+1.48, +17.18]$ (X8-2, met); CVaR50
+$+0.05\%$ $[-1.15, +1.90]$, so non-inferiority at $-1\%$ is narrowly not shown (X8-3, not met; the path-only interval
+$[-0.09, +0.19]$ contains 0, and the seed interval is wide because one seed of each agent trained badly); against
+ProtoHedge given the belief, CVaR5 $-0.23\%$ $[-3.46, +2.36]$ (X8-4, not met); stakes against averaging, CVaR1
+$-0.72\%$ $[-10.08, +8.89]$ (X8-5, not met). ProtoHedge given the belief gains as much as ours (CVaR5 $+4.39\%$
+$[+2.36, +6.78]$, 10/10 seeds; CVaR1 $+9.93\%$ $[+2.73, +17.61]$), so in this world the improvement over ProtoHedge
+comes from giving the case-based hedger the causal regime belief; the per-regime libraries and the stakes rule add
+nothing measurable on top. Reported without prediction: Deep Hedging keeps the lightest tails (ours $-6.74\%$ in CVaR5
+and $-13.54\%$ in CVaR1 against it, ProtoHedge $-11.38\%$ and $-25.50\%$), so ours closes 41\% of ProtoHedge's CVaR5 gap
+to Deep Hedging and 47\% of its CVaR1 gap; on CVaR50 every case-based agent is within 1\% of Deep Hedging on average.
+Each case-based agent fails (test utility more than 3\% behind the same seed's Deep Hedging) on 1 of 10 seeds, Deep
+Hedging on none; with X7's seeds, ProtoHedge failed 2 of 13 runs.
+
+\paragraph{Why ProtoHedge's tails are fat: a diagnosis (X9).} ProtoHedge stores a \emph{trade} with each case, and the
+gym adds the trade to the holding. To hold a target position the policy must output the target minus the current
+holding, a linear function of the holding that a weighted average of constant trades only approximates. On ProtoHedge's
+worst 5\% of paths its spot holding is 0.23--0.32 away from Deep Hedging's, against 0.09--0.10 on average, and these
+paths are not concentrated in high realised volatility. Untrained case libraries on ProtoHedge's 500 case states, with a
+fixed Gaussian kernel ($\tau=0.2$; seed 0, test world 41; CVaR50 / CVaR5 / CVaR1 of the gains) make the point: cases
+storing Deep Hedging's trade at their state give $-0.0965$ / $-0.1768$ / $-0.2323$; cases storing Deep Hedging's
+holding after that trade give $-0.0910$ / $-0.1636$ / $-0.2067$; Deep Hedging itself is at $-0.0899$ / $-0.1622$ /
+$-0.2048$ and trained ProtoHedge at $-0.0899$ / $-0.1771$ / $-0.2489$ (world 42 shows the same pattern). Storing each
+instrument separately as a trade or a holding shows that the spot's form is the whole difference: the option's form
+changes CVaR50 by at most 0.05\%, because Deep Hedging barely trades the option, which costs about 12 times the spot per
+unit (its median option trade is 0.001--0.002 per step).
+
+\paragraph{Case hedgers that store holdings: development (X9).} Our \texttt{CaseHedgeAgent} uses the original
+\texttt{ClusteredProtoLayer}, ProtoHedge's 500 cases of each seed, and ProtoHedge's gym, trainer, objective, world,
+epochs, batch and optimiser. Built from the same seed with randomly drawn case values and storing trades, it is
+ProtoHedge's own agent: identical initial weights and identical outputs on all 10,000 training paths. The variants
+change what a case stores (the \emph{target} form stores the holding to reach, so the trade is the weighted case holding
+minus the current holding), how case values start (\emph{teacher}: at the seed's Deep Hedging holding, or trade, at each
+case state; ProtoHedge already takes its case states from that Deep Hedging), the similarity (a residual metric that
+starts from the Gaussian kernel), the inputs (the belief; the market state only), the number of cases (100, by the
+authors' extraction) and a learned per-instrument trading rate (\texttt{aim}: the trade is $\rho\odot$(weighted case
+holding $-$ holding), partial adjustment towards an aim portfolio). Every X9 run seeds Python's \texttt{random}, numpy
+and TensorFlow before the gym is built, so training is deterministic (the first epochs of an 800-epoch run repeat the
+shorter runs exactly), and records both the trainer's selection (the epoch with the lowest training loss) and the epoch
+with the lowest loss on ProtoHedge's own validation world (``+val''; the recorder adds attributes to the trainer's
+progress record and changes nothing it computes). Development used only model seeds 0--2 and test worlds 41--45, X8
+development's paths, so X8's 800-epoch Deep Hedging and ProtoHedge are references on identical paths. The selection rule,
+fixed before round 1 and amended once before round 3 (our variants may train for fewer epochs than ProtoHedge's 800,
+never more): the best mean CVaR5 relative to ProtoHedge at 800 epochs, among variants whose mean CVaR50 is at most
+0.2\% below ProtoHedge's; at most four rounds; every variant tried is reported.
+\emph{Round 1} (100 epochs). The target form gives the tail gain: \texttt{target}, which differs from ProtoHedge only in
+what a case stores, has lighter tails after 100 epochs than ProtoHedge after 800 on all three seeds (CVaR5 $+10.7\%$,
+CVaR1 $+16.6\%$), while the same model storing trades keeps ProtoHedge-like tails (CVaR5 $-0.1790$ against $-0.1690$
+for holdings). On ProtoHedge's two good seeds, \texttt{target}'s CVaR50 is 0.8\% and 1.0\% below ProtoHedge's.
+Teacher-initialised variants overfit under ProtoHedge's trainer: their validation loss is lowest at epochs 5--19, at
+Deep Hedging's level, and the trainer, which keeps the lowest training loss, ends on a worse epoch; untrained, the
+teacher variant is within 0.5\% of Deep Hedging on CVaR5. The residual metric without the teacher and the belief input
+stall on a seed and were dropped. Trading costs (0.0005--0.0014 per path) do not explain the CVaR50 gaps.
+\emph{Round 2.} \texttt{target} at 800 epochs: CVaR5 $+7.5\%$ (2/3 seeds) and CVaR1 $+11.7\%$ (3/3) against ProtoHedge,
+but CVaR50 0.5\% and 1.3\% below it on its good seeds; from 100 to 800 epochs it gains 0.3\% on CVaR50 and loses 3.6\%
+on CVaR5. The training caches show why: at 800 epochs its validation loss is above its training loss (by
+0.0001--0.0013), where models that do not overfit sit 0.0007--0.0017 below. Pilots at 100 epochs: \texttt{aim} was
+promoted by the pre-stated rule; matching cases on the market state only (\texttt{target\_mkt}, \texttt{aim\_mkt})
+gives Deep-Hedging-level tails (within 0.3\% on CVaR5) with lower CVaR50 and overfits by 100 epochs; the target form on
+X8's two regime libraries combined by stakes (\texttt{target\_regime}, the paper's framework with holdings stored)
+stalls on seed 1 ($-0.1020$). \texttt{target\_teacher} at 800 epochs overfits under the trainer's selection (training loss
+0.2067--0.2083 against Deep Hedging's 0.2141--0.2143; CVaR5 $-0.1817$), while its validation selection (epochs 9--95)
+gives $-0.08987$ / $-0.1624$ / $-0.2052$.
+\emph{Round 3.} \texttt{target\_teacher} fine-tuned for 10, 20 and 40 epochs matches its teacher: at 20 epochs with
+validation selection, CVaR50 $+0.20\%$, CVaR5 $+0.37\%$ and CVaR1 $+0.47\%$ against Deep Hedging (3/3 seeds each, path
+intervals above 0), and CVaR5 $+12.37\%$, CVaR1 $+18.80\%$ against ProtoHedge (3/3); at 40 epochs the trainer's
+selection is past the overfitting onset (every seed below Deep Hedging). At 800 epochs, \texttt{aim} (CVaR5 $-5.0\%$
+against Deep Hedging), \texttt{target\_k100} ($-0.9\%$) and \texttt{target\_teacher\_k100} ($-8.1\%$; its validation
+selection $-2.2\%$) all stay below Deep Hedging: the learned rate does not help, and 100 cases curb the random-start
+form's overfitting but not the teacher-initialised form's.
+\emph{Round 4}, the form ablation: \texttt{trade\_teacher} is ProtoHedge's form with the same teacher start (Deep
+Hedging's trade at each case state), budget and selection. Storing holdings beats storing trades on every seed: CVaR5
+$+4.61\%$ $[+4.03, +5.18]$, CVaR1 $+8.92\%$ $[+7.72, +10.30]$, CVaR50 $+0.23\%$ $[-0.03, +0.52]$ (seeds and paths), at
+the same training loss (0.2136 against 0.2134 after 20 epochs). The trade form is 4.4\% behind Deep Hedging on CVaR5
+(0/3) and gets worse as it trains ($-0.1658$ at 10 epochs, $-0.1686$ at 20), yet still beats ProtoHedge ($+8.1\%$);
+100 teacher cases at short budgets are close to 500, slightly worse in the tail (CVaR5 $-0.25\%$, 0/3). A reading, not
+tested: a trade-form policy's errors add up along a path, while a holding-form policy aims at a holding at every step.
+\emph{ProtoHedge rerun with X9's seeding} (seeds 0--2, 800 epochs, the authors' code and settings): $-0.09280$ /
+$-0.1882$ / $-0.2725$ with the trainer's selection, $-0.09334$ / $-0.1900$ / $-0.2717$ with validation selection; it
+varies between restarts of the same seed (CVaR5 on seed 2: $-0.1915$ against X8's $-0.1710$), and validation selection
+does not help it (CVaR50 $-0.58\%$, CVaR5 $-0.96\%$). \emph{Selection.} Of the 24 development agents ranked by the rule
+(all meet the CVaR50 condition, because ProtoHedge's mean includes its stalled seed), \texttt{target\_teacher+val@20}
+ranks first (CVaR5 $+12.37\%$ against ProtoHedge), ahead of the same at 10 epochs ($+12.32\%$), with the trainer's
+selection ($+12.18\%$), with 100 cases ($+12.15\%$), \ldots, \texttt{target@800} ($+7.46\%$) and
+\texttt{target\_teacher@800} ($+1.01\%$); the first nine are within 0.4 points of each other, so the choice among them
+is the rule's.
+
+\paragraph{Case hedgers that store holdings: confirmation (X9).} The frozen variant, \texttt{target\_teacher+val@20}: ProtoHedge's
+500 cases of each seed, its layer, learned metric, trainer and settings; case values that start at the seed's Deep
+Hedging holding after its trade at each case state; 20 epochs of ProtoHedge's trainer, keeping the epoch with the
+lowest loss on ProtoHedge's validation world. Model seeds 3--12 (X8's confirmation seeds): their Deep Hedging and
+ProtoHedge (800 epochs, the authors' code and settings) are reused as X8 trained them, restored read-only from X8's
+training caches with a guard that raises if an epoch starts (the cache files keep their checksums and modification
+times); our variant is trained anew on each seed from that seed's Deep Hedging. Fresh test worlds 71--80 (5,000 paths
+each, 50,000 per seed). Intervals resample model seeds and then paths (2,000 replicates); a hypothesis is met if the
+lower bound clears its threshold. Every pre-registered hypothesis is met. Against ProtoHedge: CVaR5 $+11.82\%$ $[+10.29,
++13.49]$ (X9-1, primary, $>0$), CVaR1 $+23.05\%$ $[+19.38, +27.34]$ (X9-2, $>0$), CVaR50 $+1.60\%$ $[+0.66, +3.18]$
+(X9-3, $>-1\%$), each on 10 of 10 seeds; the CVaR50 gain holds on all nine seeds where ProtoHedge does not fail.
+Against Deep Hedging: CVaR50 $+0.18\%$ $[+0.12, +0.24]$ (X9-4, $>-0.5\%$, and X9-6, $>0$; 10/10) and CVaR5 $+0.69\%$
+$[+0.20, +1.33]$ (X9-5, $>-1\%$; 8/10). Against the trade-form ablation: CVaR5 $+6.47\%$ $[+5.47, +7.36]$ (X9-7, $>0$;
+10/10). Reported without prediction: against Deep Hedging, CVaR1 $+1.62\%$ $[+0.32, +3.41]$ (8/10); with the trainer's
+own selection our model is level with Deep Hedging (CVaR50 $+0.01\%$ $[-0.09, +0.12]$, CVaR5 $+0.05\%$) and still
+ahead of ProtoHedge (CVaR50 $+1.43\%$, CVaR5 $+11.25\%$, CVaR1 $+22.29\%$), so the small edge over Deep Hedging comes
+with the validation selection; the trade form is behind Deep Hedging on every seed and metric (CVaR50 $-0.48\%$, CVaR5
+$-6.18\%$, CVaR1 $-12.37\%$) but ahead of ProtoHedge (CVaR5 $+5.72\%$, CVaR1 $+12.11\%$); ProtoHedge against Deep
+Hedging is $-1.44\%$, $-12.62\%$ and $-27.86\%$ (0/10), close to X8's confirmation on other worlds. Failures: ours
+0/10, the trade form 0/10, ProtoHedge 1/10 (seed 12). Mean test utility: ours $-0.09012$, Deep Hedging $-0.09027$,
+ProtoHedge $-0.09159$. Our model trains for 20 epochs (4--9 minutes on the shared machine) on top of the trained Deep
+Hedging that ProtoHedge's case extraction also needs; ProtoHedge trains for 800 epochs from random case values (about 6
+hours). It therefore trains far less than ProtoHedge but starts from more of Deep Hedging's information; the trade-form
+ablation gives ProtoHedge's own model the same start and budget. Not tested: Black--Scholes; ProtoHedge started from
+Deep Hedging at 800 epochs; ProtoHedge with validation selection on these seeds (in development it did not help).
+
+\paragraph{Case fidelity (X9).} For each case, the gap between the position its stored value implies after the trade
+(the stored holding; or, in the trade form, the case state's holding plus the stored trade) and Deep Hedging's position
+after its trade at the same state, in units of each instrument (inference only, from the training caches; ProtoHedge's
+soft clip applied to the stored weights). Median over cases, mean over the ten confirmation seeds: 0.026 (spot) and 0.014
+(option) for our model (90th percentile 0.066 and 0.042), about one typical Deep Hedging trade at the case states (median
+0.024 and 0.003); 0.034 and 0.016 with the trainer's selection; 0.041 and 0.010 for the trade form; 0.319 and 0.252 for
+ProtoHedge (90th percentile 0.532 and 0.408), about 13 typical spot trades. Each of our cases therefore keeps, to about
+one trade, what Deep Hedging holds at that real state, whereas ProtoHedge's stored trades cannot be read one by one as
+the action at the case's state. In development, the 800-epoch teacher-initialised model drifts to 0.137 with its
+overfitting.
+
 \subsection{Pendulum with a hidden actuator polarity (X1, X1b)}
 
 A swing-up task whose actuator polarity switches. Case libraries match networks with the polarity known, and SIW beats
@@ -313,6 +474,23 @@ beat single-library ProtoHedge (the selected regime arm is 13 basis points worse
 statistic proved unstable because tail episodes are few and clustered. In absolute gaps (basis points of the initial
 spot, post hoc), case-based ProtoHedge leads delta and minimum-variance hedging in all four tickers, by 56 and 97 basis
 points in 2025, with intervals that include zero.
+
+\paragraph{Buying protection by turbulence regime (R11, calibration only).} With the underlying alone, the regimes we can
+identify only shade the hedge ratio, by 0.02--0.03 (D3, R1, R3). A hedger who can also buy protection faces a choice the
+regime could change: in calm markets a wing's premium is wasted, in turbulent ones gaps make delta hedging leak and the
+wing caps the loss. On the corrected panel (SPY, QQQ, IWM, XLF; 20-day episodes with a short listed at-the-money call;
+R3's accounting), the hedger may buy $k$ wings (the listed call on the same expiry with the smallest strike at least
+$1.05\times$ the initial spot, bought at the ask and sold at the bid or settled at expiry; median ask 0.11--0.59\% of
+spot) and holds the net delta in the spot. With $k\in\{0, 0.25, \dots, 2\}$ chosen by training-year CVaR5 (before
+2016), the regime-blind policy takes one wing per call on every ticker, and the per-regime choices are 0.5--1.5 when calm
+and 0.75--1.0 when turbulent, with no consistent direction. The pre-registered quantity, the CVaR5 gap of the stakes
+blend over the blind policy on 2016--2021, is $+0.9$ basis points of the initial spot $[-4.0, +6.5]$ (moving-block
+bootstrap; MAP at the start $+1.6$ $[-4.1, +7.5]$), below the materiality threshold of $+5$, so no learning comparison was
+run: a documented null. Exploratory and not regime-related: the wing itself is valuable, one wing per call raising
+CVaR5 from $-155$ to $-112$ basis points (SPY), $-171$ to $-105$ (QQQ), $-112$ to $-86$ (IWM) and $-123$ to $-113$
+(XLF) at a mean cost of 0--28 basis points. Under a tail objective protection pays in calm and turbulent markets alike,
+so this is the fourth real-data hedging design (D3, R1, R3, R11) in which the identifiable regimes do not change the
+best action, as the paper's criterion predicts.
 
 \subsection{Real data: energy storage (R2, calibration only)}
 

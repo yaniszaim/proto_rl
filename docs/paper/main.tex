@@ -72,7 +72,12 @@ months of held-out Walmart sales the policy matches gradient-boosted forecasters
 31--39\%. On the real-data benchmark of HDPO, the current neural inventory method, a case-based ordering policy keeps
 98\% of HDPO's profit and beats the published heuristic by 15\%. In simulated hedging, regime-aware ProtoHedge has 4--6\% less tail risk than a small ProtoHedge in one
 stochastic-volatility market, on two independent sets of seeds and paths. It loses this gain when the vol-of-vol is
-halved or doubled, and in ProtoHedge's published configuration it has 14\% more. In real
+halved or doubled, and in ProtoHedge's published configuration it has 14\% more. \todo{Superseded by X7--X9, run on
+ProtoHedge's original code; the sentence that follows reports them.} On ProtoHedge's original code and published
+configuration, giving it the regime belief cuts its tail risk by 4--10\% on fresh seeds, and a case-based hedger whose
+cases store the holding to reach, started at Deep Hedging's holdings and fine-tuned for 20 epochs, has 12\% less CVaR5
+and 23\% less CVaR1 tail risk than ProtoHedge and a better CVaR50, on every one of ten fresh seeds, and matches Deep
+Hedging; each of its cases keeps what Deep Hedging holds at that real state. In real
 option hedging and battery storage, where regimes barely change the right action or are revealed at once, regime
 awareness adds little, as the theory predicts. Every action
 remains an exact combination of real cases.
@@ -121,6 +126,10 @@ turn-off of continuous blends with an explicit waiting time, and MAP's stall.
 computed, with a bound on its price of information and on its loss from imperfect libraries.
 \item Pre-registered experiments with fresh-seed confirmation: exact-Bayes benchmark worlds; robot locomotion with
 hidden switching goals against end-to-end and meta-RL learners; and real data in operations and finance.
+\item On ProtoHedge's original code and published configuration, a case-based hedger whose cases store the holding to
+reach rather than the trade, started at Deep Hedging's holdings: it beats ProtoHedge on every risk measure on every one
+of ten fresh seeds and matches Deep Hedging, while each case keeps the expert's position at a real state
+(Section~\ref{sec:simhedge}).
 \item A practical criterion for when regime-aware decisions should pay---regimes that change the right action, are
 identified slowly, and make mistakes lopsided---checked against every domain we study, real data included, with the
 failures reported.
@@ -363,10 +372,33 @@ ProtoHedge ties too. Under stochastic volatility our ProtoHedge is 21\% behind D
 published gap there, and a 16-case library does better than 500 cases. In that configuration regime-aware ProtoHedge
 has 14\% more tail risk than ProtoHedge ($[-15.1, -13.2]\%$), also with the small libraries ($-4.6\%$), and three
 regimes do not change this ($-1.9\%$). The gain over ProtoHedge is therefore specific to the shorter configuration, and
-we do not claim an improvement over ProtoHedge. In a
+we do not claim an improvement over ProtoHedge. \todo{Superseded: these results come from our port of ProtoHedge. On
+ProtoHedge's original code (X7--X9, end of this section and Appendix~\ref{app:experiments}), regime information cuts
+ProtoHedge's tail risk (X8), and a case hedger that stores holdings beats ProtoHedge on every metric and seed (X9).} In a
 calibrated market whose minimum-variance hedge flips sign with a correlation regime, regime-aware ProtoHedge has 7\%
 less tail risk than the single library and matches Deep Hedging given the belief. In a market where volatility regimes
 barely change the best hedge, no learned agent gains from the regime.
+
+\paragraph{On ProtoHedge's original code (X7--X9).} We then ran the authors' released code, unchanged, in its published
+configuration (20 steps, 800 epochs, 100 or 500 cases, the CVaR50 objective). Its paper's results reproduce on two of
+three training runs in each world; on the third, ProtoHedge stalls on a worse plateau (X7). Reading the code explained
+X6: ProtoHedge's cases are states visited by a trained Deep Hedging agent, not by a delta hedge. On ten fresh seeds and
+fresh paths, regime-aware ProtoHedge built on this code has lighter tails than ProtoHedge (CVaR5 $+4.2\%$ $[+1.2,
++7.0]$, CVaR1 $+9.5\%$ $[+1.5, +17.2]$, intervals over seeds and paths) and ties it on the paper's metric, narrowly
+missing the pre-registered non-inferiority margin; ProtoHedge given the belief as one more feature gains as much, so in
+this market the gain comes from the belief, not from the per-regime libraries or the stakes rule (X8). A diagnosis then
+located ProtoHedge's fat tails: each of its cases stores a \emph{trade}, and a weighted average of constant trades can
+only approximate ``move to this holding'', whose trade depends linearly on the current holding. A case-based hedger on
+ProtoHedge's own layer, cases, trainer and settings, whose cases store the \emph{holding to reach} and start at Deep
+Hedging's holdings at the case states, fine-tuned for 20 epochs, was selected on development seeds by a rule fixed in
+advance and frozen (X9). On ten fresh model seeds and fresh test worlds every pre-registered hypothesis held. Against
+ProtoHedge: CVaR5 $+11.8\%$ $[+10.3, +13.5]$, CVaR1 $+23.1\%$ $[+19.4, +27.3]$ and CVaR50 $+1.6\%$ $[+0.7, +3.2]$, each on
+10 of 10 seeds. Against Deep Hedging: CVaR50 $+0.18\%$ $[+0.12, +0.24]$ and CVaR5 $+0.69\%$ $[+0.20, +1.33]$. Against
+ProtoHedge's own model given the same start, budget and selection but storing trades: CVaR5 $+6.5\%$ $[+5.5, +7.4]$, so
+what a case stores carries the tail gain. Each of its cases keeps what Deep Hedging holds at that real state to within
+about one typical trade (median gap 0.026 units of the spot), whereas ProtoHedge's stored trades are 0.32 units from
+what Deep Hedging trades there. Our hedger trains 20 epochs on top of the Deep Hedging agent that ProtoHedge's case
+extraction also needs, against ProtoHedge's 800: it trains far less, but starts from more of Deep Hedging's information.
 
 \subsection{Real data}\label{sec:real}
 
@@ -536,7 +568,12 @@ In 2025, which includes the April shock, they cut CVaR5 by 56 and 97 basis point
 include zero. Per-regime libraries do not help. The volatility and smile regimes we can identify move the best hedge
 ratio by only 0.02--0.03, and splitting the library by regime costs data: the selected regime-aware hedger is 13 basis
 points worse than a single library. All three pre-registered predictions failed, and we report hedging as the case where
-regimes barely change the action.
+regimes barely change the action. A design in which the regime could change the action, a hedger that may also buy
+out-of-the-money wings, which are wasted when calm but cap gap losses when turbulent (R11, calibration before any
+learning), gives a documented null: under a tail objective the best choice is about one wing per call in calm and
+turbulent markets alike, and blending the per-regime choices by stakes gains $+0.9$ basis points of CVaR5
+($[-4.0, +6.5]$) over the regime-blind choice, below the pre-registered materiality threshold of $+5$. This is the fourth
+real-data hedging design in which the identifiable regimes do not change the best action.
 
 \paragraph{Battery storage.} On South Australian electricity prices, three price regimes (oversupply with negative
 prices, normal, scarcity) clearly change the best dispatch. But the latest price reveals the regime almost at once:
@@ -583,7 +620,9 @@ Inventory, M5 & yes & partly & yes & $\approx$ best learner\\
 Lead times, M5 & yes & partly & yes & none (window best)\\
 Hedging, correlation flip (sim.) & yes & partly & yes & $+7\%$ CVaR5 over one library\\
 Hedging, stoch.\ volatility (sim.) & barely & partly & yes & none (Deep Hedging best); $+6.4\%$ over a small ProtoHedge in one short setup\\
+Hedging, ProtoHedge's code (sim.) & barely & partly & yes & belief $+4\%$ CVaR5 over ProtoHedge; per-regime libraries and stakes add none\\
 Option hedging (real) & barely & partly & yes & none\\
+Buying protection (real) & no & partly & yes & none (one wing per call in both regimes; calibration)\\
 Battery storage & yes & no & yes & $+1.7\%$ (n.s.)\\
 \bottomrule
 \end{tabular}
@@ -653,6 +692,13 @@ the Bayes agent is open. The quadratic regret assumes that blending actions blen
 falls back to whole library actions. On real demand, our policy's level tracker was frozen on two development series.
 It adapts more slowly than the best smoothing on some panels, and its log-scale deviations fit intermittent counts
 poorly. Pairing regime-aware case libraries with stronger level forecasters is the obvious next step.
+Our improvement over ProtoHedge is shown in one simulated market, its stochastic-volatility world, in its published
+configuration. Our hedger starts from Deep Hedging's holdings and trains 20 epochs, so it uses more of Deep Hedging's
+information than ProtoHedge's recipe, which takes only its case states from Deep Hedging; the control at equal start
+and budget is ProtoHedge's own model storing trades, which ours beats on every seed. With ProtoHedge's own rule for
+keeping an epoch, at 800 epochs our hedger overfits and loses most of its edge (in development), so the gain depends on
+stopping early; equal 800-epoch training from the same start, Black--Scholes, and ProtoHedge with validation selection
+on the confirmation seeds were not run.
 
 \section{Conclusion}
 
@@ -666,7 +712,10 @@ published methods on Rossmann stores and when only sales are seen, and its regim
 not beat a Kaplan--Meier window on intermittent items or with lead times. The wins follow the criterion of
 Section~\ref{sec:when}: knowing the regime pays where regimes change the right action, are revealed slowly, and make
 mistakes lopsided. The losses on intermittent items come from a demand model that fits low counts poorly, not from the
-combination rule.
+combination rule. On ProtoHedge's own code, what a case stores matters as much as which cases there are: storing the
+holding to reach instead of the trade, and starting from the expert's holdings, gives a case-based hedger that beats
+ProtoHedge on every seed and matches Deep Hedging, with each case still readable as the expert's position at a real
+state.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{../related_work/references}
