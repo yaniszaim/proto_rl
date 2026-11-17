@@ -578,7 +578,10 @@ an unsold unit). R5d's equal-information protocol (a shared uncensored 60-day bu
 flag), on all five panels (Rossmann, 1,115 stores; the COVID-19 countries, 55; M5 items, 600; M5 item--state, 600; M5
 store--department, 70) at critical ratios 0.7, 0.9 and 0.95. Ours is R9's v2, frozen (four regimes, the stakes rule,
 online weekday offsets), with level speed $\alpha\in\{0.1,0.3,0.5,0.7,0.9\}$; the baselines are every R5d family as
-published with raw, fixed or online weekday factors (52 variants). Primary protocol, new and without look-ahead: each
+published with raw, fixed or online weekday factors (52 variants). \todo{Correction (audit of 2026-11-16): 66 variants
+were run, not 52: Kaplan--Meier with 7 windows $\times$ 3 weekday treatments, AIM with 2 step rules $\times$ 7 step sizes
+$\times$ 3 weekday treatments, Chen et al.\ with and without weekday factors, and exponential smoothing with the
+stockout fix. R10 ran the same 66.} Primary protocol, new and without look-ahead: each
 method's variant is chosen on the first half of every series' scored days and scored on the second half; intervals
 bootstrap the series. Checks before any run: the rule option leaves the default output bit-identical; no look-ahead
 (changing demand after a day leaves every earlier order unchanged); only sales are seen (raising demand on stockout days
@@ -616,3 +619,38 @@ HDPO 358.8 (81.1\%; the paper's Table~13 gives 81.3\%), ours 350.5 (79.2\%), the
 R7-1 (ours within 2\% of HDPO) is not met: $-2.33\%$ $[-2.44, -2.23]$. Two of our seeds reached the epoch cap, but
 their dev profit had gained about 0.2 over the last 300 epochs. R7-2 (ours beats the heuristic) is met: $+15.4\%$
 $[15.1, 15.7]$.
+
+\subsection{Audit of the results (2026-11-16)}\label{app:audit}
+
+Before preparing the manuscript we audited every family of results for leakage at test time, tuning on scored data,
+unequal budgets and overtraining. The checks are in the decision log, and \texttt{scripts/audit\_checks.py} recomputes
+the numbers below from the stored files without the graders. We found no leakage, no tuning on scored data and no
+overtraining of the frozen methods. The audit added the following numbers.
+
+\paragraph{Newsvendor (R12).} The primary comparisons recomputed from the per-series costs match the grader, and the
+look-ahead and censoring checks pass again on real series, for ours and for all baseline variants (66, not the 52
+stated above). Two stress tests at critical ratio 0.95. (i) Hindsight for the baselines only: ours, with its level
+speed chosen on the first halves, against the baseline variant that is best on the scored halves: Rossmann $+16.6\%$,
+countries $+7.3\%$, M5 items $+1.7\%$, item--state $+3.5\%$, store--department $+8.8\%$. (ii) Ours at its worst level
+speed against the baseline chosen on the first halves: Rossmann $+13.4\%$, countries $-0.5\%$, store--department
+$-9.2\%$, item--state $-12.4\%$, M5 items $-39.0\%$. The Rossmann result depends on neither choice. On the other panels
+the level speed matters; it is chosen on the first halves, like the baselines' variants.
+
+\paragraph{Robots.} The hidden direction is passed only to the oracle, and $\kappa$ is chosen on development episodes
+with their own seeds. Two things are not counted in SIW's budget on HalfCheetah: the development episodes for $\kappa$
+(30 episodes $\times$ 5 values) and the 30 episodes of the velocity model, about 180k steps against the libraries'
+600k. They do not explain the result. The stakes blend, which uses neither, scores $1{,}678$ in the hard world, level
+with SIW's $1{,}662$ ($-17$ $[-62, +35]$ over seeds), and it is $+630$ above averaging, $+688$ above MAP and $+319$
+above cost-sensitive MAP (10 of 10 seeds each). So in the hard HalfCheetah world the stakes term carries the result and
+the information term adds nothing. The information term adds on Ant (stakes blend $1{,}200$, horizon SIW $1{,}778$) and,
+modestly, in the noisy symmetric HalfCheetah world ($+86$ $[44, 127]$). With equal stakes the stakes blend and
+averaging are the same rule written in two ways, yet their returns differ by 76 (clean signal) and 15 (noisy signal) on
+the 10-seed mean, and by up to 335 on one seed: the simulator amplifies rounding differences, and differences of that
+size between rules are noise. The rules are given three things that the learners are not: libraries trained with the
+direction known (controls: M3, A6, E3), the signal model in the filter (control: E3), and the stakes, computed from the
+reward's wrong-way penalty.
+
+\paragraph{Hedging.} Training, validation and test worlds are separate, and selection uses the training loss or the
+validation world. On X9's confirmation the test CVaR5 is worse than the in-sample value by 0.2\% for our hedger with
+validation selection ($-0.16271$ against $-0.16237$), by 1.2\% with the trainer's selection, and by 3.2--3.4\% for
+ProtoHedge's trade form started from the same Deep Hedging trades.

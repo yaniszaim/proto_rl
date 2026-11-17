@@ -318,7 +318,7 @@ network trained with the true regime as input; and the recurrent agent at three 
 the same tasks; SIW's libraries use the same total budget.
 
 \begin{table}[t]
-\caption{Mean return over 10 fresh seeds $\times$ 100 test episodes. Hard: slow identification, lopsided stakes. Cost-sensitive MAP equals MAP when stakes are equal; --: not run.}
+\caption{Mean return over 10 fresh seeds $\times$ 100 test episodes. Hard: slow identification, lopsided stakes. Cost-sensitive MAP equals MAP when stakes are equal; --: not run. \todo{Stakes-blend row added by the audit of 2026-11-16 (Appendix~\ref{app:audit}); with equal stakes it is the same rule as averaging.}}
 \label{tab:robots}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -332,6 +332,7 @@ Oracle (goal known) & 3{,}319 & 2{,}024 & 2{,}395 & 2{,}307\\
 Averaging & 3{,}258 & 1{,}049 & 2{,}507 & 982\\
 MAP & 3{,}166 & 991 & 2{,}065 & 911\\
 Cost-sensitive MAP & -- & 1{,}359 & -- & 1{,}031\\
+Stakes blend (no info.\ term) & -- & 1{,}678 & -- & 1{,}200\\
 \midrule
 Network on (state, belief) & 3{,}364 & 496 & 1{,}123 & 938\\
 Case library on (state, belief) & 3{,}145 & 629 & 1{,}636 & 1{,}000\\
@@ -349,6 +350,12 @@ $5\%$). Where identification is slow and mistakes are lopsided, SIW beats every 
 $1{,}033$--$1{,}924$ on HalfCheetah (paired 95\% intervals all above $+800$), including the meta-RL agents, and by
 $777$--$840$ on Ant. The learners fall into one of the failure modes of Section~\ref{sec:theory}: they creep backward
 in both regimes rather than probe. Horizon information is needed on Ant (one-step SIW: $1{,}268$; horizon SIW: $1{,}778$).
+\todo{Added by the audit of 2026-11-16 (Appendix~\ref{app:audit}). On hard HalfCheetah the stakes blend alone, with no
+information term, no $\kappa$ and no velocity model, scores $1{,}678$, level with SIW ($-17$ $[-62, +35]$): there the
+stakes term carries the result ($+630$ over averaging) and the information term adds nothing. The information term
+matters on Ant, where the stakes blend scores $1{,}200$ against SIW's $1{,}778$. The rules are given the stakes,
+computed from the reward's wrong-way penalty; the learners must learn them from reward. The recurrent agent had three
+times the budget only in the standard world, and the meta-RL agents were not run on Ant.}
 The gain does not rely on privileged information: libraries learned \emph{without} goal labels keep SIW $660$--$790$ ahead of
 equally label-free learners, and a regime model fitted from exploratory episodes, instead of the exact filter, keeps
 $99\%$ of SIW's hard-world advantage. Nor does it rely on the case-based actors: black-box per-goal networks combined by
@@ -491,7 +498,8 @@ most where mistakes are lopsided, and a high service level makes them so: at cri
 times an unsold unit. We froze the version with online weekday offsets (four regimes, the stakes rule) and ran it with
 only sales observed on all five panels at critical ratios 0.7, 0.9 and 0.95, against 52 variants of every published
 censored-demand method, each method's parameters chosen on the first half of every series and scored on the second
-half. All five pre-registered predictions held. At 0.95, ours is 17.5\% cheaper than the best baseline on Rossmann
+half. \todo{Correction (audit of 2026-11-16): 66 baseline variants were run, not 52; ours is compared with the best of
+66.} All five pre-registered predictions held. At 0.95, ours is 17.5\% cheaper than the best baseline on Rossmann
 ($[16.9, 18.0]$, 1,076 of 1,115 stores), and cheaper with intervals above zero on M5 items (11.5\%, $[5.5, 16.5]$),
 store--department series (9.1\%, $[5.1, 12.4]$) and item--state series (3.6\%, $[1.6, 5.2]$); on the COVID-19 series
 the gain is 17.1\% with an interval that touches zero. Its lead over the best baseline grows from 0.7 to 0.95 on all

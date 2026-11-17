@@ -4370,3 +4370,99 @@ Seeds 0–2, test worlds 41–45 (`results/x9/SUMMARY_dev.md`). Changes are rela
     - the M5 item win is not robust to the tuning protocol;
     - on the countries the rule does not matter, and the primary interval touches 0;
     - the setting remains the perishable daily newsvendor without lead times (R6, where a Kaplan–Meier window won with lead times).
+
+## 2026-11-16 — X10 engineering note: the job list had 100 malformed lines and the run stopped silently after 60 of 190 jobs; repaired and relaunched with no change to the design. An interim look at the finished SV cells is recorded (it is not the graded outcome)
+
+- **What went wrong (my error).** The job list committed with the pre-registration (`configs/lanes/x10.txt`, c4c6af6) had 100 malformed lines, 65–164: the SPY and BS arm jobs, with the epoch count merged into the arm (`--arm ours 20 ... --epochs`) and a space in the output file name.
+  - The runner started on 2026-11-15 at 13:42. Its four worker threads died one after the other on the first malformed lines (`FileNotFoundError`, 20:19–20:29), and it then printed "all jobs finished" at 20:29:14 with 60 of 190 records: SPY and BS Deep Hedging, the SV references, and SV `ours` and `ph_dh` at 20 epochs.
+  - I found it on 2026-11-16 at about 19:40, while preparing a status report. About 23 hours of run time were lost. No record is wrong: the malformed jobs never started.
+- **Repair.**
+  - The 100 lines are rewritten to the pre-registered commands. The list has the same 190 world/arm/epoch/seed cells as the pre-registration; `python scripts/lanes.py configs/lanes/x10.txt --check` reports 190 jobs and no problem.
+  - `scripts/lanes.py` now checks every line before anything starts (known output suffix, program found, no output listed twice) and refuses to launch on a malformed line. A job that cannot be started is reported as FAILED and the worker moves on. The runner prints the number of failed jobs and exits with code 1 if there is any. `--check` validates a list without running it.
+- **No change to the design.** `scripts/x10_hedge.py`, the modules it imports and the hypotheses are unchanged since c4c6af6 (`git diff c4c6af6` is empty for them). Seeds, test worlds, arms, epochs, thresholds and the claim rule are as frozen. Before the relaunch I had read no X10 result, only which record files existed and the runner's log.
+- **Relaunch.** 2026-11-16 at 19:49:00, 4 workers at low priority. Finished records are skipped; the 130 remaining jobs run in the listed order (SPY arms, BS arms, the SV 800-epoch controls).
+  - Measured times: SPY 20-epoch jobs about 25 s; SPY 800-epoch jobs 0.16 h; SPY Deep Hedging 0.70 h; BS Deep Hedging 1.79 h; SV 20-epoch jobs 0.06–0.07 h. In X9's development runs an 800-epoch case-hedger job took 3.4–3.9 h with 100 cases and 5.8–7.3 h with 500.
+  - Expected: SPY on the evening of Nov 16, BS by about Nov 18, the SV 800-epoch controls by about Nov 19–20. My earlier estimate (Nov 18–19 for everything) was too optimistic.
+- **An interim look, recorded because the pre-registration has no clause on interim looks.** On 2026-11-16 at about 20:00, after the relaunch, I computed the SV comparisons whose cells were complete (10 of 10 seeds on both sides; test worlds 81–90), for a status report and an overtraining audit the user asked for. I used the frozen grader's own functions and bootstrap seed, read-only; nothing was written to the repository.
+  - It is not the graded outcome. X10 has no stopping rule; every job runs whatever the look shows; no setting, hypothesis or threshold was changed after it, and none will be. The outcome is what `scripts/x10_hedge.py --grade` reports once all 190 records exist.
+
+  | | Comparison (SV) | Interim value | Seeds better |
+  |---|---|---|---|
+  | P-SV (threshold > 0) | `ours+val@20` vs `ph@800`, CVaR5 | +11.35% [+9.48%, +13.47%] (98.33% interval) | 10/10 |
+  | F20-SV (> 0) | `ours+val@20` vs `ph_dh+val@20`, CVaR5 | +5.91% [+5.01%, +6.70%] | 10/10 |
+  | D50-SV (> −0.5%) | `ours+val@20` vs `dh@800`, CVaR50 | +0.19% [+0.13%, +0.24%] | 10/10 |
+  | D5-SV (> −1%) | `ours+val@20` vs `dh@800`, CVaR5 | +0.53% [+0.12%, +1.04%] | 7/10 |
+  | reported | `ours+val@20` vs `ph@800`, CVaR1 | +22.12% [+18.61%, +26.62%] | 10/10 |
+  | reported | `ours+val@20` vs `ph@800`, CVaR50 | +1.42% [+0.50%, +2.98%] | 10/10 |
+
+  - F800-SV and V-SV were not computed (their runs had not started). No BS or SPY hypothesis was computed.
+  - **What these SV numbers are.** X10's SV `ours` at 20 epochs retrains X9's confirmation models bit for bit (largest absolute weight difference 0.0 on all ten seeds, as designed: seeds 3–12 are reused). The SV rows at 20 epochs are therefore X9's ten trained models on ten new test worlds (81–90 instead of 71–80): a replication on fresh paths, not on fresh training seeds. The method had been selected on development seeds 0–2.
+  - **Overtraining, same look.** In-sample against test CVaR5, seed means: Deep Hedging −0.16364 / −0.16408; `ours+val@20` −0.16237 / −0.16321; `ours@20` −0.16185 / −0.16418; `ph_dh+val@20` −0.16864 / −0.17345; `ph@800` −0.17576 / −0.18411. The test value is worse than the in-sample value by 0.3% for Deep Hedging, 0.5% for ours with validation selection, 1.4% for ours with the trainer's selection, 2.9% for `ph_dh` and 4.8% for ProtoHedge. Validation picks epochs 4–16 for ours.
+  - For the same audit I read the in-sample and test values of the SPY records that existed then (800 epochs: seed 3, and seed 4 for `ph`). On seed 3, with the trainer's selection at 800 epochs both case hedgers fit the training years far better than the test years: `ours` CVaR5 −0.01058 in-sample against −0.02295 on test (epoch 795), `ph_dh` −0.00618 against −0.02386 (epoch 627). Validation selection stops at epoch 20 (`ours`, test −0.01605) and epoch 2 (`ph_dh`, test −0.02012). This is one seed and no result. It shows why the method was frozen with 20 epochs and validation selection, and that the trainer's selection at 800 epochs overtrains on 11 years of real data.
+  - I will not compute BS or SPY comparisons before the grading.
+
+## 2026-11-16 — Audit of the results behind the paper's claims (leakage, tuning on scored data, overtraining), at the user's request; one correction: R12 ran 66 baseline variants, not 52
+
+- **Scope.** For each family of claims I checked: (1) the data used to choose settings is separate from the data scored; (2) the agent gets no information at test time that it should not have; (3) the baselines get equal budget and information; (4) the result rests on fresh seeds or held-out data, with intervals; (5) in-sample against held-out performance. Each item says how it was checked: **re-run** (computed again today), **code read**, or **protocol read** (from this log, not re-run).
+  - `scripts/audit_checks.py` (new, read-only) reproduces the recomputed numbers from the stored files without the graders.
+- **Correction: R12 ran 66 baseline variants, not 52.** The R12 pre-registration (2026-11-10), its outcome entry, commit 47f6909 and the paper say 52. The baseline files have 66 on every panel and ratio:
+  - Kaplan–Meier with 7 windows × 3 weekday treatments (21);
+  - AIM with 2 step rules × 7 step sizes × 3 weekday treatments (42);
+  - Chen et al. with and without weekday factors (2);
+  - exponential smoothing with the stockout fix (1).
+
+  R10 ran the same 66. The error does not favour us: ours was compared with the best of 66.
+- **Newsvendor, R12 (re-run).**
+  - The primary comparisons, recomputed from the per-series costs, match the grader: Rossmann +17.45%, countries +17.12%, M5 items +11.52%, item × state +3.56%, store × department +9.13%.
+  - `r12_high_service.py --check` re-run on real series (Rossmann and M5 item × state), all pass: changing demand after a day leaves every earlier order unchanged, for ours under the three rules and for all 66 baselines; raising demand on stockout days leaves every order unchanged (only sales are seen); the cost function is right.
+  - Stress test 1, hindsight for the baselines only: ours (level speed chosen on the first halves) against the baseline variant that is best on the scored halves. Rossmann +16.64%, countries +7.31%, M5 items +1.68%, item × state +3.49%, store × department +8.82%. Ours stays ahead on all five; the M5 item lead nearly vanishes, in line with what the outcome entry says of that panel.
+  - Stress test 2, ours at its worst level speed against the baseline chosen on the first halves: Rossmann +13.36%, countries −0.50%, store × department −9.15%, item × state −12.38%, M5 items −38.99%. The level speed therefore matters on four panels (it is chosen on the first halves, like the baselines' variants); the Rossmann result does not depend on it.
+  - Limits that stay:
+    - Rossmann was used in R8, R10 and R12 (the same stores; R12-1 extends R10's trend to a higher ratio);
+    - the method was designed on two epidemic series and its v2 was motivated by Rossmann and the countries, so the three M5 panels are the cleanest evidence;
+    - the baselines are our implementations from the papers' specifications, and they were not checked against published numbers;
+    - at ratio 0.7 a 7-day window tuned in hindsight beats ours on the countries by 25–35%.
+- **Robots (code read; one re-computation).**
+  - No leakage. In `run_x3_cheetah.py` and `cheetah_switch.py` the hidden direction is passed only to the oracle; every other agent gets the observation and the belief. κ is chosen on a development tape with its own seeds; the test tape has another seed. The confirmations (A5, A1, M3) use fresh seeds 110–119 with every setting frozen.
+  - Budget. The learners get the libraries' total environment steps (2 × 300k against 600k on HalfCheetah, 4 × 1M against 4M on Ant). Not counted for SIW: 30 development episodes × 5 values of κ, and 30 episodes for the velocity model, about 180k steps on HalfCheetah.
+  - The uncounted steps do not explain the result. In the hard HalfCheetah world the stakes blend, which needs no κ and no velocity model, scores 1,678 against SIW's 1,662 (SIW minus stakes blend −17 [−62, +35] over seeds; `results/a5/x3b`), and both are far above the best learner (629).
+  - The same numbers say that **in the hard HalfCheetah world the information term adds nothing: the stakes term carries the result** (stakes blend minus averaging +630, minus MAP +688, minus cost-sensitive MAP +319; 10 of 10 seeds each). The information term does add on Ant (horizon SIW 1,778 against the stakes blend's 1,200) and, modestly, in the noisy symmetric HalfCheetah world (+86 [+44, +127]). The paper's robots table has no stakes-blend row for HalfCheetah; `results/a5/x3b/SUMMARY.md` has the column.
+  - A noise floor, seen in the same file: with equal stakes, the stakes blend and averaging are the same rule written in two ways, and their returns differ by 76 (clean signal) and 15 (noisy signal) on the 10-seed mean, and by up to 335 on one seed. The simulator amplifies rounding differences. Differences of that size between rules are noise.
+  - What the rules are given and the learners are not: libraries trained with the regime known (controls: M3's label-free libraries, A6(ii), E3); the signal model in the filter (control: E3, fitted); and the stakes, computed from the reward's known wrong-way penalty (`regret_stakes`). The last is not stated in the paper.
+  - Baselines: recurrent TD3 got three times the budget only in the literature's world, not in the hard world; the VariBAD-style and label-trained agents are our implementations; no meta-RL baseline was run on Ant. The hard world is ours, built from the theory and pre-registered.
+- **Exact-Bayes worlds (protocol read; code read).** E2 confirms on fresh seeds and a fresh tape with every setting frozen, and reports the predictions that flipped. The three-regime multipliers were chosen on development worlds and tested on fresh ones, with the misses reported (TC3b 1 of 3, TC3c 2 of 3; within 5.4% of Bayes). `eval/rollout.py` passes the true regime only to the oracle. The filter knows the true model in these worlds (controls: C1c with fitted models, E3).
+- **M5 held-out inventory, R4c (protocol read).** The test period was untouched until the single run; κ came from R4b's validation. Ours is level with the censoring-aware boosted trees (+1.6% [0.0, 3.3] and +1.4% [−0.1, 2.8]) and about 3% worse at ratio 0.8. The 31–39% gains are over methods that fall into the censoring trap. Averaging is level with SIW there.
+- **HDPO benchmark, R7 (protocol read).** A reimplementation with a passing reproduction check (81.1% against the paper's 81.3%); every trainable method had the same shortened patience and 3 seeds. The pre-registered margin was narrowly missed (97.7% of HDPO's profit: −2.33% against a −2% margin). The abstract says 98%.
+- **Hedging (X9 re-computed; X10 running).**
+  - In `x10_hedge.py` the training, validation and test worlds are separate objects; the test worlds are only evaluated; selection uses the training loss or the validation world.
+  - In-sample against test CVaR5 on X9's confirmation (seed means): ours with validation selection −0.16237 / −0.16271 (test worse by 0.2%), ours with the trainer's selection 1.2%, ProtoHedge's trade form 3.2–3.4%. X10's interim values are in the entry above.
+  - What X9 shows: storing holdings and starting from Deep Hedging's make the case hedger as good as Deep Hedging and better than ProtoHedge. The gain does not come from regimes or from the stakes rule (X8-4 and X8-5 were not met).
+- **Verdict.** I found no test-time leakage, no tuning on scored data, and no overtraining in the frozen methods. The failed predictions are in the paper. The weak points are of framing and disclosure; for the manuscript:
+  1. HalfCheetah, hard world: the stakes term carries the result, not the information term. Add the stakes-blend row.
+  2. State what the rules are given (regime-labelled libraries, the signal model, the stakes from the reward), with the controls.
+  3. Meta-RL baselines: our implementations; three times the budget only in the literature's world; none on Ant.
+  4. Hedging: the gain over ProtoHedge comes from the holdings form and the Deep Hedging start, not from regimes or SIW.
+  5. Newsvendor: baselines not checked against published numbers; Rossmann reused; the M5 item win depends on the protocol; the abstract's COVID-19 claim holds against methods as published, not against a tuned window.
+  6. R4c: level with the censoring-aware trees.
+  7. Small inconsistencies: 52 → 66 variants; the abstract's "750–1,900" against the regime table's "+780 to +1,920"; the abstract's 98% for R7's 97.7%.
+- **Coverage.**
+  - Re-run or re-computed for this audit: R12 (checks, primary comparisons, two stress tests); the hard HalfCheetah world (A5's X3b) and the Ant confirmation's table (A2) from their per-seed files; X9's confirmation; X10's finished SV cells.
+  - Code read: the robots' rollout and selection code; the exact-Bayes rollout; X10's worlds and selection.
+  - Protocol read only (from this log): E2, which confirms the exact-Bayes results and the simulated correlation-flip hedging on fresh seeds and paths with every setting frozen; A1 and M3; R4c; R7; the earlier newsvendor rounds R5–R10.
+  - Not re-examined: the results reported as nulls (R1, R2, R3, R6, R11), where there is no win to overstate.
+- **Paper, additions only (2026-11-16).**
+  - The stakes-blend row in the robots table (hard HalfCheetah 1,678; hard Ant 1,200, from `results/a2_confirm`), with a note in its caption.
+  - A red note in the robots' Results paragraph (weak points 1–3).
+  - Red notes correcting 52 to 66 in the main text and the appendix.
+  - A new appendix subsection, "Audit of the results (2026-11-16)": the R12 stress tests, the robots findings, the hedging in-sample and test values.
+  - No word of the previous text is removed. Weak points 4–6 and the two abstract inconsistencies of point 7 are left for the rewrite. PDF rebuilt (30 pages, no undefined reference).
+
+## 2026-11-17 — X10 status at 01:05: 134 of 190 records, no failed job; SPY complete, BS under way; finish estimate revised
+
+- **Records.**
+  - SPY 60 of 60, complete since 21:04 on Nov 16.
+  - BS 34 of 60: Deep Hedging on all seeds, every arm on seeds 3–6, the 20-epoch arms on seeds 7–8.
+  - SV 40 of 70: the references and the 20-epoch arms. The 30 SV 800-epoch controls (`ours`, `ph_dh`, `ph_rerun`) start when BS ends.
+- **Times since the relaunch.** SPY 800-epoch jobs 0.14–0.18 h; BS 800-epoch jobs 0.95–1.48 h; BS 20-epoch jobs 0.03 h. The machine is shared (load average 38 on 10 cores; X10 runs at the lowest priority).
+- **Estimate.** BS complete at about 06:00 on Nov 17. An SV 800-epoch job should take between 2.2 h (40 times a 20-epoch job, less the fixed costs) and 7 h (X9's development runs), so the 30 SV jobs end between the night of Nov 17 and the morning of Nov 19. The Nov 16 entry's estimate (Nov 19–20) stays as the late bound.
+- No BS or SPY comparison has been computed. The grading runs once, when all 190 records exist.
