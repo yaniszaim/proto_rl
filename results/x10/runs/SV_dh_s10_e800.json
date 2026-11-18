@@ -1,0 +1,23 @@
+{
+ "world": "SV",
+ "arm": "dh",
+ "seed": 10,
+ "epochs": 800,
+ "kind": "dh",
+ "smoke": false,
+ "selection": "train",
+ "restore_secs": 5.5157310962677,
+ "source": "X8's trained run, restored read-only",
+ "in_utility": -0.09069649875164032,
+ "in_utility0": -0.12360388040542603,
+ "in_cvar50": -0.09069405496120453,
+ "in_cvar05": -0.16402554512023926,
+ "in_cvar01": -0.20780497789382935,
+ "in_mean": -0.05880209803581238,
+ "test_utility": -0.09056394547224045,
+ "test_utility0": -0.12373356521129608,
+ "test_cvar50": -0.0905621349811554,
+ "test_cvar05": -0.1642279326915741,
+ "test_cvar01": -0.2071390300989151,
+ "test_mean": -0.05887693539261818
+}

@@ -59,7 +59,8 @@ the information the action reveals, at a fixed price per nat. We bound what SIW 
 degrades with imperfect libraries. With an exact Bayes agent as reference, SIW is within 2.6\% of Bayes in eight
 benchmark worlds, where averaging is up to 239\% worse. On robot locomotion with hidden switching goals (HalfCheetah,
 Ant), SIW beats end-to-end learners, including meta-RL agents that learn their own belief, by 750--1{,}900 return per
-episode when identification is slow and mistakes are costly, and is not beaten when they are not; libraries learned
+episode \todo{Audit of 2026-11-16: 777--1{,}924 in the robots results; the regime table says $+780$ to $+1{,}920$.}
+when identification is slow and mistakes are costly, and is not beaten when they are not; libraries learned
 without regime labels keep most of the gain. On real operations data, against the published methods for the
 non-stationary newsvendor on their public benchmarks, a regime-aware case-based policy is 14\% cheaper than the best
 published method on 1,115 Rossmann stores. When only sales are observed it is 10--75\% cheaper than the published
@@ -73,14 +74,19 @@ its lead grows with the service level on all five, and there the stakes rule bea
 by 3--18\%. On 17
 months of held-out Walmart sales the policy matches gradient-boosted forecasters and beats standard practice by
 31--39\%. On the real-data benchmark of HDPO, the current neural inventory method, a case-based ordering policy keeps
-98\% of HDPO's profit and beats the published heuristic by 15\%. In simulated hedging, regime-aware ProtoHedge has 4--6\% less tail risk than a small ProtoHedge in one
+98\% of HDPO's profit \todo{Audit of 2026-11-16: 97.7\% (R7), which narrowly missed the pre-registered margin,
+$-2.33\%$ against $-2\%$.} and beats the published heuristic by 15\%. In simulated hedging, regime-aware ProtoHedge has 4--6\% less tail risk than a small ProtoHedge in one
 stochastic-volatility market, on two independent sets of seeds and paths. It loses this gain when the vol-of-vol is
 halved or doubled, and in ProtoHedge's published configuration it has 14\% more. \todo{Superseded by X7--X9, run on
 ProtoHedge's original code; the sentence that follows reports them.} On ProtoHedge's original code and published
 configuration, giving it the regime belief cuts its tail risk by 4--10\% on fresh seeds, and a case-based hedger whose
 cases store the holding to reach, started at Deep Hedging's holdings and fine-tuned for 20 epochs, has 12\% less CVaR5
 and 23\% less CVaR1 tail risk than ProtoHedge and a better CVaR50, on every one of ten fresh seeds, and matches Deep
-Hedging; each of its cases keeps what Deep Hedging holds at that real state. In real
+Hedging; each of its cases keeps what Deep Hedging holds at that real state. In a final pre-registered test (X10),
+in ProtoHedge's stochastic-volatility and Black--Scholes worlds and on real SPY options, it beats ProtoHedge's own
+model given the same start, budget and selection on every seed in all three, and is not worse than Deep Hedging; it
+beats ProtoHedge as published in both simulated worlds, but on SPY neither that edge nor any learned hedger's tail
+advantage over the delta hedge is statistically clear. In real
 option hedging and battery storage, where regimes barely change the right action or are revealed at once, regime
 awareness adds little, as the theory predicts. Every action
 remains an exact combination of real cases.
@@ -132,7 +138,8 @@ hidden switching goals against end-to-end and meta-RL learners; and real data in
 \item On ProtoHedge's original code and published configuration, a case-based hedger whose cases store the holding to
 reach rather than the trade, started at Deep Hedging's holdings: it beats ProtoHedge on every risk measure on every one
 of ten fresh seeds and matches Deep Hedging, while each case keeps the expert's position at a real state
-(Section~\ref{sec:simhedge}).
+(Section~\ref{sec:simhedge}). In a final test (X10) it also beats ProtoHedge's own model at equal start, budget and
+selection under Black--Scholes and on real SPY options; on SPY its edge over ProtoHedge as published is not shown.
 \item A practical criterion for when regime-aware decisions should pay---regimes that change the right action, are
 identified slowly, and make mistakes lopsided---checked against every domain we study, real data included, with the
 failures reported.
@@ -410,6 +417,58 @@ about one typical trade (median gap 0.026 units of the spot), whereas ProtoHedge
 what Deep Hedging trades there. Our hedger trains 20 epochs on top of the Deep Hedging agent that ProtoHedge's case
 extraction also needs, against ProtoHedge's 800: it trains far less, but starts from more of Deep Hedging's information.
 
+\paragraph{Final test in three worlds (X10).} Last, the frozen hedger was tested against ProtoHedge as published and
+against ProtoHedge's own model given the same start, budget and selection, in ProtoHedge's stochastic-volatility world
+(500 cases), in its Black--Scholes world (100 cases), and on real SPY options: a short listed at-the-money call over 20
+trading days, hedged with SPY, trained on 2005--2015, validated on 2016--2018 and tested on 867 episodes from February
+2019 to August 2025 (100 cases). All runs use the authors' code and settings, model seeds 3--12 and, in the simulated
+worlds, fresh test worlds 81--90 (Table~\ref{tab:x10}; Appendix~\ref{app:x10}). Against ProtoHedge as published, tail
+risk is lower in both simulated worlds (CVaR5 $+11.4\%$ $[+9.5, +13.5]$ and $+22.1\%$ $[+3.0, +39.2]$, Bonferroni
+intervals, 10 of 10 seeds each); under Black--Scholes most of this comes from the three of ten seeds on which ProtoHedge
+fails, and on the other seven it is $+3.0\%$ $[+2.2, +3.7]$. On SPY the difference, $+18$ bp $[-62, +104]$ (9 of 10 seeds), does not
+clear the pre-registered margin of $-5$ bp, so the claim fixed in advance, which required all three primary tests, is
+not made. Against ProtoHedge's own model started from the same Deep Hedging trades, with the same epochs and the same
+validation selection, ours has lower tail risk in all three worlds, at 20 epochs ($+5.9\%$, $+2.6\%$, $+22$ bp) and at
+800 ($+11.7\%$, $+3.5\%$, $+80$ bp), on 10 of 10 seeds each; these six results also hold at a Bonferroni level over all
+18 primary and secondary tests (a check made after the grading). It is not worse than Deep Hedging anywhere (CVaR50
+$+0.19\%$, $+0.14\%$, $+6.3$ bp; CVaR5 $+0.53\%$, $+0.30\%$, $+32.5$ bp); against Deep Hedging that also keeps its best
+validation epoch (another check after the grading) it is level in the SPY tail ($+10$ bp $[-5.5, +23.3]$) and slightly
+ahead under Black--Scholes ($+0.9\%$ $[+0.6, +1.3]$). On every seed in every world its cases stay
+closer to Deep Hedging's positions than ProtoHedge's do (median gap 0.0265, 0.020 and 0.034 units of the spot, against
+0.33, 0.11 and 0.34). ProtoHedge as published fails, ending more than 3\% (2 bp on SPY) behind its seed's Deep Hedging,
+on 1, 3 and 10 of 10 seeds; ours on none. Three limits. On SPY no learned hedger, ours included, beats the listed
+call's delta hedge in the tail with confidence (ours: CVaR5 $+9$ bp $[-83, +76]$, CVaR50 $+31$ bp $[+13, +51]$). In the
+stochastic-volatility world the 20-epoch models are X9's, scored on new test worlds. And the hedger has no regime
+component, so X10 tests the case form, not SIW.
+
+\begin{table*}[t]
+\caption{X10, the final hedging test (pre-registered): the frozen case hedger (ours, \texttt{+val@20}: 20 epochs from
+Deep Hedging's holdings, validation selection) against ProtoHedge and Deep Hedging, on the authors' code and settings,
+model seeds 3--12. SV, BS: relative change (\%) of the seed-mean CVaR of test gains on fresh worlds 81--90 ($+$ = less
+risk); SPY: difference in basis points of the initial spot, 867 test episodes (2019--2025). Intervals resample seeds
+and paths (SV, BS) or seeds and shared blocks of 20 episodes (SPY), at 98.33\% (Bonferroni over the three P tests) and
+95\% otherwise; in parentheses, the seeds (of 10) on which ours is better. F: ProtoHedge's own model, its cases started
+at Deep Hedging's trades, with the same epochs and validation selection. V: ProtoHedge with validation selection (SV: a
+seeded rerun). Thresholds are for SV; BS; SPY. The claim fixed in advance needed P in all three worlds and F in SV and
+BS; P-SPY is not met, so it is not made.}
+\label{tab:x10}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l p{4.1cm} l l l l@{}}
+\toprule
+Test & Comparison (metric) & Threshold & SV (\%) & BS (\%) & SPY (bp)\\
+\midrule
+P & ProtoHedge as published, 800 epochs (CVaR5) & $>0$; $>-1\%$; $>-5$ & $+11.35$ $[+9.48, +13.47]$ (10) met & $+22.06$ $[+2.96, +39.21]$ (10) met & $+18.0$ $[-61.6, +104.4]$ (9) \textbf{not met}\\
+F20 & ProtoHedge's model, same start, 20 epochs (CVaR5) & $>0$ & $+5.91$ $[+5.01, +6.70]$ (10) met & $+2.63$ $[+2.32, +3.02]$ (10) met & $+22.2$ $[+9.0, +37.2]$ (10) met\\
+F800 & the same at 800 epochs, ours \texttt{+val@800} (CVaR5) & $>0$ & $+11.66$ $[+8.38, +14.49]$ (10) met & $+3.54$ $[+2.31, +4.71]$ (10) met & $+79.6$ $[+24.6, +143.6]$ (10) met\\
+V & ProtoHedge with validation selection (CVaR5) & $>0$; $>-1\%$; $>-5$ & $+8.38$ $[+6.30, +11.29]$ (10) met & $+21.93$ $[+7.73, +36.14]$ (10) met & $+32.4$ $[-38.5, +111.9]$ (10) \textbf{not met}\\
+D50 & Deep Hedging, 800 epochs (CVaR50) & $>-0.5\%$; $>-2$ & $+0.19$ $[+0.13, +0.24]$ (10) met & $+0.14$ $[+0.08, +0.22]$ (10) met & $+6.3$ $[+2.7, +11.1]$ (10) met\\
+D5 & Deep Hedging, 800 epochs (CVaR5) & $>-1\%$; $>-5$ & $+0.53$ $[+0.12, +1.04]$ (7) met & $+0.30$ $[-0.03, +0.65]$ (8) met & $+32.5$ $[+18.4, +45.2]$ (10) met\\
+I & case fidelity tighter than ProtoHedge's & every seed & 10 of 10, met & 10 of 10, met & 10 of 10, met\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 \subsection{Real data}\label{sec:real}
 
 We chose three real domains that differ in the properties Section~\ref{sec:when} identifies: whether regimes change
@@ -499,7 +558,10 @@ times an unsold unit. We froze the version with online weekday offsets (four reg
 only sales observed on all five panels at critical ratios 0.7, 0.9 and 0.95, against 52 variants of every published
 censored-demand method, each method's parameters chosen on the first half of every series and scored on the second
 half. \todo{Correction (audit of 2026-11-16): 66 baseline variants were run, not 52; ours is compared with the best of
-66.} All five pre-registered predictions held. At 0.95, ours is 17.5\% cheaper than the best baseline on Rossmann
+66.} \todo{Audit of 2026-11-16: the baselines are our implementations of the published methods, not checked
+against their published numbers; Rossmann was also used in R8 and R10, and the method's second version was motivated by
+the Rossmann and COVID-19 results, so the three Walmart panels are the cleanest evidence.} All five pre-registered
+predictions held. At 0.95, ours is 17.5\% cheaper than the best baseline on Rossmann
 ($[16.9, 18.0]$, 1,076 of 1,115 stores), and cheaper with intervals above zero on M5 items (11.5\%, $[5.5, 16.5]$),
 store--department series (9.1\%, $[5.1, 12.4]$) and item--state series (3.6\%, $[1.6, 5.2]$); on the COVID-19 series
 the gain is 17.1\% with an interval that touches zero. Its lead over the best baseline grows from 0.7 to 0.95 on all
@@ -726,7 +788,16 @@ information than ProtoHedge's recipe, which takes only its case states from Deep
 and budget is ProtoHedge's own model storing trades, which ours beats on every seed. With ProtoHedge's own rule for
 keeping an epoch, at 800 epochs our hedger overfits and loses most of its edge (in development), so the gain depends on
 stopping early; equal 800-epoch training from the same start, Black--Scholes, and ProtoHedge with validation selection
-on the confirmation seeds were not run.
+on the confirmation seeds were not run. \todo{Updated by X10 (2026-11-18; Section~\ref{sec:simhedge},
+Appendix~\ref{app:x10}): all three were then run, with real SPY options. At equal start, budget and selection ours beats
+ProtoHedge's own model in all three worlds at 20 and at 800 epochs; ProtoHedge with validation selection is beaten in
+SV and BS; on SPY the edge over ProtoHedge as published, or with validation selection, is not shown.} On real SPY
+options no learned hedger, ours included, beats the listed call's delta hedge in the tail with confidence, and the tail
+statistics there rest on a few stress periods of one 6.5-year test history. X10's stochastic-volatility runs at 20
+epochs are X9's trained models scored on new test worlds: they replicate the test, not the training. The hedger uses no
+regime information, so the hedging results support the case form, not SIW. We do not claim that it beats Deep Hedging:
+it is Deep Hedging fine-tuned for 20 epochs in case form with validation selection, and no Deep Hedging fine-tuned the
+same way was run.
 
 \section{Conclusion}
 
@@ -745,7 +816,8 @@ most: there the case-based newsvendor beats the best published method on four of
 averaging the same libraries on all four retail panels. On ProtoHedge's own code, what a case stores matters as much as which cases there are: storing the
 holding to reach instead of the trade, and starting from the expert's holdings, gives a case-based hedger that beats
 ProtoHedge on every seed and matches Deep Hedging, with each case still readable as the expert's position at a real
-state.
+state. In a final pre-registered test this holds under Black--Scholes too and, against ProtoHedge's own model at equal
+training, on real SPY options; on SPY its edge over ProtoHedge as published is not shown.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{../related_work/references}

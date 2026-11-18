@@ -1,0 +1,49 @@
+{
+ "world": "SV",
+ "arm": "ph",
+ "seed": 12,
+ "epochs": 800,
+ "kind": "ph",
+ "smoke": false,
+ "selection": "train",
+ "restore_secs": 12.75185489654541,
+ "source": "X8's trained run, restored read-only",
+ "interp": {
+  "fidelity_median": [
+   0.3467620015144348,
+   0.37722599506378174
+  ],
+  "fidelity_p90": [
+   0.405611,
+   0.446133
+  ],
+  "teacher_trade_median_abs": [
+   0.025205999612808228,
+   0.008024999871850014
+  ],
+  "n_eff_median": 1.003671407699585,
+  "top_share_median": 1.0,
+  "deletion_median": [
+   0.0,
+   0.0
+  ],
+  "deletion_p90": [
+   0.000153,
+   0.000101
+  ],
+  "decisions": 40000,
+  "recompute_max_abs": 5.062669515609741e-06
+ },
+ "in_utility": -0.09823422878980637,
+ "in_utility0": -0.12360475957393646,
+ "in_cvar50": -0.09821770340204239,
+ "in_cvar05": -0.18926255404949188,
+ "in_cvar01": -0.24847786128520966,
+ "in_mean": -0.060848381370306015,
+ "test_utility": -0.09768224507570267,
+ "test_utility0": -0.12373554706573486,
+ "test_cvar50": -0.09766416996717453,
+ "test_cvar05": -0.18853753805160522,
+ "test_cvar01": -0.24961316585540771,
+ "test_mean": -0.06059356406331062
+}
