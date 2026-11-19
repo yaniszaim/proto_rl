@@ -61,7 +61,11 @@ benchmark worlds, where averaging is up to 239\% worse. On robot locomotion with
 Ant), SIW beats end-to-end learners, including meta-RL agents that learn their own belief, by 750--1{,}900 return per
 episode \todo{Audit of 2026-11-16: 777--1{,}924 in the robots results; the regime table says $+780$ to $+1{,}920$.}
 when identification is slow and mistakes are costly, and is not beaten when they are not; libraries learned
-without regime labels keep most of the gain. On real operations data, against the published methods for the
+without regime labels keep most of the gain. \todo{Audit of 2026-11-18 (information access): SIW is given the exact
+regime filter (the simulator's signal noise, switching probability and number of goals), libraries trained with the goal
+known, and the stakes computed from the reward's wrong-way penalty. The meta-RL agents get none of these; the networks
+on (state, belief) get only the filter. The controls remove one of them at a time, on HalfCheetah only
+(Appendix~\ref{app:audit}).} On real operations data, against the published methods for the
 non-stationary newsvendor on their public benchmarks, a regime-aware case-based policy is 14\% cheaper than the best
 published method on 1,115 Rossmann stores. When only sales are observed it is 10--75\% cheaper than the published
 censored-demand methods on Rossmann stores and COVID-19 testing, and ties the best of them on intermittent Walmart items;
@@ -365,7 +369,11 @@ computed from the reward's wrong-way penalty; the learners must learn them from 
 times the budget only in the standard world, and the meta-RL agents were not run on Ant.}
 The gain does not rely on privileged information: libraries learned \emph{without} goal labels keep SIW $660$--$790$ ahead of
 equally label-free learners, and a regime model fitted from exploratory episodes, instead of the exact filter, keeps
-$99\%$ of SIW's hard-world advantage. Nor does it rely on the case-based actors: black-box per-goal networks combined by
+$99\%$ of SIW's hard-world advantage. \todo{Audit of 2026-11-18: too strong. Each control removes one privilege, on
+HalfCheetah: M3 removes the labels and keeps the exact filter (labels are still worth 373: $1{,}289$ against $1{,}662$);
+E3 replaces the filter by one fitted with EM and keeps the labelled libraries, and its 99\% is of SIW's gain over
+averaging ($+798$ against $+809$) on development seeds 0--4, not repeated on fresh seeds. No run removes both, none
+learns the stakes (read from a critic they were unstable in B1), and Ant has no such control.} Nor does it rely on the case-based actors: black-box per-goal networks combined by
 SIW beat the learners by a similar margin, and case libraries score within $2.6$--$5.1\%$ of them, so interpretability
 costs little.
 

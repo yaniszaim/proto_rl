@@ -4609,3 +4609,37 @@ Seeds 0–2, test worlds 41–45 (`results/x9/SUMMARY_dev.md`). Changes are rela
     - the newsvendor baselines (our implementations; Rossmann reused; the Walmart panels are the cleanest evidence);
     - "public decision log", which is private and needs an anonymised copy for review.
   - Not added: a row in the regime table, which lists gains from regime knowledge; X10 uses none.
+
+## 2026-11-18 — Information-access audit at the user's request: only on the robots do our rules get information their baselines lack, and the controls remove it one piece at a time; the newsvendor and hedging comparisons use equal information
+
+- **Why.** The user asked whether any of the strongest results come from our method knowing more than the methods it beats. The audit of 2026-11-16 checked leakage, tuning on scored data, budgets and overtraining. This one reads, in the code, what each method observes or is given, in training and at test time. Read-only; nothing was rerun.
+- **Robots (X3, X3b–X3e, A1, A2, A5, M3, E3).** SIW is given three things:
+  1. The exact regime filter, built from the simulator's true signal noise, switching probability and number of goals (`benchmarks/cheetah_switch.py`, `benchmarks/ant_dir.py`). The network and the case library on (state, belief) get the same belief. The RL²- and VariBAD-style agents learn their own (`run_baselines_cheetah.py`: none sees the exact belief).
+  2. Regime labels in training. Each library is trained with its goal known and fixed: 300k steps per direction, 600k in total, the learners' budget.
+  3. The stakes, k_i = 1 + w_i from the reward's wrong-way penalty (`run_x3b_stakes_sweep.regret_stakes`; A2 the same). Stakes read from a critic were unstable in B1 and were not used again. The learners see the penalty only through the reward.
+  - Controls, one privilege at a time, on HalfCheetah only:
+    - M3 (fresh seeds 110–119) removes the labels and keeps the exact filter. SIW stays +660 to +793 ahead of the label-free learners, but labels are still worth 373 (1,289 against 1,662).
+    - E3 replaces the filter by one fitted with EM (no labels in the fit) and keeps the labelled libraries. It keeps 99% of SIW's gain over averaging in the hard world (+798 against +809), on development seeds 0–4; it was not repeated on fresh seeds.
+    - No run removes the labels and the exact filter together, no run learns the stakes, and Ant has none of these controls.
+  - On hard HalfCheetah the stakes blend alone is level with SIW (audit of 2026-11-16), so that result rests on the given stakes.
+  - Not a problem: the confirmation used fresh seeds 110–119 and a new test tape (seed 50101); κ is chosen on development episodes; the budgets are equal.
+  - The paper's sentence "The gain does not rely on privileged information" is too strong. A red note is added there and at the abstract's robot sentence.
+- **Exact-Bayes worlds (I1, TC1, TC2).** SIW, averaging and MAP use the same belief and the same libraries; the Bayes agent is the reference. Equal information. The worlds are ours, built to show the failure modes.
+- **Newsvendor (R5–R12).** Equal information:
+  - every method sees only its own series' past sales after the same 60-day burn-in, which is uncensored for all;
+  - the scale is the burn-in mean (`r5d_censored_equal.scaled`);
+  - no method reads promotions, holidays or prices;
+  - weekday factors (fixed or online) are offered to the baselines too;
+  - our regime model is a Gaussian HMM fitted per series by EM on past deviations, with stockout days left out of the fit and treated as censored in the filter; the batched fit does not pool series (`r5_newsvendor_benchmark.fit_ghmm_batch`);
+  - R12's black-box checks (changing future demand, raising demand on stockout days: no order changes) pass for ours and all 66 baselines (rerun on 2026-11-16).
+  - The open point is reuse, not information: Rossmann informed R9's design (online weekday offsets), so it is not a fresh panel; the M5 panels are.
+- **Hedging (X8–X10).** Equal information:
+  - Deep Hedging, ProtoHedge's ProtoAgent and our case hedger all use the price, the current holding and the time left (the gym's defaults; `x10_hedge.build_and_train`);
+  - the listed call's delta is in the SPY panel, but no learned agent reads it; it serves the delta-hedge reference and the reports;
+  - Deep Hedging's holdings are queried only at the training case states;
+  - X8's belief comes from an HMM fitted on the training world's returns and uses only the returns seen so far on the path (`x8_regime_ph_orig.hmm_for`, `tf_regime_proto.path_beliefs`).
+  - On SPY every main learned hedger, ProtoHedge included, earns about +45 to +50 bp per episode from departing from the delta (medians over seeds; about +40 bp in Deep Hedging's training and validation years). Deep Hedging's mean CVaR50 is also 25 bp above the delta hedge's. Our CVaR50 edge over the delta hedge (+31 bp [+13, +51]) is therefore shared by the learned hedgers rather than specific to ours, and none of them lightens the tail with confidence.
+- **The user's two questions.**
+  - We do not beat ProtoHedge everywhere: P-SPY was not met (+18 bp [−62, +104]).
+  - We do not beat the delta hedge in the tail on real data: +9 bp [−83, +76]; in 2022–2024 the delta hedge has the lightest tail of all.
+- **Paper (additions only).** Red notes at the abstract's robot sentence and at "The gain does not rely on privileged information"; a paragraph "Information access" in the audit appendix. No word removed.

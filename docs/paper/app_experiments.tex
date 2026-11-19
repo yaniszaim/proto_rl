@@ -785,3 +785,21 @@ validation selection ($-0.16271$ against $-0.16237$), by 1.2\% with the trainer'
 ProtoHedge's trade form started from the same Deep Hedging trades. The same checks for X10 (leakage path by path, the
 SPY splits, in-sample against test values, multiplicity, and Deep Hedging with validation selection) were made after its
 grading, on 2026-11-18, and are reported in Appendix~\ref{app:x10}.
+
+\paragraph{Information access (2026-11-18).} We also checked, in the code, what each method observes or is given, in
+training and at test time, for every headline result. \emph{Exact-Bayes worlds}: SIW, averaging and MAP use the same
+belief and the same libraries, and the Bayes agent is the reference; the worlds are ours, built to show the failure
+modes. \emph{Robots}: as stated above, SIW is given the exact filter, the labels and the stakes. The controls remove the
+labels (M3, with the exact filter kept) or the filter (E3, with the labelled libraries kept, on development seeds 0--4)
+one at a time, on HalfCheetah only; no run learns the stakes, and Ant has no such control. \emph{Newsvendor}: every method
+sees only its own series' past sales after the same uncensored 60-day burn-in; the scale is the burn-in mean; no method
+reads promotions, holidays or prices; weekday factors (fixed or online) are offered to the baselines as well; our regime
+model is fitted per series on past deviations, with stockout days left out of the fit and treated as censored in the
+filter. Rossmann informed R9's design and is therefore not a fresh panel; the M5 panels are. \emph{Hedging}: Deep
+Hedging, ProtoHedge's model and ours all use the price, the current holding and the time left; no learned agent reads
+the listed call's delta, which serves only for the delta-hedge reference and for reporting; Deep Hedging's holdings are
+queried only at training states; X8's belief comes from an HMM fitted on the training world and uses only the returns
+seen so far on the path. On SPY every learned hedger, ProtoHedge included, earns about $+45$ to $+50$ bp per episode from
+departing from the delta, and Deep Hedging's mean CVaR50 is also 25 bp above the delta hedge's. Our CVaR50 edge over
+the delta hedge ($+31$ bp) is therefore shared by the learned hedgers rather than specific to ours, and none of them
+lightens the tail with confidence.
