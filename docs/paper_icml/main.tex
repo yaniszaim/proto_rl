@@ -1,0 +1,1137 @@
+%% Stakes and Information -- ICML-format working paper (compact version of docs/paper/main.tex).
+%% Compile: latexmk -pdf main.tex   (or upload this folder to Overleaf; pdfLaTeX, BibTeX)
+
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% [preprint] shows the author and replaces the "under review" notice (no line numbers).
+\usepackage[preprint]{icml2026}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage[shortlabels]{enumitem}
+\usepackage{longtable}
+\usepackage{pifont}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ---------------------------------------------------------------- author details (edit these three lines)
+\newcommand{\authorname}{Yanis Zaim}
+\newcommand{\authoraffil}{\textcolor{red}{[Department, University, City, Country]}}
+\newcommand{\authoremail}{\textcolor{red}{[email]}}
+
+% the footnote notice: a working paper, not a submission
+\makeatletter
+\renewcommand{\Notice@String}{\textit{Working paper, November 2026.}}
+\makeatother
+
+% ---------------------------------------------------------------- theorems and notation
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\theoremstyle{plain}
+\crefname{proposition}{Prop.}{Props.}
+\Crefname{proposition}{Proposition}{Propositions}
+
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\KL}{KL}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Kbar}{\bar K}
+\newcommand{\inwords}[1]{\par\noindent\emph{In words.} #1\par}
+\newcommand{\cmark}{\ding{51}}
+\newcommand{\xmark}{\ding{55}}
+\setlength{\emergencystretch}{2em}
+
+\icmltitlerunning{Stakes and Information: Interpretable Case-Based Control under Hidden Regimes}
+\hypersetup{pdftitle={Stakes and Information: Interpretable Case-Based Control under Hidden, Switching Regimes}}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Stakes and Information: Interpretable Case-Based Control\\under Hidden, Switching Regimes}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{\authorname}{aff}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{aff}{\authoraffil}
+  \icmlcorrespondingauthor{\authorname}{\authoremail}
+
+  \icmlkeywords{interpretable reinforcement learning, case-based policies, prototypes, hidden regimes, POMDP,
+    dual control, newsvendor, hedging}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Case-based (prototype) policies explain each action as a weighted combination of real past cases, but they have no
+notion of a hidden regime that switches over time, such as a turbulent market or a moved goal. A natural extension keeps
+one case library per regime and combines them through the agent's belief. We show that the combination rule decides
+whether this works: averaging ignores that mistakes cost more in some regimes, following the most likely regime can hold
+a wrong guess where its action reveals nothing, and any policy continuous in the belief, including a case-based policy
+over (state, belief), passes through an uninformative action and can wait there indefinitely. We propose
+stakes-and-information weighting (SIW), which chooses the blend of library actions that trades belief-weighted regret
+against the information the action reveals, and we bound what it pays for information. In pre-registered experiments,
+SIW is within 2.6\% of an exact Bayes agent in eight benchmark worlds where averaging is up to 239\% worse; with frozen
+per-goal libraries, a known regime model and known stakes, it beats end-to-end and meta-RL learners on MuJoCo locomotion with a
+hidden, switching goal by 777--1{,}924 return per episode when identification is slow and mistakes are lopsided; and as
+a newsvendor that sees only sales it beats the best of 66 tuned variants of published methods on four of five real
+demand panels at a 95\% service level. Every action remains an exact combination of real cases.
+\end{abstract}
+
+% ---------------------------------------------------------------------------------------------------------------------
+\begin{figure*}[t]
+\centering
+\begin{minipage}[c]{0.635\textwidth}
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=2.5pt},
+  arr/.style={-{Stealth[length=3.5pt]}, semithick, black!65},
+]
+  \node[box, fill=blue!5, text width=2.25cm] (L1) at (1.2,1.6) {\textbf{Library, regime 1}\\real cases $(x_k,u_k)$};
+  \node[box, fill=blue!5, text width=2.25cm] (L2) at (1.2,0.45) {\textbf{Library, regime 2}\\real cases $(x_k,u_k)$};
+  \node[box, fill=orange!8, text width=2.25cm] (F) at (1.2,-0.7) {\textbf{Regime filter}\\belief $b_t$ over regimes};
+  \node[box, fill=green!7, text width=3.55cm, minimum height=3.05cm] (S) at (5.6,0.45) {%
+    \textbf{SIW} chooses the blend $c$:\\[5pt]
+    $\displaystyle\min_{c}\;\underbrace{\textstyle\sum_i b_t(i)\,r_i\big(a(c)\big)}_{\text{stakes: expected regret}}$\\[3pt]
+    $\displaystyle\qquad\quad-\;\lambda\,\underbrace{I_t\big(a(c)\big)}_{\text{information}}$};
+  \node[box, fill=black!3, text width=2.3cm, minimum height=3.05cm] (A) at (9.05,0.45) {%
+    \textbf{Action}\\[4pt]$a_t=\sum_i c_i\,\hat\mu_i(x_t)$\\[2pt]$=\sum_{i,k}c_i\,w_{ik}\,u_{ik}$\\[5pt]
+    \emph{an exact sum of real cases' contributions}};
+  \draw[arr] (L1.east) -- node[above=-1pt] {$\hat\mu_1(x_t)$} (L1.east -| S.west);
+  \draw[arr] (L2.east) -- node[above=-1pt] {$\hat\mu_2(x_t)$} (L2.east -| S.west);
+  \draw[arr] (F.east) -- node[above=-1pt] {$b_t$} (F.east -| S.west);
+  \draw[arr] (S.east) -- (A.west);
+  \node[font=\footnotesize\bfseries, anchor=west] at (-0.05,2.45) {(a)};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.355\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=6.3cm, height=4.7cm,
+  xmin=0, xmax=1, ymin=-1.18, ymax=1.18,
+  axis lines=left,
+  xtick={0,0.2,0.5,1}, xticklabels={0,0.2,$\tfrac12$,1},
+  ytick={-1,0,1}, yticklabels={$\mu_2$,$0$,$\mu_1$},
+  xlabel={belief in regime 1, $p=b(1)$}, ylabel={action $a$},
+  tick label style={font=\scriptsize}, label style={font=\footnotesize},
+  ylabel style={yshift=-7pt}, xlabel style={yshift=3pt},
+  clip=false,
+]
+  \addplot[black!35, densely dashed, domain=0:1, samples=2] {0};
+  \addplot[blue!70!black, semithick, domain=0:1, samples=2] {2*x-1};
+  \addplot[orange!85!black, semithick, domain=0:1, samples=80] {(5*x-1)/(3*x+1)};
+  \addplot[black, very thick] coordinates {(0,-1) (0.5,-0.72)};
+  \addplot[black, very thick] coordinates {(0.5,0.72) (1,1)};
+  \addplot[black, densely dotted] coordinates {(0.5,-0.72) (0.5,0.72)};
+  \addplot[only marks, mark=o, mark size=2.2pt, red!80!black, thick] coordinates {(0.5,0) (0.2,0)};
+  \node[font=\scriptsize, orange!85!black, anchor=west, align=left] at (axis cs:0.01,0.86)
+    {stakes blend\\[-1pt]($k_1=4k_2$)};
+  \node[font=\scriptsize, blue!70!black, anchor=east] at (axis cs:0.99,0.22) {averaging};
+  \node[font=\scriptsize, red!80!black, anchor=west] at (axis cs:0.53,-0.30) {$a=0$: reveals nothing};
+  \node[font=\scriptsize, anchor=west, align=left] at (axis cs:0.53,-0.66) {Bayes (thick):\\[-1pt]jumps, then tests};
+  \node[font=\footnotesize\bfseries] at (axis cs:-0.13,1.33) {(b)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\caption{(a)~SIW acts through one case library per regime. A filter turns the history into a belief; SIW chooses the
+blend of the libraries' recommendations that minimizes the belief-weighted regret (stakes) minus $\lambda$ times what
+the action reveals about the regime (information). The action is an exact sum of contributions of real past cases.
+(b)~Why the combination rule matters (schematic), at a state where the regimes call for opposite actions. Averaging and
+the stakes blend vary continuously with the belief, so each passes through $a=0$ (red circles), an action that every
+regime answers in the same way: there the belief cannot move (\cref{prop:turnoff}). The Bayes policy instead commits to
+one side and tests it; in benchmark world AO-E its computed action jumps between $\pm0.70$ from $p=0.48$ to $p=0.52$.
+SIW's minimization can jump in the same way.}
+\label{fig:overview}
+\end{figure*}
+
+% =====================================================================================================================
+\section{Introduction}
+
+Many sequential decisions depend on a regime that is never observed and switches from time to time: the volatility state
+of a market, the demand level of a product, the goal of a robot. When decisions carry money or risk, the agent should
+also be able to say why it acted. Case-based, or prototype, policies give that explanation by
+construction~\citep{chen2019protopnet,kenny2023pwnet}: the action is a similarity-weighted combination of actions taken
+in real past situations, so a decision reads ``I act this way because today resembles these cases.'' Such policies now
+rival black-box networks in hedging \citep[ProtoHedge;][]{faloughi2025protohedge} and continuous control
+\citep[ProtoSAC;][]{protosac2026}, but none of them has a notion of regime.
+
+Two extensions are natural: give a single case-based policy the belief over regimes as one more input, or keep one case
+library per regime and combine their recommendations through the belief, by probability (averaging) or by following the
+most likely regime (MAP). We show that all of these fail in predictable ways, and that the failures lie in the
+combination, not in the libraries (\cref{fig:overview}):
+\begin{itemize}[leftmargin=*,nosep]
+\item \textbf{Stakes blindness.} The best one-step blend weights each regime by its probability \emph{times} the cost of
+a mistake in it. Averaging ignores the cost; MAP ignores every regime but one (\cref{prop:stakes}).
+\item \textbf{Turn-off.} When regimes call for opposite actions, every policy that is continuous in the belief, a
+case-based policy over (state, belief) included, passes through an action that reveals nothing about the regime. Near
+it the belief barely moves: the wait grows like $\log(1/\delta)$ from log-odds distance $\delta$, and below a critical
+slope it never ends (\cref{prop:turnoff}).
+\item \textbf{Stall.} MAP jumps instead, but holds a wrong guess wherever its own action is uninformative
+(\cref{prop:stall}).
+\end{itemize}
+
+We propose \textbf{stakes-and-information weighting} (SIW). At each step, SIW picks the blend of the libraries' actions
+that minimizes the belief-weighted regret minus $\lambda$ times the information the action reveals about the regime.
+Every action remains an exact combination of real cases, and SIW adds the two ingredients the analysis shows are
+missing. Its price is bounded: over an episode it spends at most $\lambda(\log R+(T-1)h)$ on probing, for $R$ regimes
+switching with entropy rate $h$, and its loss grows only quadratically with the error of its libraries
+(\cref{prop:price}).
+
+\textbf{Contributions.}
+\begin{enumerate}[leftmargin=*,nosep,label=(\arabic*)]
+\item An analysis of why the natural ways of making case-based policies regime-aware fail (\cref{sec:theory}).
+\item SIW, with an escape threshold for its information weight and bounds on its price of information and on its loss
+from imperfect libraries (\cref{sec:siw}).
+\item Pre-registered evidence (\cref{sec:exp}): SIW is within 2.6\% of an exact Bayes agent where averaging is up to
+239\% worse; it beats end-to-end and meta-RL learners on locomotion where identification is slow and mistakes are
+lopsided; and on real demand at a 95\% service level it is 3.6--17.5\% cheaper than the best published method on four of
+five panels. A simple criterion predicts where knowing the regime pays, and we report where it does not.
+\item A finding about case-based policies more broadly: on ProtoHedge's own code, cases that store the holding to reach,
+rather than the trade, give a hedger that beats ProtoHedge on every seed in both of its simulated markets
+(\cref{sec:hedge}).
+\end{enumerate}
+
+Every experiment was pre-registered: its design, selection rules and success criteria were committed before it ran, and
+headline results were confirmed on fresh seeds or held-out data. Of 62 pre-registered tests, 27 were met in full, 23 in
+part and 12 not at all; \cref{app:ledger} lists every one.
+
+
+% =====================================================================================================================
+\section{Problem setting}\label{sec:setting}
+
+\textbf{Hidden regimes.} A regime $z_t\in\{1,\dots,R\}$ follows a Markov chain with transition matrix $\Gamma$. At
+each step the agent observes a state $x_t$, takes an action $a_t$, pays a cost, and observes $y_{t+1}$ (typically the
+next state), whose density $p_i(y\mid x_t,a_t)$ depends on the current regime $i=z_t$. The regime is never observed.
+The agent keeps the belief $b_t(i)=P(z_t=i\mid\mathcal H_t)$ given the history $\mathcal H_t$, updated by Bayes' rule,
+\begin{equation}\label{eq:filter}
+b_{t+1}(j)\;\propto\;\textstyle\sum_{i}\,b_t(i)\;p_i(y_{t+1}\mid x_t,a_t)\;\Gamma_{ij}.
+\end{equation}
+With two regimes we write $p_t=b_t(1)$.
+
+\textbf{Regime-known values.} Let $Q_i(x,a)$ be the expected cost-to-go of taking $a$ at $x$ when the regime is $i$
+and an oracle that sees the regime acts optimally afterwards. Its minimizer $\mu_i(x)$ is regime $i$'s
+\emph{recommendation}, and $r_i(x,a)=Q_i(x,a)-Q_i(x,\mu_i(x))\ge0$ is the \emph{regret} of $a$ in regime $i$. When
+$Q_i$ is quadratic in the action, $r_i(x,a)=k_i\|a-\mu_i(x)\|^2$, and we call $k_i$ the \emph{stakes} of regime $i$: the
+cost of a unit mistake there.
+
+\textbf{Case libraries.} A library of real past situations $x_k$ with actions $u_k$ acts by
+\begin{equation}\label{eq:case}
+\hat\mu(x)=\sum_k w_k(x)\,u_k,\qquad w_k(x)\propto e^{-\|\phi(x)-\phi(x_k)\|^2/\tau},
+\end{equation}
+with weights normalized to sum to one, features $\phi$ and temperature $\tau$. We keep one library $\hat\mu_i$ per
+regime, learned from that regime's situations, and act with a blend of their recommendations,
+\begin{equation}\label{eq:blend}
+\begin{split}
+a(c)&=\sum_{i=1}^R c_i\,\hat\mu_i(x_t)\\
+&=\sum_{i}\sum_k c_i\,w_{ik}(x_t)\,u_{ik},\qquad c\in\Delta_R .
+\end{split}
+\end{equation}
+The right-hand side is the explanation: every action is an exact sum of contributions $c_iw_{ik}u_{ik}$ of named real
+cases, grouped by regime. This paper is about how to choose the blend weights $c$.
+
+\textbf{Baseline rules.} \emph{Averaging}, $c=b_t$; \emph{MAP}, $c=e_{\argmax_ib_t(i)}$; \emph{cost-sensitive MAP},
+the single library with the least belief-weighted regret; \emph{Thompson sampling}, a library drawn from $b_t$; and a
+single case library over the augmented state $(x_t,b_t)$ that treats the belief as one more feature, as a ProtoSAC-style
+agent would.
+
+% =====================================================================================================================
+\section{Why natural combination rules fail}\label{sec:theory}
+
+We state three results for two regimes, the smallest case that shows each mechanism; proofs are in \cref{app:proofs}.
+The dynamic results use the switching linear--quadratic (LQ) world
+\begin{equation}\label{eq:lq}
+x_{t+1}=Ax_t+g_{z_t}a_t+d_{z_t}+\sigma\xi_t,\qquad\text{cost } q_{z_t}x_{t+1}^2+\rho a_t^2,
+\end{equation}
+with $\xi_t\sim\mathcal N(0,1)$, in which an exact Bayes agent can be computed by dynamic programming over $(x,p)$. When
+the regimes differ only in the action's gain ($d_1=d_2$, $g_1\neq g_2$), the regime is revealed only by acting, and the
+action $a=0$ reveals nothing. In a \emph{mirror world}, $g_2=-g_1=-g$, costs are equal and the regime switches with
+probability $\epsilon$ per step: the same push moves the state in opposite directions, like a hidden actuator polarity
+or a reversed goal.
+
+\begin{proposition}[Stakes]\label{prop:stakes}
+Let $L(a)=\sum_ib_ik_i(a-\mu_i)^2$ be the belief-weighted regret and $\Kbar=\sum_ib_ik_i$. Its minimizer is the
+\emph{stakes blend}
+\[
+a^\star=\sum_ic^\star_i\,\mu_i,\qquad c^\star_i=\frac{b_ik_i}{\Kbar},
+\]
+and $L(a)-L(a^\star)=\Kbar(a-a^\star)^2$ for every $a$. With two regimes and $\Delta=\mu_1-\mu_2$, averaging loses
+$b_1^2b_2^2(k_1-k_2)^2\Delta^2/\Kbar$, and MAP, choosing regime $j$, loses $(b_{-j}k_{-j})^2\Delta^2/\Kbar$.
+\end{proposition}
+\inwords{Weigh each regime by its probability times its stakes. Averaging is right only when the stakes are equal; MAP's
+loss grows with both the probability and the stakes of the regime it ignores. For any convex regrets, the minimizer of
+$\sum_ib_ir_i(a)$ still lies between the recommendations, so it is a blend of the libraries; in a newsvendor it is a
+quantile of the belief-weighted demand mixture (\cref{sec:siw}).}
+
+\begin{proposition}[Turn-off]\label{prop:turnoff}
+Two regimes revealed only by acting, at a state $x$ where $\mu_1(x)$ and $\mu_2(x)$ have opposite signs.
+\begin{enumerate}[(a),leftmargin=*,nosep]
+\item Every policy $\pi(x,p)$ that is continuous in $p$, with $\pi(x,1)$ and $\pi(x,0)$ of opposite signs, takes the
+uninformative action $\pi(x,p^\circ)=0$ at some belief $p^\circ\in(0,1)$, where the posterior equals the prior. This
+includes averaging, the stakes blend, QMDP, every network continuous in its inputs, and every case library over $(x,p)$
+with a Gaussian kernel.
+\item In a mirror world started at $p_0=\frac12$, averaging, the stakes blend and QMDP never act, on every sample path,
+while the Bayes policy is discontinuous at $p=\frac12$.
+\item In a mirror world, let $\pi(x,p)=\varphi(p)\,\nu(x)$ with $\varphi(1-p)=-\varphi(p)$ and slope
+$\beta=\varphi'(\frac12)$. Linearized at $p=\frac12$, the log-odds $\ell_t=\log\frac{p_t}{1-p_t}$ evolve as
+$\ell_{t+1}\approx(1-2\epsilon)(1+\beta\eta_t\xi_t)\,\ell_t$, with $\xi_t\sim\mathcal N(0,1)$ and signal-to-noise ratio
+$\eta_t=g\,\nu(x_t)/(2\sigma)$. So $\log|\ell_t|$ grows at the rate
+\[
+\Lambda(\beta)=\log(1-2\epsilon)+\E\log\lvert1+\beta\eta\,\xi\rvert .
+\]
+If $\Lambda>0$, leaving from $|\ell_0|=\delta$ takes about $\log(1/\delta)/\Lambda$ steps; if $\Lambda<0$, the 50/50
+belief is absorbing.
+\end{enumerate}
+\end{proposition}
+\inwords{A blend that is continuous in the belief acts in proportion to its distance from $p^\circ$, so it also learns
+in proportion to that distance. Every halving of the distance then costs the same number of steps, and from $p^\circ$
+itself the agent never moves. Regime switches push the belief back toward 50/50, so the wait recurs after every switch.
+For a case library over $(x,p)$ whose cases sit at confident beliefs, the blend weight is a logistic function of $p$ with
+slope $\beta=1/(2h_p^2)$ set by the kernel width $h_p$ (\cref{app:proofs}). A wide kernel is absorbed ($\Lambda<0$); a
+narrow one escapes but acts like MAP, which ignores the stakes. No width fixes both, because the shape of the blend is
+set by a similarity width, not by the costs or by what an action reveals. A network can learn a steep slope, at the
+price of interpretability.}
+
+\begin{proposition}[MAP stalls]\label{prop:stall}
+Let the regime persist with probability $s\in(\frac12,1)$ per step, and let the system be in a set $S$ of states where
+MAP's action is uninformative and keeps it in $S$ (a stalled robot, say). There the belief moves only by switching,
+$p_{t+1}-\frac12=(2s-1)(p_t-\frac12)$: it decays toward $\frac12$ without crossing it, so MAP never changes its guess,
+right or wrong. If SIW prefers an informative action at $p=\frac12$ by a margin on $S$ (\cref{prop:threshold}), it leaves
+$S$ within $\lceil\log(|p_0-\frac12|/\delta)/\log\frac1{2s-1}\rceil$ steps, for some $\delta>0$.
+\end{proposition}
+Continuous blends wait, and MAP jumps but can stall. What escapes both is weighing information explicitly.
+
+% =====================================================================================================================
+\section{Stakes-and-information weighting}\label{sec:siw}
+
+\textbf{The rule.} SIW chooses the blend weights
+\begin{equation}\label{eq:siw}
+c_t\in\argmin_{c\in\mathcal C}\Big[\underbrace{\textstyle\sum_ib_t(i)\,r_i\big(x_t,a(c)\big)}_{\text{stakes: expected regret}}
+-\lambda\,\underbrace{I_t\big(a(c)\big)}_{\text{information}}\Big],
+\end{equation}
+where $\mathcal C\subset\Delta_R$ is a finite candidate set (a simplex grid that always contains the stakes blend and
+the vertices). With $\bar p_t(\cdot\mid a)=\sum_jb_t(j)\,p_j(\cdot\mid x_t,a)$ the predictive density of the next
+observation under the belief,
+\begin{equation}\label{eq:mi}
+I_t(a)=\sum_ib_t(i)\,\KL\big(p_i(\cdot\mid x_t,a)\,\big\Vert\,\bar p_t(\cdot\mid a)\big)
+\end{equation}
+is the mutual information between the regime and the next observation if the agent takes $a$: how far, on average, that
+observation will move the belief. The first term is the expected cost of the blend relative to each regime's own
+optimum; for quadratic regrets it is $\Kbar(a-a^\star)^2$ plus a constant (\cref{prop:stakes}). The second is what the
+action teaches, priced at $\lambda$ per nat. With $\lambda=0$, SIW is the stakes blend. As the belief concentrates,
+every action's information vanishes and SIW follows the likely regime. Near an uninformative blend, an informative one
+can be worth its regret, so SIW can jump where the Bayes policy jumps, which no continuous blend can do.
+
+\textbf{The information price.} We set $\lambda=\kappa\,\Kbar\,\Delta^2$, with $\Delta$ the spread of the libraries'
+recommendations, so that the dimensionless $\kappa$ prices a nat in units of the regret of the largest mistake at hand,
+and SIW probes only where a wrong guess is expensive. $\kappa$ is chosen once, on development worlds. Its scale is not
+arbitrary:
+
+\begin{proposition}[Escape threshold]\label{prop:threshold}
+Let the regimes share the drift $d$, and let the stakes blend be uninformative at $(x,b)$, $a^\star=0$. SIW with a
+constant weight $\lambda$ outputs $a=0$ if $\lambda<\lambda_{\rm crit}$, and an informative action if
+$\lambda>\lambda_{\rm crit}$, where
+\[
+\lambda_{\rm crit}(b)=\frac{2\Kbar\sigma^2}{\Var_b(g)},\qquad\Var_b(g)=\sum_ib_i\,(g_i-\bar g)^2,
+\]
+and $\bar g=\sum_ib_ig_i$. In a two-regime mirror world, $\lambda_{\rm crit}=2k\sigma^2/g^2$.
+\end{proposition}
+\inwords{One nat must be worth more than the stakes times the noise-to-signal ratio of probing. Below the threshold SIW is
+as stuck as averaging; above it, SIW probes.}
+
+\begin{proposition}[What SIW pays]\label{prop:price}
+In the switching LQ world \eqref{eq:lq} without an action bound, with $R$ regimes whose chain has entropy rate $h$, let
+$J^\ast$ be the expected discounted cost of the regime-known oracle, and $L_t(a)=\sum_ib_t(i)\,k_i(a-\mu_i)^2$ with the
+oracle's recommendations and stakes.
+\begin{enumerate}[(a),leftmargin=*,nosep]
+\item Every policy satisfies $J(\pi)-J^\ast=\E_\pi\sum_t\gamma^tL_t(a_t)\ge\E_\pi\sum_t\gamma^tL_t^\ast$, where
+$L^\ast_t=\min_aL_t(a)$ is the \emph{belief risk}.
+\item SIW with a constant $\lambda$ has $L_t(a_t)\le L_t^\ast+\lambda I_t$ at every step, and
+$\E\sum_{t<T}I_t\le\log R+(T-1)h$, so
+\[
+J_{\rm SIW}-J^\ast\le\E_{\rm SIW}\textstyle\sum_t\gamma^tL_t^\ast+\lambda\big(\log R+(T-1)h\big).
+\]
+\item With libraries within $\delta_\mu$ of the recommendations and an information model within $\delta_I$, the
+per-step excess is at most $\Pi_t+2\delta_\mu\sqrt{\Kbar\,\Pi_t}+\Kbar\delta_\mu^2$, with $\Pi_t=\lambda(I_t+2\delta_I)$.
+\end{enumerate}
+\end{proposition}
+\inwords{SIW does not plan, yet its probing is bounded: it leaves the least-risk action only to buy information at
+$\lambda$ per nat, and a switching regime produces only about $\log R+(T-1)h$ nats worth buying. Library errors cost at
+most quadratically. One comparison is left open: how SIW's carried belief risk compares with the Bayes agent's. We
+measure it instead (\cref{sec:lq}).}
+
+\textbf{Three practical forms.} \emph{Information over a horizon.} When one step reveals almost nothing (an ant at rest
+barely changes its velocity in one step, whatever the gait), SIW scores a blend by the information accumulated if it is
+held for $H$ steps, over which signal adds linearly and noise as $\sqrt H$; $H$ is chosen with $\kappa$ on development
+episodes. \emph{Whole-library actions.} Blending is meaningful when blending actions blends outcomes, as for positions,
+orders or forces; when two gaits do not interpolate, $\mathcal C$ is restricted to the vertices. \emph{Outcome
+libraries.} In operations with a known cost, such as a newsvendor that pays $c_o$ per unsold unit and $c_u$ per unit
+short, each regime's library holds real past outcomes: the demand on the days the filter assigns to that regime. The
+stakes term is then minimized exactly by the critical-ratio quantile $c_u/(c_u+c_o)$ of the belief-weighted mixture of
+the libraries' empirical distributions. When sales are capped by stock, the filter uses the censored likelihood and each
+library is a Kaplan--Meier estimate. Every order is then explained by named past days.
+
+% =====================================================================================================================
+\section{Experiments}\label{sec:exp}
+
+We report four families of pre-registered tests; \cref{app:details} gives every design. In brief: SIW is close to
+optimal where the Bayes agent can be computed (\cref{sec:lq}); given the regime model, it beats end-to-end and meta-RL
+learners on locomotion where identification is slow and mistakes are lopsided (\cref{sec:robots}); on real demand at
+high service levels its stakes rule beats published methods (\cref{sec:demand}); storing holdings rather than trades
+makes a case-based hedger beat ProtoHedge (\cref{sec:hedge}); and \cref{sec:when} sorts the domains where knowing the
+regime pays from those where it does not. Each tunable choice ($\kappa$,
+horizons, temperatures) is made on development worlds, seeds or periods, and the scores come from fresh seeds, tapes or
+held-out data. Intervals are 95\% unless stated.
+
+\subsection{Worlds with an exact Bayes agent}\label{sec:lq}
+
+Eight two-regime switching LQ worlds \eqref{eq:lq} cross three factors: the regime is revealed by acting (A) or
+regardless of the action (X); the regimes' recommendations point in opposite (O) or the same (S) directions; and the
+stakes are equal (E) or $4\times$ unequal (U). Ideal libraries isolate the combination rule, and the Bayes agent gives
+the optimal cost (\cref{tab:lq}).
+
+\begin{table}[t]
+\caption{Excess cost over the exact Bayes agent (\%, fresh seeds and evaluation tape, 4{,}000 episodes). A/X: the regime
+is revealed by acting or exogenously; O/S: opposite or same-direction recommendations; E/U: equal or $4\times$ unequal
+stakes. 95\% intervals are within $\pm0.6$ points for SIW.}
+\label{tab:lq}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{AO} & \multicolumn{2}{c}{XO} & \multicolumn{2}{c}{XS} & \multicolumn{2}{c}{AS}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+Rule & E & U & E & U & E & U & E & U\\
+\midrule
+Averaging & 239.3 & 200.4 & 0.1 & 3.3 & $-0.1$ & 2.4 & 0.0 & 1.5\\
+Stakes blend & 239.3 & 102.1 & 0.1 & 0.1 & $-0.1$ & 0.0 & 0.0 & 0.1\\
+MAP & 1.7 & 14.6 & 3.3 & 7.7 & 2.4 & 5.8 & 1.7 & 4.8\\
+Thompson & 18.0 & 28.8 & 12.0 & 16.6 & 7.4 & 10.9 & 2.8 & 5.3\\
+Case lib.\ on $(x,b)$ & 11.0 & 54.3 & 1.7 & 2.1 & 1.0 & 2.0 & 1.6 & 2.7\\
+\textbf{SIW} & \textbf{2.0} & \textbf{2.6} & \textbf{0.1} & \textbf{0.1} & $\mathbf{-0.1}$ & \textbf{0.0} & \textbf{0.0} &
+\textbf{0.1}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The failures occur where the theory places them. In AO-E, averaging and the stakes blend cost exactly as much as never
+acting, on every one of the 4{,}000 episodes, as \cref{prop:turnoff}(b) predicts. A case library over (state, belief)
+with 60 ideal cases loses 11--54\%, MAP up to 15\% when the stakes differ, and Thompson sampling up to 29\%. SIW is
+within 2.6\% of Bayes in all eight worlds; where no action reveals more than another (X), it reduces to the stakes blend.
+The waiting times of continuous blends match $1/\Lambda$ of \cref{prop:turnoff}(c) within 1\% for five kernel widths,
+while SIW and MAP leave a 50/50 belief after 2.5--2.6 steps from any start. With three regimes, SIW is within 5.4\% of
+an exact three-regime Bayes agent on four fresh worlds, while MAP, which follows an inert regime while it is the most
+likely, is 40--83\% worse; getting there took two pre-registered revisions of how $\kappa$ is set when $R>2$
+(\cref{app:details}).
+
+\textbf{Learning.} With libraries learned by TD3~\citep{fujimoto2018td3} inside each rule and the regime hidden, SIW
+stays within 6\% of Bayes in every world where the regime matters, and within 10\% in all eight; averaging, trained the
+same way, stays 100--158\% above Bayes where only acting reveals the regime. A network on (state, belief) matches SIW
+within 2 points, as a black box that can learn a steep slope should, but a ProtoSAC-style case library over (state,
+belief) is 25 points behind in AO-U. Regime models fitted by EM from 100 exploratory episodes keep 99.7--100\% of SIW's
+gain over averaging where acting reveals the regime (in the passive worlds, only once $\lambda$ is capped). One prediction
+failed in both learning runs: with learned libraries, MAP's stakes penalty is clear only in AO-U.
+
+\subsection{Robot locomotion with a hidden, switching goal}\label{sec:robots}
+
+\textbf{Tasks.} A MuJoCo HalfCheetah~\citep{todorov2012mujoco} must run forward or backward, and the goal switches about
+five times per 1{,}000-step episode, revealed only through a noisy velocity signal. In the \emph{standard} version (the
+meta-RL literature's task) the signal is clean and the stakes are equal; in the \emph{hard} version the signal is noisy,
+so identification is slow, and running the wrong way costs eight times more in one direction. Ant has four goal
+directions, in the same two versions. One case library per goal is trained once by TD3 with the goal known, then frozen;
+the rules combine them through the exact regime filter, with stakes $k_i=1+w_i$ read from the reward's wrong-way penalty
+$w_i$.
+
+\textbf{Baselines.} End-to-end TD3 learners given the exact belief (a network, and a ProtoSAC-style case library on
+(state, belief)); meta-RL agents that learn their own belief from the raw history, recurrent
+\citep[RL$^2$-style;][]{duan2016rl2} and VariBAD-style~\citep{zintgraf2020varibad}; and a network given the true goal.
+The learners get SIW's total training budget, and the recurrent agent also three times that in the standard world.
+
+\begin{table}[t]
+\caption{Mean return, 10 fresh seeds $\times$ 100 test episodes. Upper block: rules sharing frozen per-goal libraries,
+the exact regime filter and the stakes. Lower block: learners, which must learn these from reward (those on (state,
+belief) are given the exact filter). Hard: slow identification and $8\times$ lopsided stakes. With equal stakes,
+cost-sensitive MAP is MAP and the stakes blend is averaging; --: not run.}
+\label{tab:robots}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{HalfCheetah} & \multicolumn{2}{c}{Ant (4 goals)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Agent & standard & hard & easy & hard\\
+\midrule
+Oracle (goal known) & 3{,}319 & 2{,}024 & 2{,}395 & 2{,}307\\
+\textbf{SIW} & 3{,}274 & 1{,}662 & 2{,}468 & 1{,}778\\
+Stakes blend (no information) & -- & 1{,}678 & -- & 1{,}200\\
+Cost-sensitive MAP & -- & 1{,}359 & -- & 1{,}031\\
+Averaging & 3{,}258 & 1{,}049 & 2{,}507 & 982\\
+MAP & 3{,}166 & 991 & 2{,}065 & 911\\
+\midrule
+Network on (state, belief) & 3{,}364 & 496 & 1{,}123 & 938\\
+Case library on (state, belief) & 3{,}145 & 629 & 1{,}636 & 1{,}000\\
+Recurrent (RL$^2$-style) & 2{,}065 & 389 & -- & --\\
+\quad at $3\times$ budget & 3{,}307 & -- & -- & --\\
+VariBAD-style & 2{,}872 & $-98$ & -- & --\\
+Network given the true goal & 3{,}359 & $-262$ & -- & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Results} (\cref{tab:robots}). Where identification is fast and the stakes are equal, SIW is not beaten: on
+standard HalfCheetah it is within 1.4\% of the oracle and no learner's advantage is significant. Where identification is
+slow and mistakes are lopsided, SIW beats every learner on every seed, by 1{,}033--1{,}924 per episode on HalfCheetah
+and 777--840 on Ant. The learners collapse to creeping backward in both regimes, avoiding the costly mistake at the price
+of never running forward. Even the network given the true goal scores $-262$, so part of the gap is that the hard
+world is hard to learn end to end, which per-goal libraries sidestep.
+
+\textbf{What the comparison is, and is not.} The rules in the upper block share libraries, filter and stakes, so
+comparing them isolates the combination rule, and each of SIW's two terms is needed somewhere. On hard HalfCheetah the
+stakes blend alone matches SIW ($1{,}678$ against $1{,}662$; difference $-17$, $[-62,+35]$) and beats averaging by 630.
+On Ant, information over a horizon is what lifts SIW from 1{,}200 (stakes blend) and 1{,}268 (one-step SIW) to 1{,}778.
+The comparison with the learners is not at equal information: SIW is given goal-labelled training, the exact filter
+and the stakes, which the learners must learn. Two controls on HalfCheetah each remove one of the first two. Libraries
+learned without goal labels (combined as whole actions, since their gaits do not blend) keep SIW 660--793 ahead of
+equally label-free learners, though labels are still worth 373 per episode. A filter fitted by EM from 30 exploratory
+episodes keeps 99\% of SIW's gain over averaging (development seeds only). No run learns the stakes, and Ant has no
+such control. Interpretability costs little: case libraries score within 2.6--5.1\% of per-goal networks combined the
+same way.
+
+\subsection{Real demand with censored sales}\label{sec:demand}
+
+\textbf{Problem.} Each day the agent orders stock before demand is seen, pays $c_o$ per unsold unit and $c_u$ per unit
+short, and sees only its sales and whether it sold out. The published methods for this non-stationary, censored problem
+are moving and shrinking windows~\citep{keskin2023nonstationary,an2025nonstationary}, change detection with
+restarts~\citep{chen2025restart}, Kaplan--Meier policies~\citep{huh2011kaplanmeier} and adaptive subgradient
+steps~\citep{huh2009nonparametric}. Our policy tracks the level of log demand and lets four hidden regimes govern the
+deviation from it; each regime's library holds past deviations, and the order is SIW's stakes action. The information
+term is not used: in a validation study on Walmart inventory it did not pay, because stockouts are themselves
+informative.
+
+\textbf{Protocol.} Five public panels: daily customers of 1{,}115 Rossmann stores, COVID-19 tests in 55 countries, and
+three Walmart M5 panels (600 items, 600 item--state and 70 store--department series). Every method sees the same
+uncensored 60-day burn-in, then only sales and stockout flags; none reads promotions, holidays or prices. The baselines
+run in 66 variants of the published methods (windows, step sizes, weekday treatments). Every method's variant, ours
+included, is chosen on the first half of each series and scored on the second half; ours was frozen before these panels
+were scored.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=5.3cm,
+  xmode=log, xmin=1.75, xmax=27,
+  xtick={2.3333,9,19},
+  xticklabels={{0.70 (2.3:1)},{0.90 (9:1)},{0.95 (19:1)}},
+  tick label style={font=\scriptsize},
+  xlabel={service level (stockout cost : overage cost)},
+  ylabel={cost reduction vs.\ best baseline (\%)},
+  label style={font=\footnotesize},
+  ylabel style={yshift=-4pt},
+  ymin=-41, ymax=34, ytick={-40,-30,-20,-10,0,10,20,30},
+  ymajorgrids, grid style={black!8},
+  axis lines=left,
+  legend style={font=\scriptsize, draw=none, fill=white, fill opacity=0.85, text opacity=1,
+    at={(0.98,0.03)}, anchor=south east, row sep=-2pt},
+  legend cell align=left,
+  error bars/error bar style={semithick},
+  every axis plot/.append style={semithick},
+]
+\addplot[black!45, densely dashed, forget plot, domain=1.75:27, samples=2] {0};
+\addplot[color={rgb,255:red,0;green,114;blue,178}, mark=*, mark size=1.6pt,
+  error bars/.cd, y dir=both, y explicit] coordinates {
+  (2.147,7.09) += (0,0.48) -= (0,0.48)
+  (8.28,15.51) += (0,0.46) -= (0,0.42)
+  (17.48,17.45) += (0,0.52) -= (0,0.53)};
+\addlegendentry{Rossmann (1{,}115)}
+\addplot[color={rgb,255:red,213;green,94;blue,0}, mark=square*, mark size=1.5pt,
+  error bars/.cd, y dir=both, y explicit] coordinates {
+  (2.240,-28.62) += (0,7.29) -= (0,9.47)
+  (8.64,15.46) += (0,9.77) -= (0,11.08)
+  (18.24,17.12) += (0,14.47) -= (0,17.55)};
+\addlegendentry{COVID-19 tests (55)}
+\addplot[color={rgb,255:red,0;green,158;blue,115}, mark=triangle*, mark size=1.9pt,
+  error bars/.cd, y dir=both, y explicit] coordinates {
+  (2.333,-0.15) += (0,2.43) -= (0,3.27)
+  (9.00,13.29) += (0,3.58) -= (0,3.82)
+  (19.00,11.52) += (0,5.00) -= (0,6.02)};
+\addlegendentry{M5 items (600)}
+\addplot[color={rgb,255:red,204;green,121;blue,167}, mark=diamond*, mark size=1.9pt,
+  error bars/.cd, y dir=both, y explicit] coordinates {
+  (2.427,0.34) += (0,1.10) -= (0,1.06)
+  (9.36,2.37) += (0,1.24) -= (0,1.46)
+  (19.76,3.56) += (0,1.68) -= (0,1.97)};
+\addlegendentry{M5 item--state (600)}
+\addplot[color={rgb,255:red,230;green,159;blue,0}, mark=pentagon*, mark size=1.8pt,
+  error bars/.cd, y dir=both, y explicit] coordinates {
+  (2.520,2.53) += (0,4.18) -= (0,4.24)
+  (9.72,6.02) += (0,3.40) -= (0,4.59)
+  (20.52,9.13) += (0,3.27) -= (0,3.98)};
+\addlegendentry{M5 store--dept.\ (70)}
+\end{axis}
+\end{tikzpicture}
+\caption{Censored newsvendor on five real demand panels: cost reduction of the regime-aware case-based policy relative to
+the best of 66 tuned variants of published methods (positive: ours is cheaper), with 95\% intervals over series. As the
+stockout cost grows relative to the overage cost, mistakes become more lopsided; the lead is larger at 0.95 than at 0.7 on every panel, as
+pre-registered. Points are offset horizontally for legibility.}
+\label{fig:newsvendor}
+\end{figure}
+
+\textbf{Results} (\cref{fig:newsvendor}). At a 95\% service level, where a stockout costs 19 times an unsold unit, ours
+beats the best baseline on four of five panels with intervals above zero: by 17.5\% on Rossmann (cheaper in 1{,}076 of
+1{,}115 stores), 11.5\% on M5 items, 9.1\% on store--department and 3.6\% on item--state series. On the COVID-19 series
+the gain, 17.1\%, has an interval that touches zero. As the criterion of \cref{sec:when} predicts, the lead grows as
+mistakes become more lopsided, from the 0.7 to the 0.95 level, on all five panels. Both the regimes and the rule matter:
+four regimes beat one by 5.7\% on Rossmann, and the stakes rule beats averaging the same libraries by 3.3--17.6\% and MAP
+by 7.0--16.9\% on the four retail panels, while averaging the same libraries does not beat the best baseline on M5
+items ($-7.3\%$). All five pre-registered predictions held. Three caveats: the baselines are our implementations of the published methods; Rossmann informed an
+earlier design change, so the three Walmart panels are the cleanest evidence; and the M5 item win depends on the tuning
+protocol ($+5.7\%$ with every method tuned on 30\% of the series, $-2.0\%$ in hindsight), while the Rossmann win does
+not. At the 0.7 level the picture is mixed: ours still leads on Rossmann ($+7.1\%$), the Walmart panels are level, and a
+short Kaplan--Meier window wins on the trending COVID-19 series ($-28.6\%$).
+
+\textbf{Explanations.} For Rossmann store 262 on 1 December 2014 (service level 0.7), the tracked level and the Monday
+effect forecast 3{,}550 customers, the belief over the four regimes is $(0.17,0.22,0.20,0.41)$, and each regime's
+library alone would order between 3{,}278 and 4{,}619. The order, 3{,}908, is the forecast shifted by the deviation
+observed on Saturday 18 May 2013 ($+359$), a day of the most likely regime.
+
+\textbf{Other operations benchmarks.} On 400 held-out Walmart M5 series (507 days), a three-regime Poisson filter with a
+censored likelihood and case libraries of real past days is 31\% cheaper than gradient-boosted quantile forecasters and
+31--39\% cheaper than standard practice. Both fall into a censoring trap: they learn from sales, stock less, see fewer
+sales, and stock nothing on 39--86\% of days. It is level with boosting trained on censored histories. On HDPO's
+Favorita benchmark~\citep{alvo2023hdpo}, a case-based order-up-to policy over 64 real situations keeps 97.7\% of HDPO's
+profit, narrowly missing our pre-registered 2\% margin, and beats the published heuristic by 15.4\%. With lead
+times~\citep{zipkin2008old}, neither of our forecasters nor HDPO beats a Kaplan--Meier moving window.
+
+\subsection{What a case stores: hedging}\label{sec:hedge}
+
+ProtoHedge~\citep{faloughi2025protohedge} hedges a short call with a case library trained on a CVaR objective, and each
+case stores a \emph{trade}. We ran the authors' released code unchanged. To hold a target position, the trade must equal
+the target minus the current holding, which a weighted average of constant trades can only approximate; ProtoHedge's
+worst paths are those where its holding drifts from Deep Hedging's~\citep{buehler2019deep}. Our case hedger keeps
+ProtoHedge's layer, cases, trainer and settings, but each case stores the \emph{holding to reach}, starts at Deep
+Hedging's holding at that case's state, and is fine-tuned for 20 epochs. This variant was selected on development seeds
+by a rule fixed in advance and then frozen. It uses no regime information, so this tests the case form, not SIW.
+
+\begin{table}[t]
+\caption{Hedging (X10): the frozen case hedger against ProtoHedge and Deep Hedging on the authors' code, 10 model seeds.
+SV, BS: relative change of the seed-mean CVaR of test gains on fresh simulated worlds (\%; $+$ = less risk); SPY:
+difference in basis points of the spot over 867 real test episodes (2019--2025). Tail risk is CVaR5 unless noted. Ours
+is better on 10 of 10 seeds in every cell except three (9, 7 and 8 seeds; marked $^\dagger$). Every pre-registered test
+was met except the one marked \xmark.}
+\label{tab:x10}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Against & SV (\%) & BS (\%) & SPY (bp)\\
+\midrule
+ProtoHedge, as published & $+11.4$ & $+22.1$ & $+18^\dagger$\,\xmark\\
+ProtoHedge's model, same start: & & & \\
+\quad 20 epochs & $+5.9$ & $+2.6$ & $+22$\\
+\quad 800 epochs & $+11.7$ & $+3.5$ & $+80$\\
+Deep Hedging & $+0.53^\dagger$ & $+0.30^\dagger$ & $+32.5$\\
+Deep Hedging, CVaR50 & $+0.19$ & $+0.14$ & $+6.3$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On ten fresh seeds in ProtoHedge's stochastic-volatility (SV) world, every pre-registered hypothesis held: against
+ProtoHedge, CVaR5 tail risk is 11.8\% lower ($[10.3,13.5]$) and CVaR1 23.1\% lower, on 10 of 10 seeds, and the hedger
+matches Deep Hedging. A final pre-registered test (\cref{tab:x10}) added ProtoHedge's Black--Scholes (BS) world and real
+SPY options. Against ProtoHedge's own model given the same start, epochs and selection, ours has less tail risk in all
+three worlds on every seed, so what a case stores carries the gain. Against ProtoHedge as published it wins in both
+simulated worlds, but on SPY the difference ($+18$ bp, $[-62,+104]$) misses the pre-registered margin, so the joint claim
+fixed in advance is not made. It is non-inferior to Deep Hedging everywhere, and each case stays within about one
+typical trade of Deep Hedging's position at its real state (median gap 0.020--0.034 of the spot, against ProtoHedge's
+0.11--0.34). Two limits: ours starts from Deep Hedging's holdings, so it uses more of Deep Hedging than ProtoHedge's recipe
+does (the equal-start rows are the fair control); and on SPY no learned hedger, ours included, beats the listed call's
+delta hedge in the tail with confidence.
+
+\subsection{When does knowing the regime pay?}\label{sec:when}
+
+By \cref{prop:stakes}, what knowing the regime is worth in one step is the regret of the best compromise action,
+$L^\ast=\min_a\sum_ib_ik_i(a-\mu_i)^2$. It is large only if the regimes' best actions differ, mistakes are costly or
+lopsided, and the belief stays uncertain long enough to matter. \cref{tab:when} lines up our domains on these three
+properties. Large gains appear only where all three hold. Where regimes barely change the best action (real option
+hedging) or are revealed at once (battery storage), knowing them adds little. The converse does not hold: with lead
+times on intermittent items the properties hold in part, yet a demand model that fits low counts poorly costs more than
+the regimes gain.
+
+\begin{table}[t]
+\caption{When knowing the regime pays: whether the regimes change the best action, are identified slowly, and make
+mistakes lopsided, and the outcome (exact Bayes: excess cost over Bayes; otherwise: gain over the strongest regime-blind
+policy). ``act'': revealed only by acting; n.s.: not significant.}
+\label{tab:when}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Domain & Changes & Slow & Lop- & Outcome\\
+ & action & ident. & sided & \\
+\midrule
+Exact Bayes, AO & yes & act & some & avg.\ $+239\%$, SIW $+2.6\%$\\
+Robots, hard & yes & yes & yes & $+777$ to $+1{,}924$\\
+Robots, standard & yes & no & no & tie\\
+Newsvendor, 0.95 & yes & part & yes & $+3.6$ to $+17.5\%$, 4/5\\
+Newsvendor, 0.7 & yes & part & mild & mixed\\
+Lead times (M5) & yes & part & yes & none\\
+Option hedging & barely & part & yes & none\\
+Battery storage & yes & no & yes & $+1.7\%$ (n.s.)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================================================================
+\section{Related work}
+
+\textbf{Case-based and prototype policies.} Prototype networks explain predictions by similarity to
+examples~\citep{chen2019protopnet}. In reinforcement learning an action can be a combination of prototypical states'
+actions~\citep{kenny2023pwnet,ragodos2022protox}, including mixtures of interpretable experts~\citep{akrour2022mixture},
+in hedging~\citep{faloughi2025protohedge} and in continuous control~\citep{protosac2026}; see the
+surveys~\citep{glanois2024survey,milani2024survey} and the case for interpretable models in high-stakes
+decisions~\citep{rudin2019stop}. None of these policies has a hidden regime; we show that adding one as a feature
+inherits the turn-off.
+
+\textbf{Hidden regimes and task inference.} A switching regime makes the problem partially
+observed~\citep{kaelbling1998planning}; hidden-parameter and latent MDPs~\citep{doshivelez2016hipmdp,kwon2021latent} and
+Bayes-adaptive RL~\citep{duff2002thesis,guez2012bamcp} study it in general. Meta-RL agents learn to infer the task with
+recurrent policies~\citep{duan2016rl2,wang2016learning}, context encoders~\citep{rakelly2019pearl} or variational
+beliefs~\citep{zintgraf2020varibad}, including tasks that change within an episode~\citep{xie2021lilac,bing2023tigr}.
+They learn black-box policies; we compare with two of them, which fail where identification is slow and mistakes are
+lopsided.
+
+\textbf{Classical control.} Our rules have names in adaptive and switching control. Averaging is
+interacting-multiple-model control~\citep{blom1988imm,athans1977mmac}, MAP is certainty equivalence, the stakes blend is
+the cautious controller and, with quadratic values, QMDP~\citep{littman1995qmdp}, and SIW's information term is an
+explicit dual-control bonus~\citep{feldbaum1960dual,wittenmark1995overview}, related to information-directed
+sampling~\citep{russo2018ids}. The turn-off echoes Mookerjee and Bar-Shalom's analysis of dual
+control~\citep{mookerjee1989dual}. Our contribution is the analysis for policies built from cases, the waiting-time and
+information-price bounds, and the evidence at scale.
+
+\textbf{Censored demand.} Under censoring, Bayesian analyses show that one should order more than myopically, to
+learn~\citep{lariviere1999stalking,ding2002censored}; nonparametric methods learn from sales
+alone~\citep{huh2009nonparametric,huh2011kaplanmeier}; and inventory driven by a partially observed Markov environment
+has a filtering formulation with a known model~\citep{bayraktar2010inventory}. Our regimes and cases are learned from
+data.
+
+% =====================================================================================================================
+\section{Limitations and conclusion}
+
+\textbf{Limitations.} The exact-Bayes worlds are ours, built to expose the failure modes. SIW needs per-regime
+libraries, a regime filter and stakes. Libraries and filters can be learned
+without labels, but on the robots we removed only one of them at a time, only on HalfCheetah, and no experiment learns
+the stakes. How SIW's carried belief risk compares with the Bayes agent's is measured, not bounded, and
+\cref{prop:price} assumes unbounded actions and a constant $\lambda$. Our real-data regime models are simple: the
+newsvendor's level tracker adapts more slowly than tuned smoothing on some panels, and its log-scale deviations fit
+intermittent counts poorly. The hedging results support the case form, not SIW.
+
+\textbf{Conclusion.} Making case-based policies regime-aware comes down to how per-regime libraries are combined.
+Averaging and following the most likely regime fail where the theory predicts, and treating the belief as one more
+feature inherits the turn-off of continuous blends. Stakes-and-information weighting stays within a few percent of the
+Bayes agent where that agent can be computed, beats end-to-end and meta-RL learners where identification is slow and
+mistakes are lopsided, and on real demand at high service levels its stakes rule is what puts the regime libraries ahead
+of published methods. Every action remains an exact combination of real cases.
+
+\section*{Impact Statement}
+
+This work aims at decisions under hidden regimes that can be explained, in finance, operations and control. A
+case-based explanation shows which real past situations drove a decision, which supports auditing and contestation, but
+it is not a guarantee that the decision is good: the regime model can be wrong, and an explanation in terms of
+familiar cases can create unwarranted trust. The real-data experiments use public retail and epidemic data and licensed market data;
+no personal data are involved.
+
+\bibliography{references}
+\bibliographystyle{icml2026}
+
+% =====================================================================================================================
+\newpage
+\appendix
+\onecolumn
+
+\section{Proofs}\label{app:proofs}
+
+Throughout, two regimes $i\in\{1,2\}$ with recommendations $\mu_i$ and stakes $k_i>0$, belief $p=b(1)$,
+$\Kbar=\sum_ib_ik_i$ and $\Delta=\mu_1-\mu_2$. The dynamic results use the LQ world \eqref{eq:lq}, in which the regime
+is seen only through the transitions; in the mirror world, $g_1=-g_2=g$, $d_1=d_2=0$, the costs are equal and the
+regime switches with probability $\epsilon$. Numerical checks of every statement are summarized in \cref{app:checks}.
+
+\subsection{Stakes (\texorpdfstring{\cref{prop:stakes}}{Proposition 1})}
+\begin{proof}
+$L$ is a convex quadratic with $L'(a)=2\sum_ib_ik_i(a-\mu_i)=2\Kbar(a-a^\star)$ and $L''=2\Kbar$, so
+\begin{equation}\label{eq:A-quad}
+L(a)=L(a^\star)+\Kbar\,(a-a^\star)^2 .
+\end{equation}
+For averaging, $a_{\rm AVG}-a^\star=(b_1-c^\star_1)\Delta$ with $b_1-c^\star_1=b_1(\Kbar-k_1)/\Kbar=b_1b_2(k_2-k_1)/\Kbar$.
+For MAP choosing regime $j$, $\mu_j-a^\star=c^\star_{-j}(\mu_j-\mu_{-j})$ with $c^\star_{-j}=b_{-j}k_{-j}/\Kbar$.
+Substituting into \eqref{eq:A-quad} gives the two losses.
+\end{proof}
+\textbf{General convex regrets.} Each $r_i(a)$ is nonincreasing below $\mu_i$ and nondecreasing above it, so
+$\sum_ib_ir_i$ is nonincreasing below $\min_i\mu_i$ and nondecreasing above $\max_i\mu_i$: a minimizer lies between the
+recommendations and is a blend of the libraries. In the newsvendor, $Q_i(q)=\E_i[c_o(q-D)^++c_u(D-q)^+]$ has
+$Q_i'(q)=(c_u+c_o)F_i(q)-c_u$, so the minimizer of the belief-weighted regret solves
+\[
+\textstyle\sum_ib_i\,F_i(q)=\dfrac{c_u}{c_u+c_o},
+\]
+the critical-ratio quantile of the belief-weighted demand mixture. Curvature stakes $k_i=Q_i''(\mu_i)$ are then a poor
+summary of the cost: with $b=(\frac12,\frac12)$, normal demands with means $(5,10)$ and standard deviations $(1.5,3)$,
+and $c_u/c_o=9$, the regret minimizer orders 12.5, averaging 10.4 and curvature stakes 9.2.
+
+\subsection{Turn-off (\texorpdfstring{\cref{prop:turnoff}}{Proposition 2})}
+\begin{proof}[Proof of (a)]
+$p\mapsto\pi(x,p)$ is continuous with $\pi(x,1)$ and $\pi(x,0)$ of opposite signs, so the intermediate value theorem
+gives $p^\circ$ with $\pi(x,p^\circ)=0$. With $d_1=d_2=d$, both regimes give the next state the density
+$\sigma^{-1}\phi\big((x'-Ax-d)/\sigma\big)$ at $a=0$: the likelihood ratio is one and the posterior equals the prior.
+\end{proof}
+\textbf{Case libraries over $(x,p)$.} Let cases $(x_k,p_k,a_k)$ have Gaussian similarity
+$w_k=\exp\{-(x-x_k)^2/(2h_x^2)-(p-p_k)^2/(2h_p^2)\}$ and confident beliefs $p_k\in\{0,1\}$, as persistent regimes
+produce. Splitting the sums by group, the belief factors are $e^{-(p-1)^2/(2h_p^2)}$ and $e^{-p^2/(2h_p^2)}$, whose ratio
+is $e^{(2p-1)/(2h_p^2)}$. Hence
+\begin{equation}\label{eq:A-logistic}
+\pi(x,p)=\omega(x,p)\,\bar\pi_1(x)+\big(1-\omega(x,p)\big)\,\bar\pi_2(x),\qquad
+\omega(x,p)=\frac{1}{1+r(x)\,e^{-(2p-1)/(2h_p^2)}},
+\end{equation}
+where $\bar\pi_1,\bar\pi_2$ are the similarity-weighted actions of the cases at $p_k=1$ and $p_k=0$, and $r(x)>0$ is the
+ratio of their state-similarity masses. The blend weight is a logistic function of $p$ of fixed shape: continuous in
+$p$, and blind to the stakes and to what an action reveals. As $h_p\to\infty$ it stops depending on $p$; as $h_p\to0$ it
+becomes a step, that is, MAP. With mirror-symmetric cases ($r\equiv1$, $\bar\pi_2=-\bar\pi_1$),
+$\pi(x,p)=\tanh\!\big(\frac{2p-1}{4h_p^2}\big)\,\bar\pi_1(x)$, whose slope at $p=\frac12$ is $\beta=1/(2h_p^2)$.
+
+\begin{proof}[Proof of (b)]
+The relabeling $(x,z,a)\mapsto(x,3-z,-a)$ preserves the dynamics ($g_{3-z}\cdot(-a)=g_za$), the costs, the regime chain
+and the action set. In the regime-known Riccati recursion this gives equal stakes and $\mu_2=-\mu_1$; in the Bayes
+problem it gives $V_t(x,p)=V_t(x,1-p)$, with $a$ optimal at $(x,p)$ if and only if $-a$ is optimal at $(x,1-p)$.
+Averaging, the stakes blend (here with equal stakes) and QMDP are \emph{mirror-equivariant}: $\pi(x,1-p)=-\pi(x,p)$. At
+$p=\frac12$ such a rule outputs $\pi=-\pi=0$, which reveals nothing, and the symmetric switching step keeps $p=\frac12$;
+by induction the rule never acts, and its cost equals that of never acting on every path. If the Bayes action is unique
+for $p\ne\frac12$ near $\frac12$, with a nonzero limit as $p\downarrow\frac12$, symmetry makes its two one-sided limits
+at $\frac12$ opposite, so every Bayes-optimal policy is discontinuous there.
+\end{proof}
+Uniqueness is checked on the refined Bayes grid, not proved: in AO-E at $x=0.5$ the Bayes action is
+$+0.80$, $+0.70$, $-0.70$, $-0.80$ at $p=0.44$, $0.48$, $0.52$, $0.56$.
+
+\begin{proof}[Proof of (c)]
+Write $y_t=x_{t+1}-Ax_t=\pm ga_t+\sigma\xi_t$. The filter's update of the log-odds is
+\begin{equation}\label{eq:A-logodds}
+\ell_{t+1}=m(\ell_t+\Delta_t),\qquad \Delta_t=\frac{2g\,a_t\,y_t}{\sigma^2},\qquad
+m(u)=\log\frac{\epsilon+(1-2\epsilon)\varsigma(u)}{\epsilon+(1-2\epsilon)\varsigma(-u)},
+\end{equation}
+where $\varsigma$ is the logistic function; the switching step $m$ is odd, with $m'(0)=1-2\epsilon$ and
+$|m(u)|\le(1-2\epsilon)|u|$. Near $\ell=0$, $p-\frac12\approx\ell/4$, so $a_t\approx\beta\nu(x_t)\ell_t/4$ and
+$\Delta_t=\beta\eta_t\xi_t\ell_t+O(\ell_t^2)$, which gives the linearized recursion
+$\hat\ell_{t+1}=(1-2\epsilon)(1+\beta\eta_t\xi_t)\hat\ell_t$. Then
+\[
+\log|\hat\ell_t|=\log\delta+\sum_{s<t}\Big[\log(1-2\epsilon)+\log\lvert1+\beta\eta_s\xi_s\rvert\Big],
+\]
+and the ergodic theorem for the uncontrolled stationary state gives the rate $\Lambda(\beta)$, and
+$\tau_\delta/\log(1/\delta)\to1/\Lambda$ when $\Lambda>0$.
+\end{proof}
+\textbf{When is $\Lambda$ negative?} Let $f(\kappa)=\E\log|1+\kappa\xi|$. It is even, negative on $(0,\kappa_0)$ with
+$\kappa_0\approx1.556$ (minimum $-0.245$ at $\kappa=0.77$), increasing beyond its minimum, and
+$f(\kappa)\ge\log|\kappa|-c_0$ with $c_0=\frac12(\gamma_{\rm E}+\log2)\approx0.635$, because $\E\log|m+\xi|$ is smallest
+at $m=0$. Hence $\Lambda(\beta)<0$ when $\beta\sup|\eta|<\kappa^\dagger$, the solution of
+$f(\kappa^\dagger)=-\log(1-2\epsilon)$ above $\kappa_0$, and $\Lambda(\beta)>0$ when
+$\log\beta>c_0-\log(1-2\epsilon)-\E\log|\eta|$. The sharp rate is proved for the linearized recursion; for the exact
+recursion we have the following bound.
+
+\textbf{A non-asymptotic bound for any Lipschitz blend.} If $|\pi(x,p)|\le L|p-\frac12|$ for all $x$ and $p$, and
+$|a|\le\bar a$, then $|a_t|\le L|\ell_t|/4$, and \eqref{eq:A-logodds} gives, on every path,
+\[
+|\ell_{t+1}|\le(1-2\epsilon)\,\big(1+B+K|\xi_t|\big)\,|\ell_t|,\qquad K=\frac{gL}{2\sigma},\quad B=\frac{Kg\bar a}{\sigma}.
+\]
+Leaving the band $|\ell|<\ell^\ast$ by time $T$ from $|\ell_0|=\delta$ therefore requires
+$\sum_{s<T}\log(1+B+K|\xi_s|)\ge\log(\ell^\ast/\delta)$, and by Markov's inequality
+\[
+\Pr(\tau_\delta\le T)\le\frac{T\,m_L}{\log(\ell^\ast/\delta)},\qquad m_L=\E\log\big(1+B+K|\xi|\big).
+\]
+So the median time to leave is at least $\log(\ell^\ast/\delta)/(2m_L)$, unbounded as $\delta\to0$. MAP, and SIW above
+its threshold, instead act with $|a|\ge a_0>0$ near $p=\frac12$, so they leave with a probability bounded away from zero
+at every step, whatever $\delta$.
+
+\subsection{MAP stalls (\texorpdfstring{\cref{prop:stall}}{Proposition 3})}
+\begin{proof}
+On an uninformative pair the likelihood ratio is one, so the filter only applies the switching step,
+$p'=sp+(1-s)(1-p)$, that is, $p'-\frac12=(2s-1)(p-\frac12)$. Since $0<2s-1<1$, the sign of $p_t-\frac12$ never changes,
+and neither does $\argmax_ib_t(i)$. If SIW's objective at $p=\frac12$ is minimized by an informative blend, with a margin
+bounded away from zero on $S$, continuity in $p$ (uniform on $S$) extends the preference to $|p-\frac12|<\delta$, which
+$|p_t-\frac12|=(2s-1)^t|p_0-\frac12|$ reaches within the stated number of steps.
+\end{proof}
+
+\subsection{Escape threshold (\texorpdfstring{\cref{prop:threshold}}{Proposition 4})}
+\begin{proof}
+With a common drift, regime $i$ predicts the mean $g_ia+d$ for the next state, so the predictions coincide at $a=0$. By
+\eqref{eq:A-quad} with $a^\star=0$, SIW's objective is
+\[
+L^\ast+\Kbar a^2-\lambda I(a),\qquad I(0)=0 .
+\]
+Mutual information is the least average divergence to a common reference, $I=\min_q\sum_ib_i\KL(p_i\Vert q)$; taking
+$q=\mathcal N(\bar ga+d,\sigma^2)$ gives $I(a)\le\Var_b(g)\,a^2/(2\sigma^2)$, with equality to leading order as $a\to0$.
+So the improvement of any $a\ne0$ over $a=0$ is at most $a^2\big(\lambda\Var_b(g)/(2\sigma^2)-\Kbar\big)$, which is
+negative when $\lambda<\lambda_{\rm crit}$, while for $\lambda>\lambda_{\rm crit}$ small nonzero actions beat $a=0$. In
+the mirror world at $b=(\frac12,\frac12)$, $\Var_b(g)=g^2$.
+\end{proof}
+With the dimensionless weight $\lambda=\kappa\Kbar\Delta^2$ and clipped libraries, $|\mu_i|\le\bar a$, SIW can escape
+somewhere only if $\kappa>\sigma^2/(2g^2\bar a^2)$. With $R>2$ regimes, only pairs of opposite sign turn off; an inert
+regime ($g_i=0$) creates a slow region, with a probing rate rather than a threshold.
+
+\subsection{What SIW pays (\texorpdfstring{\cref{prop:price}}{Proposition 5})}
+\begin{proof}
+(a) Let $V^\ast_t(x,i)$ be the oracle's value and $Q_i(t,x,a)$ its action value. Without an action bound,
+$Q_i(t,x,a)-V^\ast_t(x,i)=k_i(a-\mu_i)^2$, with $k_i=D_i(t)$ the curvature from the Riccati recursion. Whatever the
+policy, the law of $(x_{t+1},z_{t+1})$ given $(x_t,z_t,a_t)$ is fixed, so
+$\E[c_t+\gamma V^\ast_{t+1}\mid\mathcal H_t,z_t]=Q_{z_t}(t,x_t,a_t)$. Summing $\gamma^t[c_t+\gamma V^\ast_{t+1}-V^\ast_t]$
+over $t$ telescopes, and conditioning on $\mathcal H_t$, under which $z_t\sim b_t$, gives
+\[
+J(\pi)-J^\ast=\E_\pi\sum_t\gamma^t k_{z_t}(a_t-\mu_{z_t})^2=\E_\pi\sum_t\gamma^tL_t(a_t)\;\ge\;\E_\pi\sum_t\gamma^tL^\ast_t .
+\]
+(b) SIW minimizes $L_t-\lambda I_t$ over its candidates, the stakes blend $a^\star$ is one of them, and information is
+nonnegative, so $L_t(a_t)-\lambda I_t(a_t)\le L_t(a^\star)-\lambda I_t(a^\star)\le L^\ast_t$. For the budget, with $y_t$
+the innovations, the chain rule gives
+\[
+\sum_{t<T}I(z_t;y_t\mid\mathcal H_t)\le I(z_{0:T-1};y_{0:T-1}\mid x_0)\le H(z_{0:T-1})=H(z_0)+(T-1)h\le\log R+(T-1)h,
+\]
+and discounting only lowers the sum.
+(c) The stakes actions of the true and of the estimated libraries use the same weights $b_ik_i/\Kbar$, so they differ by
+at most $\delta_\mu$. By \eqref{eq:A-quad} for the estimated libraries, SIW's choice satisfies
+$\Kbar(a_t-\hat a^\star)^2\le\lambda\big(\hat I(a_t)-\hat I(\hat a^\star)\big)\le\Pi_t$, hence
+$\Kbar(a_t-a^\star)^2\le\Kbar\big(|a_t-\hat a^\star|+\delta_\mu\big)^2\le\Pi_t+2\delta_\mu\sqrt{\Kbar\,\Pi_t}+\Kbar\delta_\mu^2$.
+\end{proof}
+
+\subsection{Numerical checks and what is not proved}\label{app:checks}
+
+All 73 scripted checks of the static statements (\cref{prop:stakes}, \cref{prop:turnoff}(b), \cref{prop:threshold} and
+three related identities) pass to rounding level in the benchmark worlds. In AO-E, averaging, the stakes blend and QMDP cost exactly what no control costs on every one of 4{,}000 episodes (largest
+difference $10^{-14}$). The simulated exit times from a 50/50 belief are linear in $\log(1/\delta)$ with slopes within 1\%
+of $1/\Lambda$ for five kernel widths ($R^2\ge0.997$), widths with $\Lambda<0$ are absorbed, and SIW and MAP leave after
+2.5--2.6 steps from every start. \Cref{prop:price}(a) holds within Monte Carlo error for every policy and world; SIW's
+probing cost never exceeds $\lambda I_t$ and is 0.4--1.1 of its 3.0--7.0 units of excess over the oracle, while
+averaging's excess (27.9--29.8) is all belief risk and ignored stakes. The step inequality of \cref{prop:price}(c) holds
+at every step for library errors up to 0.4. \emph{Not proved:} how SIW's carried belief risk compares with the Bayes
+agent's (measured in \cref{sec:lq}); a threshold for inert regimes with $R>2$; the nonlinear version of
+\cref{prop:turnoff}(c); and the claim, tested but not proved, that per-regime libraries need fewer samples than a network
+on (state, belief).
+
+% =====================================================================================================================
+\section{Experimental details}\label{app:details}
+
+\subsection{Exact-Bayes worlds}
+Eight two-regime worlds \eqref{eq:lq}, with noise set so that the price of not knowing the regime (Bayes against the
+regime-known oracle) is 38--48\% in AO, 12--14\% in XO, 7--8\% in XS and about 3\% in AS. The oracle is a clipped
+coupled-Riccati controller (within 0.1\% of a constrained dynamic program); the Bayes agent is a dynamic program on a
+refined belief grid (refinement changes costs by at most 0.5\%). Score: REC $=J(\pi)/J_{\rm Bayes}-1$ on a shared tape of
+4{,}000 episodes, paired by episode. Three development worlds with other parameters fix every choice; SIW uses the
+dimensionless weight with $\kappa^\ast=1$, chosen there. Headline numbers are from a confirmation run on fresh training
+seeds, data seeds and a new tape, in which 7 of 9 stage verdicts repeated. Over persistence 0.9--0.995, noise
+$\times0.5$ and $\times2$ and informative starting beliefs, SIW stays within 3.2\% of Bayes in every variant but AO-E
+with doubled noise ($+146\%$), where \cref{prop:threshold} predicts the trap (the threshold rises above the frozen
+$\kappa$); later stages therefore set $\kappa$ relative to its threshold. SIW takes 224~$\mu$s per decision.
+\emph{Learning.} TD3 learns case libraries (8 cases per regime) within 1.3--2.5\% of the oracle in the action-revealed
+worlds with the regime known; with the regime hidden, libraries are trained inside each rule with the exact filter. Stakes
+read from a learned critic were unstable, so the stakes come from the model. Neural baselines got the same learner, tape
+and seeds, and seven tuned configurations each. \emph{Fitted regime models.} EM on 100 exploratory episodes; in the passive
+worlds, nearly equal fitted gains inflate the threshold and hence $\lambda$, and a cap on $\lambda$, chosen on development
+worlds and corrected once before an independent test, repairs it. \emph{Three regimes.} Taking the threshold over all
+pairs over-probed where two regimes push the same way; counting only pairs that can turn off missed a fresh world with a
+weak regime next to an inert one; separate scales for turn-offs and inert regimes (chosen on eight development worlds)
+gave $+0.7$, $+1.0$, $+1.5$ and $+5.4\%$ on four fresh worlds. We stopped there to avoid fitting the rule to these worlds.
+
+\subsection{Robots}
+HalfCheetah and Ant (MuJoCo, Gymnasium), 1{,}000-step episodes, the goal switching about five times per episode, revealed
+through a noisy velocity signal. Libraries: one TD3 case library per goal, trained with the goal known (600k steps per
+library set), then frozen; SIW's velocity model for the information term is fitted on 30 episodes. $\kappa$ (and, on Ant,
+the horizon $H$) is chosen on development episodes with their own seeds; these and the velocity model's episodes, about
+180k steps, are not counted in SIW's 600k budget, and the stakes blend, which uses neither, scores level with SIW on hard
+HalfCheetah. Learners: TD3 for 600k steps in the hard world, also pretrained in the easy world and fine-tuned in the hard
+one for twice SIW's budget (still 819--915 short); meta-RL variants chosen on development seeds by a rule fixed in
+advance. Score: mean return over 100 test episodes on a fixed tape, with paired differences and $t$-intervals over 10
+fresh seeds. A first test with 20 episodes was too small (one episode's return has a standard deviation of
+1{,}200--2{,}200), so all later tests used 100. In the standard world the learners cannot be separated from SIW (that
+pre-registered prediction failed, 0 of 2). On Ant with slow identification, one-step SIW, the stakes blend and averaging
+fall to the no-control level, a four-way turn-off that the horizon form escapes. \emph{Controls.} Without labels,
+libraries are trained under switching with the goal hidden and routed by the belief; their gaits do not blend, so SIW
+chooses among whole library actions. The fitted filter is EM on 30 exploratory episodes (signal gains within 7\%, noise
+within 1\%).
+
+\subsection{Demand}
+\emph{Panels.} Rossmann (1{,}115 stores, daily customers), OWID COVID-19 tests (55 countries), and M5 (600 items, 600
+item--state and 70 store--department series). \emph{Protocol.} A shared uncensored 60-day burn-in, then only sales and the
+stockout flag; the scale is the burn-in mean; checks before any run confirmed that changing demand after a day leaves
+every earlier order unchanged (no look-ahead) and that raising demand on stockout days leaves every order unchanged (only
+sales are seen), for ours and all 66 baseline variants. \emph{Baselines} (66 variants): Kaplan--Meier windows (7
+windows $\times$ 3 weekday treatments), the adaptive subgradient method (2 step rules $\times$ 7 step sizes $\times$ 3
+weekday treatments), Chen et al.'s restart algorithm with and without weekday factors, and exponential smoothing with
+the standard stockout correction. \emph{Ours.} The level of log demand is tracked with speed
+$\alpha\in\{0.1,0.3,0.5,0.7,0.9\}$ (chosen on the first halves, like the baselines' variants); four regimes on the
+deviations, fitted per series with stockout days left out of the fit and treated as censored in the filter; weekday
+offsets re-estimated weekly; the order is
+the critical-ratio quantile of the belief-weighted Kaplan--Meier libraries. \emph{Stress tests} (at 0.95). Giving the
+baselines hindsight (their best variant on the scored halves): Rossmann $+16.6\%$, countries $+7.3\%$, M5 items $+1.7\%$,
+item--state $+3.5\%$, store--department $+8.8\%$. Ours at its worst level speed: Rossmann $+13.4\%$, but $-0.5$ to
+$-39\%$ elsewhere, so outside Rossmann the level speed matters. \emph{Earlier tests at the 0.7 level.} Against the
+published methods as specified, ours was 14.4\% cheaper on Rossmann with demand observed, but exponential smoothing tuned
+in hindsight was 4.4\% cheaper than ours there, and on M5 items every tuned family beat ours by 6.8--9.5\%; with only
+sales observed and every method tuned on 30\% of the stores, ours was 5.0\% cheaper on Rossmann
+($[4.3,5.8]$). \emph{Inventory and HDPO.} The M5 inventory test trained on 2013--2014 and tested on 2015-01-01 to
+2016-05-22; the information term chosen by validation was zero or near zero. HDPO's benchmark was reimplemented from the
+authors' configuration, data and forecaster (32{,}768 Favorita series; our HDPO reaches 81.1\% of the just-in-time
+oracle's test profit, against 81.3\% published; ours 79.2\%).
+
+\subsection{Hedging}
+The authors' code throughout (gym, trainer, case extraction, Deep Hedging and ProtoHedge's agent, unmodified). SV:
+ProtoHedge's stochastic-volatility world in its published configuration (20 steps, 800 epochs, 500 cases); BS: its
+Black--Scholes world (100 cases); fresh test worlds of 5{,}000 paths each. SPY (OptionMetrics and CRSP data): a short listed at-the-money call over
+20 trading days, hedged with SPY (total returns, 2 bp trading cost), trained on 2005--2015, validated on 2016--2018,
+tested on 867 episodes from February 2019 to August 2025; all agents see only the normalized price, their holding and
+the time left. Model seeds 3--12. Development used seeds 0--2 only, with a selection rule fixed before the first round
+(best CVaR5 against ProtoHedge among variants within 0.2\% of its CVaR50). The X10 comparisons, at 98.33\%
+(Bonferroni) for the three primary tests and 95\% otherwise: P, ProtoHedge as published (margins $0$, $-1\%$, $-5$~bp);
+F20 and F800, ProtoHedge's own model with its cases started at Deep Hedging's trades, at equal epochs and validation
+selection; D50 and D5, non-inferiority to Deep Hedging; I, case fidelity. Checks after the grading, not pre-registered:
+no test path is shared with training or validation paths; the SPY splits are disjoint; every secondary verdict is
+unchanged at a Bonferroni level over all 18 tests; and the in-sample and test CVaR5 of ours agree within 0.5\%. Without
+the three seeds on which ProtoHedge fails, our BS gain is $+3.0\%$ ($[2.2,3.7]$, 7 of 7 seeds).
+
+% =====================================================================================================================
+\section{Information access}\label{app:access}
+
+We checked in the code what each method observes or is given, in training and at test time, for every headline result.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}p{2.3cm}p{5.6cm}p{4.0cm}p{3.6cm}@{}}
+\toprule
+Domain & Our method is given & Baselines are given & Controls\\
+\midrule
+Exact-Bayes worlds & the exact belief and the libraries & the same belief and libraries (rules); the Bayes agent is the
+reference & --\\
+Robots & the exact regime filter (signal noise, switching probability, number of goals); libraries trained with the goal
+known; stakes from the reward's wrong-way penalty & meta-RL agents: none of these; learners on (state, belief): the exact
+filter & no labels (filter kept); EM-fitted filter (labelled libraries kept); HalfCheetah only; stakes never learned\\
+Newsvendor & its series' past sales after a shared uncensored 60-day burn-in; weekday offsets & the same; weekday factors
+(fixed or online) offered & look-ahead and censoring checks pass for all methods\\
+Hedging & price, holding, time left; Deep Hedging's holdings queried at training states only & the same three inputs;
+no agent reads the listed call's delta & leakage and split checks pass\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================================================================
+\section{Pre-registration ledger}\label{app:ledger}
+
+Every pre-registered test, in the order it ran, with its outcome: \textbf{met} in full (27), met in \textbf{part} (23),
+or \textbf{not} met (12), plus 6 calibrations, which measured the decision value of regimes before any learning run by a
+rule fixed in advance, and 1 development round. Each entry was committed to the project's version-controlled decision log
+before its run.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{longtable}{@{}p{1.55cm}p{9.0cm}p{5.0cm}l@{}}
+\toprule
+Experiment & Pre-registered test & Outcome & \\
+\midrule
+\endfirsthead
+\toprule
+Experiment & Pre-registered test & Outcome & \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{4}{@{}l}{\emph{Exact-Bayes worlds, learning, and simulated markets}}\\
+I2 & Rules with ideal libraries in 8 LQ worlds: $\ge7$ of 8 worlds pass every clause, SIW within 10\% of Bayes everywhere & Met (7/8; MAP in AO-U $+14.4\%$ failed its clause) & met\\
+I4 & TD3 learns case libraries with the regime known, within 5\% of the oracle in 4 worlds & Met (1.3--2.5\%); MLP secondary not met & met\\
+I5 & Real data: ProtoHedge's edge over Deep Hedging depends on the regime (contrast interval excludes 0) & Met for European calls & met\\
+A4b & Learning check with recipe R1 in all 8 worlds, within 5\% everywhere & Not met (XS-U $+5.7\%$) & not\\
+B1 & Learned libraries, regime hidden: SIW near Bayes; averaging fails; MAP loses where stakes differ & Not met (MAP clause 2/4) & not\\
+B1b & B1 with recipe R1 & Not met (MAP clause 1/4); SIW within 6\% in key worlds & not\\
+B2 & SIW within 5 points of the best neural baseline; single library $\ge5$ points worse in AO-U & Met (single library $+25.1$ points) & met\\
+B3 & Exactness, fidelity, distortion of averaging's libraries, compactness & Not met by 0.1 points; met in E2 & not\\
+C1 & Fitted regime model keeps $\ge90\%$ (supervised) / $\ge80\%$ (EM) of SIW's gain; EM recovers the model & Met (99.7--100.4\%) & met\\
+C1b & A cap on the information weight keeps SIW within 3 points of the exact tracker in XO & Met; not met in E2 & met\\
+C1c & The corrected cap rule, on independent data & Met & met\\
+C2 & Choosing the number of regimes by return, not fit & Met in 5/5 seeds & met\\
+D1 & Inventory with demand regimes: regret stakes near Bayes; curvature stakes fail with asymmetric costs & Met; scope prediction confirmed & met\\
+D2 & Simulated hedging, volatility regimes: three criteria & Not met (no decision value) & not\\
+D2 (corr.) & Correlation-sign regimes: learning gate, then three criteria & Met; confirmed in E2 & met\\
+D3 (calib.) & Decision value of volatility regimes for the real spot hedge & Small ($-7.7\%$) & calib.\\
+D3 & Real options: regime-aware ProtoHedge non-inferior to single-library ProtoHedge (H1); vs Deep Hedging (H2) & H1 not met ($-3.8\%$); H2 met & part\\
+E1 & Robustness: rule ordering under shifted worlds; sensitivity of the information weight & Met & met\\
+E2 & Confirmation of stage verdicts on fresh seeds and a new tape & 7/9 repeat (B3, C1b flip) & part\\
+X1 & Pendulum, hidden actuator polarity & Mostly not met & not\\
+X1b & Tracker-noise sweep on Pendulum & 3/4 & part\\
+X2 & ProtoHedge's markets, short configuration (10 steps, 16 cases): regime-aware ProtoHedge non-inferior & Met ($+0.9\%$, $+3.7\%$) & met\\
+X5 & Fresh seeds and paths; vol-of-vol 0, 0.25, 0.5, 1.0: gain in X2's world; grows with vol-of-vol; BS non-inferior; gain in 3 of 4 & 2/4 (X5-1 $+6.4\%$, X5-3 met; X5-2, X5-4 not met) & part\\
+X6 & ProtoHedge's published configuration: gate (ProtoHedge within 1\% of Deep Hedging in CVaR50); SV CVaR5 gain; SV CVaR50 non-inferior; BS non-inferior; SV gain with X5's library sizes & Gate met in BS, failed in SV ($-21.3\%$); X6-3 met; X6-1, X6-2, X6-4 not met & part\\
+X3 & HalfCheetah, hidden switching direction & 2/4 (test too small) & part\\
+X3b & Stakes $\times$ identification speed & 4/4 & met\\
+X3c & Hard world: SIW beats end-to-end learners & 2/2 & met\\
+X3d & Easy world: SIW beats end-to-end learners & 0/2 & not\\
+X3e & Fine-tuned learners in the hard world & 2/2 & met\\
+X4 (calib.) & Decision value of market regimes for allocation & None & calib.\\
+TC1 & Separation curve of case-based policies over (state, belief) & 3/3 & met\\
+TC2 & Map of SIW's advantage over noise $\times$ stakes & 2/4 & part\\
+TC3 & Three regimes & 2/4 & part\\
+TC3b & Three regimes, information threshold over turn-off pairs & 1/3 & part\\
+TC3c & Three regimes, separate scales for turn-offs and inert regimes & 2/3 (one fresh world $+5.4\%$) & part\\
+P12 check & Waiting time of continuous blends at 50/50 & 2/3 & part\\
+P13 check & What SIW pays for information & 3/3 & met\\
+P14 check & Libraries learned with error & 2/2 & met\\
+A5 & HalfCheetah verdicts on ten fresh seeds & All repeat & met\\
+E3 & HalfCheetah with a fitted tracker & 2/3 & part\\
+M3 & HalfCheetah libraries learned without direction labels & 3/3 & met\\
+A6(iii) & Network libraries combined by SIW; cases within 15\% of networks & 3/3 & met\\
+A1 & Meta-RL baselines on the literature's protocol and the hard world & 3/3 & met\\
+A2 & Ant with four hidden directions, fresh seeds & 6/6 & met\\
+X7 & ProtoHedge's original code against its paper's Table 2: gate (ProtoHedge's mean test utility within 1\% of Deep Hedging's in each world); Deep Hedging's gain over not hedging within $\pm0.005$ of the paper's & Gate not met on the 3-seed mean ($-7.5\%$ BS, $-5.2\%$ SV: one seed of three stalls in each world; the other two reproduce the paper); X7-1 met & not\\
+X8 & Regime-aware ProtoHedge on the original code, fresh seeds 3--12: CVaR5 and CVaR1 gains over ProtoHedge; CVaR50 non-inferior ($-1\%$); gain over ProtoHedge given the belief; stakes beats averaging (CVaR1) & X8-1, X8-2 met ($+4.2\%$, $+9.5\%$); X8-3 narrowly not met (lower bound $-1.15\%$); X8-4, X8-5 not met & part\\
+X9 (dev.) & Case hedgers storing holdings, development seeds 0--2: selection rule fixed before round 1 (amended before round 3: fewer epochs allowed, never more) & 24 agents ranked; \texttt{target\_teacher+val@20} selected ($+12.4\%$) & dev.\\
+X9 & The frozen case hedger on seeds 3--12 and fresh worlds: CVaR5, CVaR1 and CVaR50 ($>-1\%$) against ProtoHedge; CVaR50 ($>-0.5\%$), CVaR5 ($>-1\%$) and CVaR50 ($>0$) against Deep Hedging; CVaR5 against the trade-form ablation & 7/7 met ($+11.8\%$, $+23.1\%$, $+1.6\%$; $+0.18\%$, $+0.69\%$, $+0.18\%$; $+6.5\%$) & met\\
+X10 & The frozen case hedger in SV and BS (fresh worlds) and on real SPY options, seeds 3--12: P (CVaR5 against ProtoHedge as published, Bonferroni); F20, F800 (equal start, budget and selection); V (ProtoHedge with validation selection); D50, D5 (non-inferiority to Deep Hedging); I (case fidelity); claim if all P and F in SV and BS & P-SV, P-BS met ($+11.4\%$, $+22.1\%$); P-SPY not met ($+18$ bp $[-62,+104]$); F 6/6; V 2/3; D 6/6; I 3/3; claim not made & part\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Real data}}\\
+R1 (calib.) & Decision value of smile-dynamics regimes for the spot hedge & Small ($-2.1\%$) & calib.\\
+R2 (calib.) & Decision value of price regimes for battery dispatch & Small ($+1.7\%$, n.s.) & calib.\\
+R3 & Rebuilt hedging comparison on the corrected option panel: three predictions & 0/3 & not\\
+R4 (calib.) & Decision value of demand regimes for inventory with censored demand & Material ($+24.8\%$) & calib.\\
+R4b & Dose--response of SIW's information term on real demand & 1/3 (information term does not pay) & part\\
+R4c & Untouched test: case-library SIW cheaper than gradient boosting & Met ($+31.3\%$) & met\\
+R5 & Newsvendor, regimes on the demand level: beats restarts; beats the best published method & P1 met; P2 not met (2/4) & part\\
+R5c & Level-tracking variant: beats the best published method on both retail panels; on the countries; beats censored methods & C1 not met (M5); C2, C3 met & part\\
+R6 & Lost sales with lead times: Poisson-HMM forecaster not worse than the Kaplan--Meier moving window & Not met & not\\
+R6b & The frozen newsvendor forecaster in the lead-time benchmark & Not met (all 9 settings) & not\\
+R7 & HDPO's Favorita benchmark: case policy within 2\% of HDPO; beats the newsvendor heuristic & R7-1 not met ($-2.33\%$); R7-2 met ($+15.4\%$) & part\\
+R5d & Censored, equal information: beats the best baseline tuned in hindsight; beats KM-SAA and restarts & R5d-1 met on Rossmann only; R5d-2 met on Rossmann and the countries, not on M5 & part\\
+R5e & Four regimes against one: censored (2 of 3 panels); uncensored on Rossmann & R5e-2 met; R5e-1 not met (Rossmann only) & part\\
+R5f & Uncensored, against simple baselines tuned in hindsight, on Rossmann & Not met ($-4.4\%$) & not\\
+R8 & Every method tuned in hindsight, ours included, on Rossmann: uncensored; censored & R8-1 not met; R8-2 met ($+4.9\%$) & part\\
+R8b & Every method tuned on 30\% of the stores, scored on 70\% & R8b-1 not met; R8b-2 met ($+5.0\%$) & part\\
+R9 & Online weekday offsets on fresh M5 panels: censored and uncensored vs the best published; vs v1; regimes; tuned on 30\% & R9-2, R9-3 met; R9-1 not met (store--dept.\ n.s.); R9-4 not met (2/4); R9-5 not met & part\\
+R10 & Censored Rossmann at critical ratios 0.5 and 0.9, every method tuned on 30\% of the stores & Met ($+2.0\%$, $+7.4\%$) & met\\
+R11 (calib.) & Decision value of the turbulence regime for buying protection: material if the stakes blend gains $\ge5$ bp of CVaR5 & Not material ($+0.9$ bp $[-4.0,+6.5]$) & calib.\\
+R12 & Censored newsvendor at high service levels on all five panels: Rossmann at 0.95; $\ge3$ of 5 panels; lead grows from 0.7 to 0.95 on $\ge4$ of 5; four regimes beat one (Rossmann); stakes non-inferior to averaging on $\ge4$ of 5 and beats MAP (Rossmann) & 5/5 met ($+17.5\%$; 4/5 panels; 5/5; $+5.7\%$; 4/5 and $+14.3\%$) & met\\
+\end{longtable}
+\endgroup
+
+\end{document}
