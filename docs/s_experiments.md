@@ -9,7 +9,7 @@ decided after the results; every S experiment is useful to at least one paper.
 | Step | Fixes | Paper | Code | Runs on | Status |
 |---|---|---|---|---|---|
 | S1 robots without privileged information | L6, L7, L1 | A | `scripts/s1_no_privilege.py` | GPU (training), CPU (scoring) | ready: development round (seeds 0–2) |
-| S2 stronger robot baselines | L8 | A | `scripts/s2_baselines.py`, `agents/sac_vec.py` | GPU | ready: development round, our own learners. Official VariBAD and a switching method wait for your permission |
+| S2 stronger robot baselines | L8 | A | `scripts/s2_baselines.py`, `agents/sac_vec.py` | GPU | ready: development round, our own learners. Official VariBAD and a switching method: your choice (below) |
 | S3 more robot worlds | L9, L1 | A | to write next | GPU, CPU | designed (below) |
 | S4 separation theorem | L15, L16 | A | maths, then a numeric check | — | designed (below) |
 | S5 fresh-data test | L10, L5, L12 | B | `scripts/s5_fresh_panel.py` | CPU | ready: confirmatory, pre-registered; panels built and checked |
@@ -19,9 +19,12 @@ decided after the results; every S experiment is useful to at least one paper.
 | S9 runtime at scale | L18 | B, A | `scripts/s9_runtime.py`, `scripts/gpu_bench.py` | CPU, GPU | ready |
 | S10 process | L19, L20 | all | documents | — | started (this file, the cluster runbook) |
 
+You run everything on the grid yourself (`cluster/README.md`). Claude never connects to it: it prepares the code,
+the job lists and the commands, and analyses the results you bring home.
+
 Job lists (`python scripts/make_s_jobs.py`): `configs/lanes/s1_dev_gpu.txt` (12), `s1_dev_cpu.txt` (12, waits for
-training), `s2_dev_gpu.txt` (180), `s5_cpu.txt` (67), `s9_cpu.txt` (2). Every job writes its record last, so a
-restarted runner skips finished work.
+training), `s2_dev_ant_gpu.txt` (90), `s2_dev_cheetah_gpu.txt` (90), `s5_cpu.txt` (67), `s9_cpu.txt` (2). Every job
+writes its record last, so a restarted runner skips finished work. One list is run by one runner only.
 
 ## How the GPUs help, and where they do not
 
@@ -38,7 +41,7 @@ benchmark. So the cluster helps in two ways:
 Within one experiment every arm runs on the same kind of device (GPU runs are not bit-reproducible), and every record
 names its device. With the CPU default the code is bit-identical to before (`tests/test_device.py`).
 
-First wave (once the GPUs are probed free): S1 development and S2 development on researchgpu04/05 (A40s); S5 and
+First wave (the table in `cluster/README.md`): S1 development and S2 development on researchgpu04/05 (A40s); S5 and
 S9 on CPU workers. If the speed-up is in the expected range (3–5x per job, several jobs per GPU), the first wave takes
 about a day of wall-clock time. The laptop would have needed 3–7 weeks for S1–S3.
 
@@ -73,12 +76,16 @@ and stakes from the reward formula. S1 removes all three at once, on hard HalfCh
   development return in the hard world. SIW gets 5–6 κ values; the learners now get as many configurations.
 - **Budgets:** recurrent agents on HalfCheetah also at 3× (1.8M steps).
 - **Confirmation:** seeds 110–119 on S1's frozen test tape, paired with SIW.
-- **Needs your permission:** official VariBAD (MIT licence, github.com/lmzintgraf/varibad) and one method built for
-  regimes that switch within an episode. Running outside code breaks the standing rule against executing
-  third-party code. If you allow it: a pinned commit, read in full first, run only on CBS in its own environment,
-  with our switching tasks ported to its interface (2–4 days). It is on-policy, so it needs its published budget
-  (tens of millions of steps), reported beside the equal-budget results. Without permission, a faithful
-  reimplementation, as was done for HDPO in R7.
+- **Your choice: the published code of two outside methods.**
+  - The methods: the authors' official VariBAD (github.com/lmzintgraf/varibad; its licence is still to be checked)
+    and one method built for regimes that switch within an episode.
+  - The issue: the project's rule so far is that third-party code is not executed, which is why R7 reimplemented
+    HDPO.
+  - Option 1, their code: a pinned version, read in full first, with our switching tasks ported to its interface
+    (2–4 days). You run it on CBS in its own environment. It learns on-policy, so it needs its published budget
+    (tens of millions of steps), reported beside the equal-budget results.
+  - Option 2, my faithful reimplementations, tested here.
+  - Option 3, neither: S2 then rests on the six families above.
 
 ## S3 — more robot worlds (paper A)
 

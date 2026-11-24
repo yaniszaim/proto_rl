@@ -5,7 +5,9 @@ timing jobs, and wait (AFTER=) for the training records they need.
 
   s1_dev_gpu.txt  s1_dev_cpu.txt     S1 development: label-free, filter-free libraries (2 tracker warm-ups x 3 seeds
                                      x 2 robots) and their scoring
-  s2_dev_gpu.txt                     S2 development: 6 learner families x 5 configurations x 3 seeds x 2 robots
+  s2_dev_ant_gpu.txt                 S2 development on Ant: 6 learner families x 5 configurations x 3 seeds
+  s2_dev_cheetah_gpu.txt             S2 development on HalfCheetah: the same 90 runs
+One list is run by one runner only (two runners on the same list would run the same jobs twice).
   s5_cpu.txt                         S5: R12's frozen design on the two fresh M5 panels
   s9_cpu.txt                         S9: runtime of the rules and of the newsvendor method
 
@@ -37,12 +39,12 @@ def s1_dev() -> tuple[list[str], list[str]]:
     return gpu, cpu
 
 
-def s2_dev() -> list[str]:
+def s2_dev(robot: str) -> list[str]:
     p = yaml.safe_load((ROOT / "configs/s2/s2_protocol.yaml").read_text())
     fam = {"mlp_belief_td3": "td3", "single_library_td3": "td3", "mlp_belief_sac": "sac", "single_library_sac": "sac",
            "rnn_td3": "rnn_td3", "varibad_td3": "varibad_td3"}
-    out = ["# S2 development (seeds 0-2, hard worlds, budget 1): five configurations per learner family"]
-    for robot in ("ant", "cheetah"):
+    out = [f"# S2 development on {robot} (seeds 0-2, hard world, budget 1): five configurations per learner family"]
+    for robot in (robot,):
         for agent, f in fam.items():
             for c in p["configs"][f]:
                 for s in p["seeds"]:
@@ -78,7 +80,8 @@ def main() -> None:
     ap.add_argument("--list", nargs="*", default=None)
     a = ap.parse_args()
     g1, c1 = s1_dev()
-    lists = {"s1_dev_gpu": g1, "s1_dev_cpu": c1, "s2_dev_gpu": s2_dev(), "s5_cpu": s5(), "s9_cpu": s9()}
+    lists = {"s1_dev_gpu": g1, "s1_dev_cpu": c1, "s2_dev_ant_gpu": s2_dev("ant"), "s2_dev_cheetah_gpu": s2_dev("cheetah"),
+             "s5_cpu": s5(), "s9_cpu": s9()}
     LANES.mkdir(parents=True, exist_ok=True)
     for name, lines in lists.items():
         if a.list and name not in a.list:

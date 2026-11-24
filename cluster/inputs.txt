@@ -1,7 +1,7 @@
-# Existing results the S experiments read (trained models, tapes, frozen choices), uploaded once into the shared
-# results tree on CBS by `cluster/cbs.sh upload --inputs`. One path per line, relative to the repository.
-# Nothing licensed and nothing derived from SPY or WRDS: the finance folders (x*, r1, r3, r11, d3*) are never listed,
-# and cbs.sh refuses any path under them.
+# Existing results the S experiments read (trained models, tapes, frozen choices), sent once into the shared
+# results tree on CBS by `cluster/upload.sh --inputs`. One path per line, relative to the repository.
+# Nothing licensed and nothing derived from SPY or WRDS: the finance folders (x2, x4-x10, r1, r3, r11, d1-d3) are
+# never listed, and upload.sh refuses any path under them. (x3* are the HalfCheetah results, not finance.)
 results/x3
 results/x3b
 results/x3c

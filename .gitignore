@@ -58,8 +58,8 @@ protohedge-main/
 results/**/tf_cache/
 results/x9/locks/
 
-# CBS cluster: local state of cluster/cbs.sh, drain files, smoke runs
-cluster/.current_version
+# CBS cluster: the last snapshot sent by cluster/upload.sh, downloads, drain files, smoke runs
+cluster/.last_upload
 cluster/.downloads/
 configs/lanes/*.stop
 results/*_smoke/

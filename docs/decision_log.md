@@ -4769,3 +4769,19 @@ Seeds 0–2, test worlds 41–45 (`results/x9/SUMMARY_dev.md`). Changes are rela
   `scripts/gpu_bench.py`).
 - **Not yet.** S3, S4, S6, S7, S8 and S10 are designed (`docs/s_experiments.md`). Each gets its own entry before any
   of its runs.
+
+## 2026-11-23 — Engineering note: the user runs every job on the grid; the tooling is reorganized accordingly (no design change)
+
+- **Who runs what.** The user runs every job on the CBS grid. Claude does not connect to it: it prepares the code, the
+  job lists and the commands, and analyses the results the user exports.
+- **Earlier contact.** The one connection attempt made earlier (a key-based login test, refused before any
+  command ran) was the only contact.
+- **Tooling** (`cluster/README.md`):
+  - The Mac-side dispatcher and its shared-connection settings are removed.
+  - `cluster/upload.sh` (one rsync; the password is typed once) and `cluster/download.sh` (checksums verified,
+    nothing overwritten) run on the Mac.
+  - The helper scripts run on CBS from inside a code snapshot. `launch.sh` and `verify_env.sh` run on the GPU node
+    itself.
+- **Job lists.** S2's development list is split by robot (`s2_dev_ant_gpu.txt`, `s2_dev_cheetah_gpu.txt`, 90 runs
+  each), because one list must be run by one runner only. The runs themselves are unchanged.
+- **Access.** The user, a CBS student, may use the grid for this project.
