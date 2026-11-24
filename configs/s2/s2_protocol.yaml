@@ -1,9 +1,11 @@
-# S2 development draft, written 2026-11-23 before any S2 run: stronger robot baselines, each tuned as much as SIW is.
+# S2, written 2026-11-23 and completed 2026-11-24, before any S2 run: stronger robot baselines, each tuned as much as
+# SIW is, and VariBAD itself (a faithful reimplementation of the authors' code with their settings).
 # SIW chooses kappa (and on Ant the horizon) from 5-6 values on development episodes; every learner here chooses among
 # 5 configurations on development seeds 0-2 by mean development return in the hard world, ties to the lower index
 # (c0 is the setting used so far). The confirmation (fresh seeds 110-119, S1's frozen test tape, paired with SIW)
-# is pre-registered after this round. Third-party methods (official VariBAD, a within-episode switching method) are
-# a separate item that waits for the user's permission to run outside code (decision log, 2026-11-23).
+# uses the configuration this rule chooses, read from results/s2/dev/<robot>/selected.json; its checks are
+# pre-registered in the decision log (2026-11-24). VariBAD was requested by the user on 2026-11-24; it is reimplemented
+# from the authors' code (read, never run), with their settings and budget.
 robots:
   cheetah:
     base: configs/a5/x3_protocol.yaml
@@ -51,3 +53,11 @@ configs:
     c3: {window: 16, reward_scale: 0.2}
     c4: {window: 16, latent: 10}
 seeds: [0, 1, 2]
+confirm_seeds: [110, 111, 112, 113, 114, 115, 116, 117, 118, 119]
+# confirmation worlds per robot (S1's frozen test tape; HalfCheetah adds A1's literature protocol, Ant its easy world)
+confirm_worlds: {cheetah: [hard, lit], ant: [hard, easy]}
+# VariBAD (agents/varibad_ppo.py): the official settings per robot, their budget of 1e8 frames, no tuning. Reproduction
+# check on its own benchmark (HalfCheetah-Dir, 2 rollouts of 200 steps per task): VariBAD against the expert told the
+# direction, both trained alike; the check passes if VariBAD's second-rollout return reaches 80% of the expert's
+# (means over 3 seeds, 100 evaluation tasks each).
+varibad_ppo: {frames: 100000000, repro_frames: 100000000, repro_seeds: [0, 1, 2], eval_tasks: 100, gate: 0.8}

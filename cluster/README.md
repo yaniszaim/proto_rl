@@ -1,116 +1,114 @@
-# ProtoRL on the CBS ResearchGrid
+# Running S1–S10 on the CBS ResearchGrid
 
-You run everything on the grid yourself. Claude never connects to it. Claude prepares the code, the job lists and the
-commands below, and analyses the results once you bring them home. The helper scripts automate your usual workflow:
-an explicit GPU by UUID, `nohup`, a recorded PID, logs, and an export with checksums.
+You run everything on the grid yourself; Claude never connects to it. The whole run is one upload, one command and
+one download. Every choice in between (which settings a development round picks, which confirmations follow, how
+results are graded) is made by rules fixed in advance in `docs/decision_log.md`, so nothing needs your attention
+until the end.
 
-## 1. Connect, as always
+## 1. On the Mac: upload the code (terminal 1)
+
+```bash
+cd ~/ProtoRL
+cluster/upload.sh --inputs
+```
+
+- You type your CBS password once.
+- It sends a snapshot of the code plus the earlier results the experiments build on (about 250 MB; nothing licensed,
+  nothing from SPY or WRDS).
+- It ends by printing the folder to use on CBS, for example
+  `/shared/share_mala/ymz2108/ProtoRL/code/20261124-abc1234`.
+
+## 2. On the Mac: connect (terminal 2)
 
 ```bash
 ssh -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 ymz2108@research.gsb.columbia.edu
 ```
 
-## 2. Upload a code snapshot (Mac, a second terminal)
+Use the Columbia VPN if you are off campus. `hostname` should say researchint01 (the login node).
+
+## 3. On the login node: build the Python environment (first time only, 10–20 minutes)
+
+```bash
+cd /shared/share_mala/ymz2108/ProtoRL/code/<the folder upload.sh printed>
+bash cluster/remote/setup_env.sh
+```
+
+- It installs Python 3.12, torch with CUDA, and the laptop's exact package versions.
+- It also tries Chronos, the pretrained forecaster S6 uses, and downloads its weights. If Chronos can't be
+  installed, S6 records it as unavailable and runs everything else.
+- If it says uv is missing, run the one line it prints, then this command again.
+
+## 4. On the login node: start everything
+
+```bash
+bash cluster/remote/run_all.sh
+```
+
+- It finds the free A40 GPUs and cores on researchgpu04 and researchgpu05.
+- It measures how many jobs one GPU can share, in about a minute.
+- On each node it starts a GPU runner and a CPU runner. Each job is pinned to one GPU, and every runner survives
+  your logout.
+- It starts the finishing step, which waits for the runners, grades everything and packages the results.
+- It ends by printing the run's name, for example `20261124-153000-S_all`.
+- If a node asks for your password, type it; each node asks at most once.
+- If no GPU is free on 04/05 it starts nothing and says so; run the same command again later.
+- You can now `exit`.
+
+## 5. Wait (about 1–3 days)
+
+There is nothing to do. The run is finished when this file exists:
+`/shared/share_mala/ymz2108/ProtoRL/runs/<run name>/FINISHED`. The same folder holds `REPORT.md`, a one-page summary
+of every pre-registered check.
+
+## 6. On the Mac: download the results
 
 ```bash
 cd ~/ProtoRL
-cluster/upload.sh --inputs      # first time: code + the existing results the S experiments read (~250 MB)
-cluster/upload.sh               # later, after each commit: code only
+cluster/download.sh <run name>
 ```
 
-- You type your password once.
-- The snapshot goes to `/shared/share_mala/ymz2108/ProtoRL/code/<date>-<commit>/` and is never edited afterwards. A
-  code change means a new commit and a new snapshot, so running jobs keep their code.
-- Every snapshot reads and writes the same `results/` folder.
-- The project folder is made private (go-rwx).
-- Licensed and finance data are never sent.
+It fetches the export (password once), checks every file's checksum, and adds the results under `results/` without
+overwriting anything. Then tell Claude the results are in; it analyses them and updates the paper.
 
-On CBS, work from inside the snapshot the upload printed:
+---
+
+## Optional: look in on it, stop it, restart it
+
+From the login node, inside the same code folder:
 
 ```bash
-cd /shared/share_mala/ymz2108/ProtoRL/code/<date>-<commit>
+bash cluster/remote/status.sh                         # each runner: running or finished, jobs done/failed/waiting
+cat /shared/share_mala/ymz2108/ProtoRL/runs/<run name>/finish.log
+bash cluster/remote/stop.sh <run name> drain          # let running jobs finish, start no new one
+bash cluster/remote/run_all.sh                        # restart later: every finished job is skipped
 ```
 
-## 3. Build the Python environment (login node, once)
+- A failed job is retried once. If it fails again it is reported in `REPORT.md`; it never blocks a grade.
+- Jobs that need it wait for their development round: for example, S2's confirmation waits for the configurations
+  its development round chose.
+- If a GPU node goes down, run `run_all.sh` again from the login node; finished work is kept.
 
-```bash
-bash cluster/remote/setup_env.sh          # Python 3.12, the laptop's pinned versions, torch 2.10 with CUDA 12.6 wheels
-```
+## What runs
 
-It uses uv; if uv is missing, the script prints the one-line install.
-
-## 4. Find free GPUs (login node)
-
-```bash
-bash cluster/remote/probe.sh              # researchgpu04/05; "probe.sh all" adds 02, 06, 07
-```
-
-Each GPU is listed as FREE or BUSY, with its UUID, every process on it and that process's owner, plus the node's
-cores and load.
-
-## 5. Check one GPU and measure the speed-up (GPU node, once)
-
-```bash
-ssh researchgpu04.gsb.columbia.edu
-cd /shared/share_mala/ymz2108/ProtoRL/code/<date>-<commit>
-bash cluster/remote/verify_env.sh 3       # GPU 3 (a FREE one)
-```
-
-This runs the device tests, then times network updates on CPU and GPU, with 1, 2, 4 and 8 jobs sharing the GPU. The
-"jobs per GPU" in step 6 is the largest count whose total updates per second still grow. Please send me the printout;
-it is also saved in `results/s9/`.
-
-## 6. Launch (on the GPU node)
-
-```bash
-bash cluster/remote/launch.sh configs/lanes/s2_dev_ant_gpu.txt 0,1,2,3,4,5,6,7 3 s2dev-ant   # 8 GPUs x 3 jobs
-bash cluster/remote/launch.sh configs/lanes/s5_cpu.txt --cpu 12 s5                          # 12 CPU workers
-```
-
-- Just before starting, each chosen GPU is checked again. If one is in use, nothing starts.
-- Each job sees only its own GPU (`CUDA_VISIBLE_DEVICES=<UUID>`).
-- The runner keeps going if your SSH session drops.
-- Relaunching the same list skips the jobs already finished.
-- **One list, one runner:** never start the same list twice, or on two nodes.
-
-## 7. Watch, stop
-
-```bash
-bash cluster/remote/status.sh                         # every runner: alive?, done/listed, failures, last log lines
-tail -f /shared/share_mala/ymz2108/ProtoRL/runs/<run>/runner.log
-bash cluster/remote/stop.sh <run> drain               # let running jobs finish, start no new one
-bash cluster/remote/stop.sh <run> now                 # SIGTERM; unfinished jobs rerun at the next launch
-```
-
-Job logs are in `results/lanes/logs/`. Each run's record (PID, host, GPU UUIDs, snapshot, command) is in
-`runs/<stamp>-<name>/`.
-
-## 8. Bring results home
-
-```bash
-bash cluster/remote/export.sh s1dev s1/dev            # login node: tarball + SHA256SUMS (no model files)
-cluster/download.sh s1dev                             # Mac: fetch, verify checksums, merge into results/
-```
-
-The download never overwrites a local file.
-
-## The first wave
-
-| Job list | Where | Jobs | Needs |
+| Step | Jobs | Where | Rough share of the time |
 |---|---|---|---|
-| `s2_dev_ant_gpu.txt` | researchgpu04, 8 GPUs | 90 | the largest block (4M-step Ant runs) |
-| `s1_dev_gpu.txt` | researchgpu05, 2–3 GPUs | 12 | Ant training first |
-| `s2_dev_cheetah_gpu.txt` | researchgpu05, the remaining GPUs | 90 | |
-| `s1_dev_cpu.txt` | `--cpu`, 6 workers, either node | 12 | each job waits for its training record |
-| `s5_cpu.txt` | `--cpu`, 12 workers | 67 | builds and checks the panels first |
-| `s9_cpu.txt` | `--cpu`, 1 worker, after the GPU runs | 2 | a quiet node gives clean timings |
+| S1 robots without privileged information | 12 development, 20 confirmation trainings; 74 scoring, selection and reference jobs | GPU + CPU | Ant trainings, ~2 h each |
+| S2 tuned baselines, both robots | 180 development, 280 confirmation trainings | GPU | the largest block |
+| S2 VariBAD (the authors' settings, 1e8 frames) | 40 runs on our worlds, 6 for its reproduction check | GPU + 1 core each | the longest single runs: Ant ~10 h |
+| S3 three new HalfCheetah worlds | 180 trainings, 60 filter and scoring jobs | GPU + CPU | short runs |
+| S5 R12 on fresh M5 panels | 67 | CPU | ~30–60 CPU-hours |
+| S6 machine-learning baselines | 63 LightGBM (CPU), 63 LSTM and Chronos (GPU) | both | LightGBM ~0.5 h each |
+| S7 regimes on the best forecaster | 12 | GPU | after S6 |
+| S8 explanations, S9 runtime, S10 clean rerun | 9 | CPU | short |
 
-Keep the total number of our processes within the node's free cores (probe shows cores and load).
+The times are estimates, to be confirmed by the GPU benchmark at the start of the run.
 
-## House rules
+## House rules (built into the scripts)
 
-- researchgpu04/05 (A40) first. Use 06/07 (A100) only when idle, and leave them to larger jobs. Leave 02 (V100) alone.
-- Never stop a process that is not ours; `stop.sh` checks the PID's owner and command first.
-- Don't also submit the same jobs through the scheduler.
-- GPU runs are not bit-for-bit reproducible. Within one experiment every arm runs on the same kind of device, and
-  every record names its device.
+- Only researchgpu04/05 (A40s) by default; `run_all.sh --allow-a100` would add the free GPUs of 06/07. Leave 02
+  alone.
+- Only GPUs that are idle at launch are used, each job sees only its own GPU, and our processes stay within the
+  node's free cores.
+- `stop.sh` signals only our own runner, after checking its owner and command.
+- Nothing goes through the scheduler.
+- The project folder is private (go-rwx). Licensed data never leaves the laptop.

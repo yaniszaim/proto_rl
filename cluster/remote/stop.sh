@@ -8,6 +8,27 @@
 source "$(dirname "$0")/common.sh"
 r="${1:?usage: stop.sh <run name> drain|now}"; mode="${2:?drain or now}"
 d=$(ls -d "$PROTORL_BASE"/runs/*"$r"* 2>/dev/null | tail -1); [ -n "$d" ] && [ -d "$d" ] || die "no run $r"
+if ls "$d"/runner-*.txt >/dev/null 2>&1; then                # a run_all.sh group: every runner in it
+  for rec in "$d"/runner-*.txt; do
+    read -r node pid kind list < "$rec"
+    if [ "$mode" = drain ]; then
+      touch "$list.stop"; echo "drain requested for the $kind runner on $node"
+    elif [ "$mode" = now ]; then
+      on_node "$node" bash -s -- "$pid" <<'EOS'
+pid="$1"
+line=$(ps -p "$pid" -o user=,args= 2>/dev/null) || { echo "pid $pid is not running"; exit 0; }
+case "$line" in
+  "$USER "*scripts/lanes.py*) kill -TERM "$pid"; echo "SIGTERM sent to runner $pid on $(hostname)" ;;
+  *) echo "pid $pid is not our runner ($line); nothing signalled" ;;
+esac
+EOS
+    else
+      die "mode must be drain or now"
+    fi
+  done
+  echo "the finishing step still grades and exports what finished, once every runner has stopped"
+  exit 0
+fi
 host=$(cat "$d/hostname.txt"); pid=$(cat "$d/worker.pid"); version=$(cat "$d/version.txt"); jobs=$(cat "$d/jobs.txt")
 case "$mode" in
   drain) touch "$PROTORL_BASE/code/$version/$jobs.stop"; echo "drain requested: $jobs.stop created" ;;

@@ -17,7 +17,9 @@ fi
 export PROTORL_VENV="${PROTORL_VENV:-$PROTORL_BASE/venv/protorl}"
 GPU_NODES_DEFAULT="researchgpu04 researchgpu05"            # A40s; 06/07 (A100) only when they are idle
 ALL_GPU_NODES="researchgpu02 researchgpu04 researchgpu05 researchgpu06 researchgpu07"
-SSH_NODE_OPTS=(-o ConnectTimeout=10)
+mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+# one shared connection per node for 10 minutes: if a node asks for your password, it asks once
+SSH_NODE_OPTS=(-o ConnectTimeout=10 -o ControlMaster=auto -o ControlPersist=600 -o "ControlPath=$HOME/.ssh/cm-protorl-%r@%h:%p")
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 node_fqdn() { case "$1" in *.*) echo "$1" ;; *) echo "$1.gsb.columbia.edu" ;; esac; }

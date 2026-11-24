@@ -1,0 +1,23 @@
+# S3, frozen 2026-11-24 before any S3 run: three more HalfCheetah worlds (benchmarks/cheetah_worlds.py). No
+# development round: X3's library and TD3 settings, A5's learner budget, and the worlds' parameters fixed here.
+# Seeds 110-119; fresh tapes. Do not edit after any S3 run starts.
+worlds:
+  rev: {stay: 0.995}                                   # actuator reversal in regime 1
+  fric: {stay: 0.995, friction: 0.2}                   # every geom's sliding friction x 0.2 in regime 1
+  vel: {stay: 0.995, targets: [1.5, 4.0], sigma: 1.0}  # hidden target speed, noisy task-reward signal
+horizon: 1000
+cases_per_regime: 32
+tau: 1.0
+latent: 32
+proj_hidden: 128
+library_steps: 300000                                  # per regime (X3)
+learner_steps: 600000                                  # the two libraries' total (A5)
+td3: {n_env: 8, warmup: 10000, batch: 256, lr_actor: 0.0003, lr_critic: 0.0003, gamma: 0.99, polyak: 0.005,
+      expl_noise: 0.1, policy_noise: 0.2, noise_clip: 0.5, policy_delay: 2, hidden: 256, refresh_window: 50000,
+      eval_every: 1000000000}
+explore_episodes: 20                                   # per regime, for the learned dynamics filter
+velocity_model: {episodes: 30, iterations: 4000}
+kappa_grid: [0.5, 1.0, 2.0, 4.0, 8.0]
+siw_grid: 21
+seeds: [110, 111, 112, 113, 114, 115, 116, 117, 118, 119]
+tapes: {test: {n: 100, seed: 60101}, dev: {n: 20, seed: 61000}, gate: {n: 10, seed: 62000}}

@@ -121,12 +121,15 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", choices=("robots", "newsvendor"), required=True)
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--done", action="store_true", help="also write results/s9/runtime_<part>.done (for the job runner)")
     a = ap.parse_args()
     res = {"host": socket.gethostname(), "machine": platform.machine(), "processor": platform.processor(),
            "threads": 1, **(robots(a.quick) if a.part == "robots" else newsvendor(a.quick))}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"runtime_{a.part}_{socket.gethostname().split('.')[0]}{'_quick' if a.quick else ''}.json").write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
+    if a.done:
+        (OUT / f"runtime_{a.part}.done").write_text("ok\n")
 
 
 if __name__ == "__main__":

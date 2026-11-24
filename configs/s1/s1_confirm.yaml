@@ -1,0 +1,11 @@
+# S1 confirmation, frozen 2026-11-24 before any S1 run, development or confirmation: the development file with fresh
+# seeds and tapes (never used in development). The training filter's warm-up (v1, v2, or the exact-filter fallback) is
+# chosen from the development round by the rule pre-registered in the decision log and read from
+# results/s1/dev/<robot>/selection.json. S2's confirmation scores its learners on these same test tapes. Do not edit
+# after any confirmation run starts.
+inherit: configs/s1/s1_protocol.yaml
+seeds: [110, 111, 112, 113, 114, 115, 116, 117, 118, 119]
+cheetah:
+  tapes: {test: {n: 100, seed: 80301}, dev: {n: 30, seed: 81300}, stakes: {n: 10, seed: 82300}, explore_seed: 83300}
+ant:
+  tapes: {test: {n: 100, seed: 90301}, dev: {n: 20, seed: 91300}, stakes: {n: 8, seed: 92300}, explore_seed: 93300}

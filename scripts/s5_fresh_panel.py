@@ -188,11 +188,47 @@ def check() -> None:
     print("ALL CHECKS PASSED" if ok else "SOME CHECKS FAILED")
 
 
+def predictions() -> None:
+    """S5-1 to S5-5 (decision log, S5 pre-registration), from R12's grader's comparisons on the fresh panels."""
+    c = pd.read_csv(OUT / "comparisons.csv")
+    get = lambda p, cr, tag: c[(c.dataset == p) & (c.cr == cr) & (c.comparison == tag)]
+    fmt = lambda r: f"{r.temporal.iloc[0]:+.1%} [{r.temporal_lo.iloc[0]:+.1%}, {r.temporal_hi.iloc[0]:+.1%}]" if len(r) else "missing"
+    lo = lambda r: r.temporal_lo.iloc[0] if len(r) else -np.inf
+    P1, P2 = PANELS
+    rows = [
+        {"id": "S5-1 (primary): m5_fresh_items, cr 0.95: ours beats the best baseline",
+         "pass": bool(lo(get(P1, 0.95, "ours vs best baseline")) > 0), "detail": fmt(get(P1, 0.95, "ours vs best baseline"))},
+        {"id": "S5-2: m5_fresh_item_state, cr 0.95: ours beats the best baseline",
+         "pass": bool(lo(get(P2, 0.95, "ours vs best baseline")) > 0), "detail": fmt(get(P2, 0.95, "ours vs best baseline"))},
+    ]
+    leads = {p: (get(p, 0.95, "ours vs best baseline"), get(p, 0.7, "ours vs best baseline")) for p in PANELS}
+    ok3 = all(len(a) and len(b) and a.temporal.iloc[0] > b.temporal.iloc[0] for a, b in leads.values())
+    rows.append({"id": "S5-3: on both panels the lead is larger at 0.95 than at 0.7", "pass": bool(ok3),
+                 "detail": "; ".join(f"{p}: {fmt(a)} at 0.95, {fmt(b)} at 0.7" for p, (a, b) in leads.items())})
+    r4 = get(P1, 0.95, "K=4 vs K=1 (regimes)")
+    rows.append({"id": "S5-4 (regimes): m5_fresh_items, cr 0.95: K = 4 beats K = 1", "pass": bool(lo(r4) > 0), "detail": fmt(r4)})
+    ok5, det5 = True, []
+    for p in PANELS:
+        av, mp = get(p, 0.95, "stakes vs averaging"), get(p, 0.95, "stakes vs MAP")
+        ok5 &= bool(lo(av) > -0.01 and lo(mp) > 0)
+        det5.append(f"{p}: vs averaging {fmt(av)}, vs MAP {fmt(mp)}")
+    rows.append({"id": "S5-5 (rule): stakes non-inferior to averaging (> -1%) and beats MAP on both panels", "pass": ok5,
+                 "detail": "; ".join(det5)})
+    ck = pd.DataFrame(rows)
+    ck.to_csv(OUT / "predictions_check.csv", index=False)
+    lines = ["# S5: R12 on fresh M5 panels", "", f"**Pre-registered:** {int(ck['pass'].sum())}/{len(ck)} checks hold.", "",
+             "| Check | Pass | Detail |", "|---|---|---|"] + \
+            [f"| {r['id']} | {'✓' if r['pass'] else '✗'} | {r['detail']} |" for _, r in ck.iterrows()]
+    (OUT / "PREDICTIONS.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--build", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--grade", action="store_true")
+    ap.add_argument("--predictions", action="store_true")
     ap.add_argument("--dataset", choices=PANELS)
     ap.add_argument("--cr", type=float)
     ap.add_argument("--ours", action="store_true")
@@ -208,6 +244,9 @@ def main() -> None:
         check()
     elif a.grade:
         R12.grade()
+        predictions()
+    elif a.predictions:
+        predictions()
     elif a.baselines:
         R12.run_baselines(a.dataset, a.cr, a.workers)
     else:

@@ -23,14 +23,22 @@ mkdir -p "$PROTORL_BASE/venv"
 echo "torch $torch_v from https://download.pytorch.org/whl/$cuda"
 uv pip install --python "$PROTORL_VENV/bin/python" "torch==$torch_v" --index-url "https://download.pytorch.org/whl/$cuda"
 uv pip install --python "$PROTORL_VENV/bin/python" -r "$code/cluster/requirements-cluster.txt"
+# S6's pretrained forecaster, optional: if it cannot be installed, S6 records it as unavailable and runs the rest
+if uv pip install --python "$PROTORL_VENV/bin/python" chronos-forecasting; then
+  mkdir -p "$PROTORL_BASE/hf_cache"
+  HF_HOME="$PROTORL_BASE/hf_cache" "$PROTORL_VENV/bin/python" -c "from huggingface_hub import snapshot_download; \
+snapshot_download('amazon/chronos-t5-small')" || echo "Chronos weights not downloaded: S6 will record Chronos as unavailable"
+else
+  echo "chronos-forecasting not installable: S6 will record Chronos as unavailable"
+fi
 "$PROTORL_VENV/bin/python" - <<'EOF'
 import sys, importlib
 print("python", sys.version.split()[0])
-for m in ("numpy", "scipy", "pandas", "torch", "gymnasium", "mujoco", "sklearn", "lightgbm", "xgboost", "shap"):
+for m in ("numpy", "scipy", "pandas", "torch", "gymnasium", "mujoco", "sklearn", "lightgbm", "xgboost", "chronos"):
     try:
         print(f"  {m:10s} {importlib.import_module(m).__version__}")
     except Exception as e:
         print(f"  {m:10s} MISSING ({type(e).__name__}: {e})")
 EOF
-chmod -R go-rwx "$PROTORL_VENV" "$PROTORL_BASE/.uv-cache" "$PROTORL_BASE/.uv-python" 2>/dev/null || true
+chmod -R go-rwx "$PROTORL_VENV" "$PROTORL_BASE/.uv-cache" "$PROTORL_BASE/.uv-python" "$PROTORL_BASE/hf_cache" 2>/dev/null || true
 echo "environment ready at $PROTORL_VENV; next, on a GPU node: bash cluster/remote/verify_env.sh <free gpu index>"

@@ -4785,3 +4785,118 @@ Seeds 0–2, test worlds 41–45 (`results/x9/SUMMARY_dev.md`). Changes are rela
 - **Job lists.** S2's development list is split by robot (`s2_dev_ant_gpu.txt`, `s2_dev_cheetah_gpu.txt`, 90 runs
   each), because one list must be run by one runner only. The runs themselves are unchanged.
 - **Access.** The user, a CBS student, may use the grid for this project.
+
+## 2026-11-24 — S1–S10 as one unattended cluster run: every confirmation, selection rule and prediction fixed before any S run; VariBAD added
+
+- **Why.**
+  - The user will upload once, start everything on the CBS grid with one command, and retrieve the results when it
+    ends, with no check in between.
+  - So every choice a development round used to inform by hand is now a rule fixed here, and every confirmation is
+    pre-registered now, before any S run (development or confirmation).
+  - Runbook: `cluster/README.md`. Job lists: `configs/lanes/S_gpu.txt` (793 jobs) and `S_cpu.txt` (277), from
+    `scripts/make_s_jobs.py`.
+  - Grading runs at the end with whatever finished (`scripts/s_final_report.py`). A failed job is retried once, then
+    reported; it never blocks a grade.
+- **VariBAD, at the user's request (2026-11-24).**
+  - What: a faithful reimplementation of the authors' code (`agents/varibad_ppo.py`; github.com/lmzintgraf/varibad,
+    MIT), read for this and never run, as R7 did for HDPO.
+  - Settings: theirs for each robot (HalfCheetah and Ant configs), their budget of 1e8 frames, no tuning.
+  - Differences that our tasks force, stated in the module:
+    - the encoder's reward input and the decoder's target are the observed signal;
+    - the buffer holds 4M transitions;
+    - the task switches within the episode.
+  - Tests: on a toy task whose direction only the reward reveals, it comes within 25% of the expert that is told the
+    direction (`tests/test_varibad_ppo.py`).
+  - **Reproduction check (S2-R):** on its own benchmark (HalfCheetah-Dir, two 200-step rollouts per task, the reward
+    observed), seeds 0–2, VariBAD's second-rollout return must reach 80% of an expert's that is told the direction,
+    trained alike. If the check fails, VariBAD's results on our worlds are reported as a failed reproduction, not as
+    VariBAD.
+  - A method built for within-episode switches is not added: no published one could be confirmed with code that runs
+    on our stack. Our VariBAD-style agent already decodes within a window and takes its KL to the previous posterior,
+    which is that idea in spirit, and is described as ours.
+- **S1 confirmation** (`configs/s1/s1_confirm.yaml`; seeds 110–119; fresh tapes 80301 and 90301, never used).
+  - **Selection rule** (`--part select`, run when every development scoring job has finished):
+    - per robot, the training-filter warm-up (v1, v2) whose libraries reach the higher mean easy-world oracle return
+      over development seeds 0–2; ties go to v1;
+    - if that mean is below 60% of the labelled libraries' easy-world oracle (A5: 3,319; A2: 2,395), filter-free
+      training has failed on that robot. The confirmation then trains with the exact filter ("exact"; training only)
+      and still scores without privileges; this is disclosed.
+  - **Reference rules on the same tape:**
+    - the same libraries with the exact filter, formula stakes and true matching;
+    - A1/A2's method: labelled libraries, exact filter, formula stakes (`--part labelled`).
+  - **Learners on the same tape:** A5/A1/A2's learners (rescored), S2's tuned learners, and VariBAD.
+  - **Predictions** (paired over seeds, 95% t-intervals; hard worlds):
+    - **S1-1:** privilege-free SIW beats the best end-to-end learner (highest mean); the lower bound > 0. One test
+      per robot.
+    - **S1-2:** privilege-free SIW beats MAP and averaging over the same libraries and the same fitted filter (both
+      lower bounds > 0). One test per robot.
+  - **Reported:** what the privileges are worth; the easy worlds; the fitted filters; the estimated stakes; held-out
+    likelihood over R.
+- **S2 confirmation** (seeds 110–119, S1's frozen test tape).
+  - **Configurations:** each family uses the configuration chosen by the development rule of 2026-11-23
+    (`selected.json`).
+  - **Worlds:** HalfCheetah hard and A1's literature protocol; Ant hard and easy. Recurrent agents on HalfCheetah also
+    at 3× budget. VariBAD on every confirmation world.
+  - **Predictions** (SIW = A1/A2's method on the same tape):
+    - **S2-1** (each robot, hard): SIW beats the best tuned learner, VariBAD included (lower bound > 0).
+    - **S2-2** (HalfCheetah lit, Ant easy): no tuned learner beats SIW (every interval of SIW minus a learner reaches
+      0 or above).
+  - **Reported:** tuned against the previous setting (c0 in development); SAC against TD3; the 3× budget; the
+    reproduction check.
+- **S3** (`configs/s3/s3_protocol.yaml`, frozen now; no development round; seeds 110–119).
+  - **Worlds:** actuator reversal, friction × 0.2, hidden target speed (1.5 or 4.0 m/s, signal noise 1).
+  - **Design:** X3's labelled libraries and A5's learner budget.
+  - **Filters:** a learned dynamics filter (rev, fric) or the exact one (vel).
+  - **Rules:** κ chosen by development return; equal stakes.
+  - **Predictions** (the theory's):
+    - **S3-rev-1:** averaging stays trapped below 25% of the oracle, and SIW beats averaging (lower bound > 0).
+    - **S3-rev-2:** SIW reaches 80% of the oracle.
+    - **S3-fric:** SIW is not worse than averaging by more than 3% of the oracle (lower bound > −3% of the oracle).
+    - **S3-vel:** the best learner does not beat SIW (the upper bound of SIW minus it ≥ 0).
+- **S6** (`scripts/s6_ml_baselines.py`; the 2026-11-23 design, now frozen).
+  - **Methods and variants:**
+    - LightGBM with a censored pinball loss (3 variants);
+    - an LSTM with a censored Gaussian likelihood (2 variants);
+    - Chronos zero-shot (amazon/chronos-t5-small, 100 samples; recorded as unavailable if it cannot be installed).
+  - **Protocol:** R12's closed loop and temporal protocol, on S5's two fresh panels (the test) and R12's five
+    (reported). They pool series; ours does not. This is stated.
+  - **Checks:** no look-ahead, and only sales seen (both pass for the LightGBM loop).
+  - **Predictions** (cr 0.95, temporal, bootstrap over series):
+    - **S6-1:** on m5_fresh_items, ours beats the best ML baseline.
+    - **S6-2:** on m5_fresh_item_state, ours beats the best ML baseline.
+    - **S6-3:** on both fresh panels, ours beats the best of all baselines, classical and ML.
+- **S7** (`scripts/s7_regimes_on_forecaster.py`).
+  - **Choice rule:** the S6 method and variant with the lowest total first-half cost on m5_fresh_items at 0.95 (first
+    halves only).
+  - **Method:** its median is the level, with K-regime residual libraries and the stakes rule, K = 1 and 4.
+  - **Predictions** (m5_fresh_items, 0.95):
+    - **S7-1:** K = 4 beats K = 1.
+    - **S7-2:** K = 4 beats the forecaster's own quantile.
+- **S8** (`scripts/s8_explanations.py`; descriptive apart from S8-1).
+  - **Measures:**
+    - deletion ratios (named over random) and the stability of the named cases on consecutive days, for our orders
+      on both fresh panels;
+    - the same for LightGBM explained by TreeSHAP;
+    - case deletion in SIW against gradient × input in the belief network (HalfCheetah, A5's models).
+  - **S8-1:** the median deletion ratio of our orders is at least 5 on both fresh panels.
+  - A practitioner study is not included (ethics approval).
+- **S9:** as planned (runtime; the GPU benchmark on the cluster's GPUs).
+- **S10** (`scripts/s10_rerun.py`): the cluster's clean copy reruns:
+  - R12's Rossmann 0.95 cell (ours at α 0.3 and KM-SAA): each panel total must be within 0.1% of the stored one.
+    The largest per-series difference and the share of identical series are reported. Our EM is fitted in one batch
+    over the series, so floating-point differences between CPUs can move single series; a five-series check on the
+    laptop showed the batch matters (up to 3.3% on a series), while KM-SAA matched exactly;
+  - A2's hard-world rules for seeds 110–111: the drift is reported (another CPU; no tolerance claimed).
+- **S4** (the separation theorem) is analysis, not a cluster run.
+- **Tests** before this entry:
+  - every new module has unit tests; the full suite passes (61 tests);
+  - every experiment's chain ran end to end at smoke scale;
+  - the robot pipeline ran as one local job graph, development to confirmation to grading: 167 jobs, none failed
+    (results/*_smoke, not committed);
+  - the one-command launch was rehearsed against a local copy of the CBS layout with stand-in GPUs: upload, node
+    probe, runners pinned by UUID, the finishing step, the export with checksums, and the download.
+- **Engineering found by those rehearsals and fixed before this entry:**
+  - HalfCheetah's S2-2 lacked a SIW reference in A1's literature world (the labelled reference now also runs there);
+  - the launch script used bash-4 features and a fragile heredoc;
+  - S10's per-series tolerance was too strict for a batched EM on another CPU (now panel totals within 0.1%, see
+    above).

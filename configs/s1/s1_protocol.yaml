@@ -12,6 +12,8 @@ cheetah:
   worlds:
     easy: {sigma: 1.0, wrong_way: [1.0, 1.0]}
     hard: {sigma: 10.0, wrong_way: [1.0, 8.0]}             # the wrong way costs 8x when the direction is backward
+  reference_worlds:                                        # the labelled reference also runs here (S2's worlds)
+    lit: {sigma: 0.1, wrong_way: [1.0, 1.0]}               # A1's literature protocol
   steps: 600000                                            # the two libraries' total budget (M3; A5's learners)
   tapes: {test: {n: 100, seed: 80101}, dev: {n: 30, seed: 81000}, stakes: {n: 10, seed: 82000}, explore_seed: 83000}
   learners:                                                # trained earlier on seeds 110-119; scored again on S1's tape
