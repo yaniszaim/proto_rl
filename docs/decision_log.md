@@ -4643,3 +4643,129 @@ Seeds 0–2, test worlds 41–45 (`results/x9/SUMMARY_dev.md`). Changes are rela
   - We do not beat ProtoHedge everywhere: P-SPY was not met (+18 bp [−62, +104]).
   - We do not beat the delta hedge in the tail on real data: +9 bp [−83, +76]; in 2022–2024 the delta hedge has the lightest tail of all.
 - **Paper (additions only).** Red notes at the abstract's robot sentence and at "The gain does not rely on privileged information"; a paragraph "Information access" in the audit appendix. No word removed.
+
+## 2026-11-23 — S experiments: the move to the CBS GPUs, S1 and S2 development plans, S5 pre-registration, S9 plan (before any S run)
+
+- **Why.** The plan of 2026-11-22 (S1–S10) fixes the paper's remaining limitations.
+  - The user asked to run all of S1–S10 and decide how to split the papers afterwards.
+  - The runs use Columbia Business School's ResearchGrid (A40 and A100 GPUs), directly on GPU nodes, each job pinned
+    to one GPU by UUID.
+  - Designs for every step: `docs/s_experiments.md`. Runbook: `cluster/README.md`.
+- **Engineering (no change to any earlier experiment's design or code path).**
+  - **Device support** (`utils/device.py`):
+    - Networks train where `PROTORL_DEVICE` says; the default is the CPU. Environments, filters, replay buffers and
+      the rules stay on the CPU. Trained modules come back on the CPU.
+    - With the default, `td3_vec`, `rtd3` and `varibad_td3` give bit-identical parameters to the code before the
+      change: tiny trainings of each, including a case refresh, on the laptop
+      (`tests/test_device.py::test_reference_digests`).
+    - GPU runs are not bit-reproducible, so within an experiment every arm runs on the same kind of device. Every
+      record names its device.
+  - **Measured on the laptop, one thread:** a TD3 update takes 3.8 ms; an Ant-v5 step 0.28 ms; a HalfCheetah-v5 step
+    0.06 ms. A recurrent TD3 update takes about 120 ms and a VariBAD-style update about 145 ms (laptop under heavy
+    load). Network updates dominate training. The per-job speed-up and the number of jobs per GPU are measured on
+    the cluster (`scripts/gpu_bench.py`) before the first launch.
+  - **Job runner** (`scripts/lanes.py`):
+    - GPU pinning by UUID; per-job environment tokens.
+    - Dependencies (`AFTER=`): a scoring job waits for its training record; a job whose dependency fails, fails.
+    - Clean stops (SIGTERM is passed to jobs; a drain file); a header line in each job's log (time, host, GPU,
+      command).
+    - Default behaviour unchanged; self-tested.
+  - **Cluster tooling** (`cluster/`):
+    - Immutable code snapshots per commit, one shared private results tree (chmod 700).
+    - Upload refuses licensed and finance data.
+    - The GPU check runs again just before every launch, and the PID is verified before any stop.
+    - Package versions pinned to the laptop's (gymnasium 1.3.0, mujoco 3.17.0, torch 2.10.0, numpy 1.26.4, scipy
+      1.13.1).
+  - **New code:**
+    - `filters/switching_linear.py`: an EM-fitted switching linear regression. Tests recover the HalfCheetah and Ant
+      signal models from unlabelled sequences, and its filter equals the exact filter at the true parameters.
+    - `agents/sac_vec.py`: SAC around any deterministic actor. Tests: it learns a bandit with a network and with a
+      case library, and is deterministic on the CPU.
+    - Ant takes a fitted filter (`benchmarks/ant_dir.py`; default unchanged).
+    - `varibad_td3` takes a 2-D velocity (`n_vel`; the default is bit-identical).
+    - The full test suite passes: 56 tests, the 43 earlier ones and 13 new.
+- **S1 development plan** (seeds 0–2; `configs/s1/s1_protocol.yaml`, `scripts/s1_no_privilege.py`). The robots with
+  none of the audit's three privileges.
+  - **Libraries:** routed label-free training (M3), with the routing filter learned during training: EM on the
+    signals seen so far, refitted every 50k (HalfCheetah) or 100k (Ant) transitions, each refit aligned to the last.
+    Budgets as M3 and A2: 600k and 4M TD3 steps. Two warm-ups of the training filter: v1 fits after 10k random
+    transitions, v2 after 100k.
+  - **Scoring filter:** EM in each scored world on exploration with random blends of the libraries (E3).
+  - **Stakes from rewards:** each library acts alone; its reward rate in each fitted regime is weighted by smoothed
+    posteriors. Libraries are matched to regimes by these rates. k_i = (r_ii − max_j r_ji) / mean_i r_ii.
+  - **κ (and H on Ant)** maximise SIW's own development return in the scored world.
+  - **Reported in each world:**
+    - SIW (HalfCheetah over whole library actions, as M3; Ant horizon SIW, as A2), one-step SIW on Ant, MAP,
+      cost-sensitive MAP, the stakes blend and averaging, all without privileges;
+    - the same libraries with the exact filter, formula stakes and true matching (what the privileges are worth);
+    - the oracle;
+    - the fitted filters, estimated against formula stakes, held-out regime accuracy, and held-out likelihood for
+      R = 1–6 (the number of regimes is the one modelling choice left).
+  - **Earlier learners:** A5/A1/A2's learners, seeds 110–119, are scored on S1's tape. The belief learners keep the
+    exact belief.
+  - **What decides the confirmation's design:**
+    - whether filter-free label-free training makes running gaits, read from the libraries' oracle return (Ant
+      especially);
+    - which warm-up;
+    - how far the estimated stakes fall from the formula's;
+    - SIW's development return without privileges against with them.
+    - If filter-free training fails on a robot, the fallback is training with the exact filter and scoring without
+      privileges, disclosed as such.
+  - **Confirmation:** seeds 110–119 and a fresh tape, pre-registered after this round.
+  - **Compute:** 12 GPU training jobs and 12 CPU scoring jobs (`configs/lanes/s1_dev_*.txt`).
+- **S2 development plan** (seeds 0–2; `configs/s2/s2_protocol.yaml`, `scripts/s2_baselines.py`). Stronger robot
+  baselines, tuned as much as SIW is.
+  - **Six families:** the exact-belief network and case library with TD3 (as before) and with SAC; recurrent TD3;
+    VariBAD-style.
+  - **Robots:** HalfCheetah and Ant. These are the first meta-RL learners on Ant.
+  - **Five configurations each** (c0 = the setting used so far), hard world, budget 1: 180 GPU jobs. Recurrent agents
+    on HalfCheetah also at 3× at confirmation.
+  - **Selection:** the highest mean development return over the three seeds; ties go to the lower index.
+  - **Confirmation:** seeds 110–119 on S1's frozen test tape, paired with SIW. Pre-registered after this round.
+  - **Third-party methods wait for the user's permission.** Official VariBAD and one method built for within-episode
+    switches would break the standing rule that outside code is not executed. Otherwise they are reimplemented, as
+    HDPO was in R7.
+- **S5 pre-registration** (confirmatory; `scripts/s5_fresh_panel.py`). R12's frozen censored newsvendor on series no
+  experiment has scored (L10: R12's panels had all been used at 0.7, and its hypothesis came from R10's Rossmann trend).
+  - **Panels** (`results/s5/panels.json`, built before any cost was computed):
+    - m5_fresh_items: 300 'mid' + 300 'low' item × store series, R5's eligibility. Seed 3, sampled outside R4's
+      calibration items, R5's 600 and every item × state that R9 sampled. 1,594–1,941 days.
+    - m5_fresh_item_state: 600 item × state aggregates, R9's eligibility. Seed 4, sampled outside R9's 600 and
+      containing none of R4's or R5's series. 265–1,941 days.
+    - No overlap with any earlier panel (checked). The M5 store × department aggregates of R9 contain every item; no
+      M5 series is independent of everything seen, and the fresh panels avoid every scored series and every scored
+      aggregate of the same item and state.
+  - **Unchanged from R12** (r12_high_service.py's own functions, with only the loader and output folder pointed at
+    S5):
+    - ours (R9's v2, K = 4, the stakes rule, α ∈ {0.1, …, 0.9});
+    - the ablations at 0.95 (K = 1, averaging, MAP);
+    - the 66 baseline variants;
+    - critical ratios 0.7, 0.9, 0.95;
+    - the temporal protocol (primary), R8b (secondary) and hindsight (reported);
+    - bootstrap over series.
+  - **Predictions** (temporal protocol, ours = K = 4 with the stakes rule; "beats" means the 95% interval's lower bound
+    > 0):
+    - **S5-1 (primary).** m5_fresh_items, cr 0.95: ours beats the best baseline.
+    - **S5-2.** m5_fresh_item_state, cr 0.95: ours beats the best baseline.
+    - **S5-3.** On both fresh panels, ours' lead over the best baseline is larger at 0.95 than at 0.7.
+    - **S5-4 (regimes).** m5_fresh_items, cr 0.95: K = 4 beats K = 1.
+    - **S5-5 (rule).** On both fresh panels at 0.95, stakes is non-inferior to averaging (lower bound > −1%) and beats
+      MAP.
+  - **Expectation, written now from R12's M5 results** (not from the fresh panels):
+    - S5-1 likely: +11.5% [+5.5, +16.5] on R12's items.
+    - S5-2 likely but narrower: +3.6% [+1.6, +5.2].
+    - S5-3 likely: −0.2% and +0.3% at 0.7.
+    - S5-4 uncertain, more likely not met: +0.8% [−0.7, +2.2] and +0.9% [−0.3, +2.0] on R12's M5 panels (limitation
+      L3).
+    - S5-5 likely.
+  - **Reported without prediction:** every comparison at 0.7 and 0.9; R8b and hindsight; series-better counts;
+    averaging against the best baseline.
+  - **Checks before any run:** R12's checks (no look-ahead; only sales seen) for ours (each rule) and the baselines, on
+    12 random series of each fresh panel at 0.95 (`--check`). All passed on both panels, before any cost was computed.
+  - **Compute:** 60 runs of ours and 6 baseline jobs, about 30–60 CPU-hours (`configs/lanes/s5_cpu.txt`).
+- **S9 plan (descriptive, no prediction).** Time per decision of SIW and the fixed rules with the real libraries (both
+  robots, batches of 1 and 100), the newsvendor method's time and memory per series (100 and 1,000 series,
+  extrapolated to 50,000), and the GPU speed-up per job on each GPU type (`scripts/s9_runtime.py`,
+  `scripts/gpu_bench.py`).
+- **Not yet.** S3, S4, S6, S7, S8 and S10 are designed (`docs/s_experiments.md`). Each gets its own entry before any
+  of its runs.

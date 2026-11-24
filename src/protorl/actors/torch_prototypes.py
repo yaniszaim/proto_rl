@@ -113,7 +113,7 @@ class SingleLibraryActor(nn.Module):
 
     def forward(self, s: torch.Tensor, obs: torch.Tensor) -> torch.Tensor:
         xp = torch.cat([s, obs[:, :1]], dim=-1)
-        return self.lib(xp, torch.ones(len(s), 1, dtype=s.dtype))
+        return self.lib(xp, torch.ones(len(s), 1, dtype=s.dtype, device=s.device))
 
     def refresh_inputs(self, s: np.ndarray, obs: np.ndarray):
         return np.c_[s, obs[:, 0]], np.zeros(len(s), dtype=int)

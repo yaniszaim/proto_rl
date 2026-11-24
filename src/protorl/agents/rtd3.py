@@ -21,6 +21,8 @@ import torch
 from torch import nn
 from torch.nn.utils.rnn import pack_padded_sequence
 
+from ..utils.device import cpu_copy, soft_update, train_device
+
 
 @dataclass
 class RecTD3Config:
@@ -67,7 +69,7 @@ class Encoder(nn.Module):
         """Final state after `lengths[i]` left-aligned steps (zero state where the length is 0)."""
         B = x.shape[0]
         if int(lengths.max()) == 0:
-            return torch.zeros(1, B, self.gru.hidden_size)
+            return torch.zeros(1, B, self.gru.hidden_size, device=x.device)
         packed = pack_padded_sequence(self.inputs(x, a_prev), lengths.clamp(min=1).cpu(), batch_first=True,
                                       enforce_sorted=False)
         _, h = self.gru(packed)
@@ -114,8 +116,9 @@ class Replay:
         self.len = np.zeros(n_episodes, np.int64)          # transitions stored per episode
         self.horizon, self.n_ep = horizon, 0
 
-    def sample(self, rng, B: int, L: int, K: int):
-        """Windows [s, s+L) with burn-in [s-K, s) clipped at the episode start. Returns tensors."""
+    def sample(self, rng, B: int, L: int, K: int, device=None):
+        """Windows [s, s+L) with burn-in [s-K, s) clipped at the episode start. Returns tensors (on `device`; the
+        default leaves them on the CPU, as before)."""
         ok = np.flatnonzero(self.len >= L)
         e = ok[rng.integers(0, len(ok), B)]
         s = rng.integers(0, self.len[e] - L + 1)
@@ -134,8 +137,8 @@ class Replay:
             Ap[i] = self.prev_actions(ei, si, si + L + 1)
             Am[i] = self.Aa[ei, si:si + L]
             Cm[i] = self.C[ei, si:si + L]
-        T = lambda z: torch.as_tensor(z)
-        return T(Xb), T(Ab), torch.as_tensor(lengths), T(Xm), T(Ap), T(Am), T(Cm)
+        T = lambda z: torch.as_tensor(z, device=device)
+        return T(Xb), T(Ab), torch.as_tensor(lengths, device=device), T(Xm), T(Ap), T(Am), T(Cm)
 
     def prev_actions(self, e: int, a: int, b: int):
         """a_{t-1} for t in [a, b), zero at t = 0."""
@@ -154,9 +157,11 @@ def states(enc: Encoder, Xb, Ab, lengths, Xm, Ap):
 
 
 def train_rtd3(reset, observe, step, A: int, a_max: float, cfg: RecTD3Config, seed: int, eval_fn=None, log=None):
-    """Returns (actor, info). The actor is a RecActor; use RecActor.step for rollouts."""
+    """Returns (actor, info). The actor is a RecActor; use RecActor.step for rollouts. The networks train on
+    utils.device.train_device(); the actor is returned on the CPU."""
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
+    dev = train_device()
     n, H = cfg.n_env, cfg.horizon
     state = reset(n, rng)
     x = observe(state)
@@ -174,8 +179,9 @@ def train_rtd3(reset, observe, step, A: int, a_max: float, cfg: RecTD3Config, se
             a = rng.uniform(-a_max, a_max, (n, A))
         else:
             with torch.no_grad():
-                at, h = actor.step(torch.as_tensor(x, dtype=torch.float32), torch.as_tensor(a_prev), h)
-            a = np.clip(at.numpy() + rng.normal(0, cfg.expl_noise * a_max, (n, A)), -a_max, a_max)
+                at, h = actor.step(torch.as_tensor(x, dtype=torch.float32, device=dev),
+                                   torch.as_tensor(a_prev, device=dev), h)
+            a = np.clip(at.cpu().numpy() + rng.normal(0, cfg.expl_noise * a_max, (n, A)), -a_max, a_max)
         state, cost = step(state, a, rng)
         x = observe(state)
         buf.Aa[ep, t_ep], buf.C[ep, t_ep], buf.X[ep, t_ep + 1] = a, cost, x
@@ -195,8 +201,8 @@ def train_rtd3(reset, observe, step, A: int, a_max: float, cfg: RecTD3Config, se
             m = buf.X[:buf.n_ep].reshape(-1, d)
             m = m[np.abs(m).sum(1) > 0]
             mean, std = m.mean(0), m.std(0) + 1e-6
-            actor = RecActor(d, A, a_max, cfg.hidden, cfg.rnn_hidden, mean, std)
-            critic = RecCritic(d, A, cfg.hidden, cfg.rnn_hidden, mean, std)
+            actor = RecActor(d, A, a_max, cfg.hidden, cfg.rnn_hidden, mean, std).to(dev)
+            critic = RecCritic(d, A, cfg.hidden, cfg.rnn_hidden, mean, std).to(dev)
             actor_t, critic_t = copy.deepcopy(actor), copy.deepcopy(critic)
             opt_a = torch.optim.Adam(actor.parameters(), lr=cfg.lr_actor)
             opt_c = torch.optim.Adam(critic.parameters(), lr=cfg.lr_critic)
@@ -204,7 +210,7 @@ def train_rtd3(reset, observe, step, A: int, a_max: float, cfg: RecTD3Config, se
         if actor is None:
             continue
         for _ in range(cfg.updates_per_step):
-            Xb, Ab, lens, Xm, Ap, Am, Cm = buf.sample(rng, cfg.batch_seqs, cfg.seq_len, cfg.burn_in)
+            Xb, Ab, lens, Xm, Ap, Am, Cm = buf.sample(rng, cfg.batch_seqs, cfg.seq_len, cfg.burn_in, device=dev)
             with torch.no_grad():
                 Ht = states(critic_t.enc, Xb, Ab, lens, Xm, Ap)            # (B, L+1, H)
                 Hat = states(actor_t.enc, Xb, Ab, lens, Xm, Ap)
@@ -224,11 +230,10 @@ def train_rtd3(reset, observe, step, A: int, a_max: float, cfg: RecTD3Config, se
                 opt_a.zero_grad(); loss_a.backward(); opt_a.step()
                 with torch.no_grad():
                     for net, tgt in ((actor, actor_t), (critic, critic_t)):
-                        for p, pt in zip(net.parameters(), tgt.parameters()):
-                            pt.mul_(1 - cfg.polyak).add_(cfg.polyak * p)
+                        soft_update(net, tgt, cfg.polyak, dev)
         if eval_fn is not None and steps % cfg.eval_every < n:
-            val = float(eval_fn(actor))
+            val = float(eval_fn(cpu_copy(actor, dev)))
             hist.append({"steps": steps, "eval": val, "secs": time.time() - t0})
             if log:
                 log(f"    step {steps:7d}  eval {val:.2f}  ({time.time() - t0:.0f}s)")
-    return actor, {"history": hist, "secs": time.time() - t0, "updates": n_up}
+    return actor.cpu(), {"history": hist, "secs": time.time() - t0, "updates": n_up}

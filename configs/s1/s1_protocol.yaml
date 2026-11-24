@@ -1,0 +1,55 @@
+# S1 development draft, written 2026-11-23 before any S1 run: the robots with none of the three privileges of the
+# 2026-11-18 audit (regime labels in training, the exact filter, stakes read from the reward formula).
+# Development on seeds 0-2 only (development tapes below). A frozen copy with the confirmation seeds and fresh tapes is
+# pre-registered in docs/decision_log.md before any confirmatory run; this file is not used for confirmation.
+#
+# Each robot inherits its frozen protocol (A5's HalfCheetah, A2's Ant): world, TD3 settings, 32 projected cases per
+# library, case refresh at 25/50/75%, velocity models, kappa grid, SIW grid, horizons. Only what S1 changes is here.
+cheetah:
+  base: configs/a5/x3_protocol.yaml
+  R: 2
+  train_world: {sigma: 1.0, wrong_way: [1.0, 1.0]}        # M3: label-free training needs fast identification
+  worlds:
+    easy: {sigma: 1.0, wrong_way: [1.0, 1.0]}
+    hard: {sigma: 10.0, wrong_way: [1.0, 8.0]}             # the wrong way costs 8x when the direction is backward
+  steps: 600000                                            # the two libraries' total budget (M3; A5's learners)
+  tapes: {test: {n: 100, seed: 80101}, dev: {n: 30, seed: 81000}, stakes: {n: 10, seed: 82000}, explore_seed: 83000}
+  learners:                                                # trained earlier on seeds 110-119; scored again on S1's tape
+    mlp_belief: {path: "results/a5/x3c/models/mlp_belief_s{seed}.pt", kind: belief, worlds: [hard]}
+    single_library: {path: "results/a5/x3c/models/single_library_s{seed}.pt", kind: belief, worlds: [hard]}
+    rnn_td3: {path: "results/a1/hard/models/rnn_td3_hard_u1_s{seed}.pt", kind: recurrent, worlds: [hard]}
+    varibad: {path: "results/a1/hard/models/varibad_hard_w16_s{seed}.pt", kind: recurrent, worlds: [hard]}
+ant:
+  base: configs/a2/ant_protocol.yaml
+  R: 4
+  train_world: {sigma: 1.0, wrong_way: [1.0, 1.0, 1.0, 1.0]}
+  worlds:
+    easy: {sigma: 1.0, wrong_way: [1.0, 1.0, 1.0, 1.0]}
+    hard: {sigma: 5.0, wrong_way: [1.0, 8.0, 1.0, 1.0]}    # running +x costs 8x when the direction is -x
+  steps: 4000000                                           # the four libraries' total budget (A2's learners)
+  tapes: {test: {n: 100, seed: 90101}, dev: {n: 20, seed: 91000}, stakes: {n: 8, seed: 92000}, explore_seed: 93000}
+  learners:
+    mlp_belief: {path: "results/a2_confirm/models/e2e_mlp_belief_{world}_s{seed}.pt", kind: belief, worlds: [easy, hard]}
+    single_library: {path: "results/a2_confirm/models/e2e_single_library_{world}_s{seed}.pt", kind: belief, worlds: [easy, hard]}
+
+# The filter learned during training: EM on the signals seen so far, refitted as the libraries learn, each refit
+# aligned to the previous one so that library i keeps its regime. Before the first fit the belief stays uniform.
+tracker:
+  variants:
+    v1: {first_fit: 10000}          # transitions of random actions before the first fit (TD3's own warm-up)
+    v2: {first_fit: 100000}         # a longer random warm-up, for robots that barely move under random torques
+  refit_every: {cheetah: 50000, ant: 100000}
+  window_episodes: 40
+  n_init: 2
+  max_iter: 60
+
+# The filter used for scoring, fitted in each scored world from exploration with random blends of the libraries
+# (E3's design), with the number of regimes fixed to the number of libraries; held-out likelihood over R is a check.
+fit: {episodes: 30, val_episodes: 10, n_init: 5, redraw: 50, noise: 0.1, max_iter: 200, select_R: [1, 2, 3, 4, 5, 6]}
+
+# Stakes from data: each library acts alone; its reward rate in each fitted regime is weighted by the smoothed regime
+# posteriors of the fitted filter. Libraries are matched to regimes by those rates (never by labels), and
+# k_i = (r_ii - max_{j != i} r_ji) / mean_i r_ii, the reward formula's regret 1 + w_i in units of the right gait's rate.
+stakes: {floor: 0.05}
+
+seeds: [0, 1, 2]

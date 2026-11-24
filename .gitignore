@@ -57,3 +57,10 @@ protohedge-main/
 .ph_pkg/
 results/**/tf_cache/
 results/x9/locks/
+
+# CBS cluster: local state of cluster/cbs.sh, drain files, smoke runs
+cluster/.current_version
+cluster/.downloads/
+configs/lanes/*.stop
+results/*_smoke/
+results/**/*.tmp

@@ -1,0 +1,13 @@
+# S1 development: scoring (CPU), each after its training record exists
+results/s1/dev/ant/done/rules_v1_s0.json AFTER=results/s1/dev/ant/done/train_v1_s0.json PROTORL_DEVICE=cpu python scripts/s1_no_privilege.py --robot ant --part rules --seed 0 --variant v1
+results/s1/dev/ant/done/rules_v1_s1.json AFTER=results/s1/dev/ant/done/train_v1_s1.json PROTORL_DEVICE=cpu python scripts/s1_no_privilege.py --robot ant --part rules --seed 1 --variant v1
+results/s1/dev/ant/done/rules_v1_s2.json AFTER=results/s1/dev/ant/done/train_v1_s2.json PROTORL_DEVICE=cpu python scripts/s1_no_privilege.py --robot ant --part rules --seed 2 --variant v1
+results/s1/dev/ant/done/rules_v2_s0.json AFTER=results/s1/dev/ant/done/train_v2_s0.json PROTORL_DEVICE=cpu python scripts/s1_no_privilege.py --robot ant --part rules --seed 0 --variant v2
+results/s1/dev/ant/done/rules_v2_s1.json AFTER=results/s1/dev/ant/done/train_v2_s1.json PROTORL_DEVICE=cpu python scripts/s1_no_privilege.py --robot ant --part rules --seed 1 --variant v2
+results/s1/dev/ant/done/rules_v2_s2.json AFTER=results/s1/dev/ant/done/train_v2_s2.json PROTORL_DEVICE=cpu python scripts/s1_no_privilege.py --robot ant --part rules --seed 2 --variant v2
+results/s1/dev/cheetah/done/rules_v1_s0.json AFTER=results/s1/dev/cheetah/done/train_v1_s0.json PROTORL_DEVICE=cpu python scripts/s1_no_privilege.py --robot cheetah --part rules --seed 0 --variant v1
+results/s1/dev/cheetah/done/rules_v1_s1.json AFTER=results/s1/dev/cheetah/done/train_v1_s1.json PROTORL_DEVICE=cpu python scripts/s1_no_privilege.py --robot cheetah --part rules --seed 1 --variant v1
+results/s1/dev/cheetah/done/rules_v1_s2.json AFTER=results/s1/dev/cheetah/done/train_v1_s2.json PROTORL_DEVICE=cpu python scripts/s1_no_privilege.py --robot cheetah --part rules --seed 2 --variant v1
+results/s1/dev/cheetah/done/rules_v2_s0.json AFTER=results/s1/dev/cheetah/done/train_v2_s0.json PROTORL_DEVICE=cpu python scripts/s1_no_privilege.py --robot cheetah --part rules --seed 0 --variant v2
+results/s1/dev/cheetah/done/rules_v2_s1.json AFTER=results/s1/dev/cheetah/done/train_v2_s1.json PROTORL_DEVICE=cpu python scripts/s1_no_privilege.py --robot cheetah --part rules --seed 1 --variant v2
+results/s1/dev/cheetah/done/rules_v2_s2.json AFTER=results/s1/dev/cheetah/done/train_v2_s2.json PROTORL_DEVICE=cpu python scripts/s1_no_privilege.py --robot cheetah --part rules --seed 2 --variant v2

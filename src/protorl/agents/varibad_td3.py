@@ -23,6 +23,7 @@ import numpy as np
 import torch
 from torch import nn
 
+from ..utils.device import cpu_copy, soft_update, train_device
 from .rtd3 import Encoder, Replay
 
 
@@ -120,10 +121,12 @@ def gauss_kl(mu, lv, mu_p, lv_p):
 
 
 def train_varibad_td3(reset, observe, step, A: int, a_max: float, cfg: VariBADConfig, seed: int, n_obs: int,
-                      eval_fn=None, log=None):
-    """x columns: [observation (n_obs), previous velocity, previous signal]. Returns (actor, info)."""
+                      eval_fn=None, log=None, n_vel: int = 1):
+    """x columns: [observation (n_obs), previous velocity (n_vel: 1 on HalfCheetah, 2 on Ant), previous signal].
+    Returns (actor, info). The networks train on utils.device.train_device(); the actor is returned on the CPU."""
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
+    dev = train_device()
     n, H = cfg.n_env, cfg.horizon
     state = reset(n, rng)
     x = observe(state)
@@ -139,15 +142,16 @@ def train_varibad_td3(reset, observe, step, A: int, a_max: float, cfg: VariBADCo
     steps, t_ep, n_up, hist, t0 = 0, 0, 0, [], time.time()
     L, k = cfg.seq_len, cfg.window
     idx = torch.arange(L)
-    band = ((idx[:, None] - idx[None]).abs() <= k).float()                              # (t, i) pairs decoded
+    band = ((idx[:, None] - idx[None]).abs() <= k).float().to(dev)                      # (t, i) pairs decoded
     vae_log = []
     while steps + n <= cfg.total_steps:
         if actor is None:
             a = rng.uniform(-a_max, a_max, (n, A))
         else:
             with torch.no_grad():
-                at, h = actor.step(torch.as_tensor(x, dtype=torch.float32), torch.as_tensor(a_prev), h)
-            a = np.clip(at.numpy() + rng.normal(0, cfg.expl_noise * a_max, (n, A)), -a_max, a_max)
+                at, h = actor.step(torch.as_tensor(x, dtype=torch.float32, device=dev),
+                                   torch.as_tensor(a_prev, device=dev), h)
+            a = np.clip(at.cpu().numpy() + rng.normal(0, cfg.expl_noise * a_max, (n, A)), -a_max, a_max)
         state, cost = step(state, a, rng)
         x = observe(state)
         buf.Aa[ep, t_ep], buf.C[ep, t_ep], buf.X[ep, t_ep + 1] = a, cost, x
@@ -171,8 +175,9 @@ def train_varibad_td3(reset, observe, step, A: int, a_max: float, cfg: VariBADCo
             belief = BeliefEncoder(d, A, cfg.rnn_hidden, cfg.latent, mean, std)
             actor = VariBADActor(belief, n_obs, A, a_max, cfg.hidden)
             critic = BeliefCritic(n_obs, cfg.latent, A, cfg.hidden)
-            decoder = nn.Sequential(nn.Linear(n_obs + A + 1 + cfg.latent, cfg.dec_hidden), nn.ReLU(),
+            decoder = nn.Sequential(nn.Linear(n_obs + A + n_vel + cfg.latent, cfg.dec_hidden), nn.ReLU(),
                                     nn.Linear(cfg.dec_hidden, cfg.dec_hidden), nn.ReLU(), nn.Linear(cfg.dec_hidden, 1))
+            actor, critic, decoder = actor.to(dev), critic.to(dev), decoder.to(dev)     # belief moves with the actor
             actor_t, critic_t = copy.deepcopy(actor), copy.deepcopy(critic)
             opt_a = torch.optim.Adam(actor.head.parameters(), lr=cfg.lr_actor)
             opt_c = torch.optim.Adam(critic.parameters(), lr=cfg.lr_critic)
@@ -181,15 +186,16 @@ def train_varibad_td3(reset, observe, step, A: int, a_max: float, cfg: VariBADCo
         if actor is None:
             continue
         for _ in range(cfg.updates_per_step):
-            Xb, Ab, lens, Xm, Ap, Am, Cm = buf.sample(rng, cfg.batch_seqs, L, cfg.burn_in)
+            Xb, Ab, lens, Xm, Ap, Am, Cm = buf.sample(rng, cfg.batch_seqs, L, cfg.burn_in, device=dev)
             B = Xm.shape[0]
             # --- VAE: posterior after each step t decodes the signals of transitions i with |i - t| <= window
             mu, lv, mu_p, lv_p = actor.belief.window(Xb, Ab, lens, Xm, Ap)              # (B, L+1, latent)
             mz = mu[:, :L] + torch.randn_like(mu[:, :L]) * (0.5 * lv[:, :L]).exp()      # samples for t in [s, s+L)
             o_i = actor.obs_part(Xm[:, :L])                                             # transitions i in [s, s+L)
-            v_i = ((Xm[:, 1:, -2] - actor.belief.enc.mean[-2]) / actor.belief.enc.std[-2])[..., None]
+            enc_ = actor.belief.enc
+            v_i = (Xm[:, 1:, -1 - n_vel:-1] - enc_.mean[-1 - n_vel:-1]) / enc_.std[-1 - n_vel:-1]   # (B, L, n_vel)
             y_i = (Xm[:, 1:, -1] - y_mean) / y_std                                      # (B, L)
-            inp = torch.cat([o_i, Am, v_i], -1)                                         # (B, L, n_obs + A + 1)
+            inp = torch.cat([o_i, Am, v_i], -1)                                         # (B, L, n_obs + A + n_vel)
             pair = torch.cat([inp[:, None].expand(B, L, L, inp.shape[-1]), mz[:, :, None].expand(B, L, L, cfg.latent)], -1)
             pred = decoder(pair).squeeze(-1)                                            # (B, t, i)
             rec = (0.5 * (pred - y_i[:, None]) ** 2 * band).sum(-1)                     # (B, t)
@@ -216,13 +222,12 @@ def train_varibad_td3(reset, observe, step, A: int, a_max: float, cfg: VariBADCo
                 opt_a.zero_grad(); loss_a.backward(); opt_a.step()
                 with torch.no_grad():
                     for net, tgt in ((actor, actor_t), (critic, critic_t)):
-                        for p, pt in zip(net.parameters(), tgt.parameters()):
-                            pt.mul_(1 - cfg.polyak).add_(cfg.polyak * p)
+                        soft_update(net, tgt, cfg.polyak, dev)
             if n_up % 1000 == 0:
                 vae_log.append({"updates": n_up, "rec": float(rec.mean() / band.sum(-1).mean()), "kl": float(kl.mean())})
         if eval_fn is not None and steps % cfg.eval_every < n:
-            val = float(eval_fn(actor))
+            val = float(eval_fn(cpu_copy(actor, dev)))
             hist.append({"steps": steps, "eval": val, "secs": time.time() - t0})
             if log:
                 log(f"    step {steps:7d}  eval {val:.2f}  ({time.time() - t0:.0f}s)")
-    return actor, {"history": hist, "secs": time.time() - t0, "updates": n_up, "vae": vae_log}
+    return actor.cpu(), {"history": hist, "secs": time.time() - t0, "updates": n_up, "vae": vae_log}

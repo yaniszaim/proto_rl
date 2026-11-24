@@ -65,6 +65,18 @@ def filter_update(cfg: AntDir, b: np.ndarray, v: np.ndarray, y: np.ndarray) -> n
     return q @ cfg.T_arr
 
 
+def fitted_update(tracker, b: np.ndarray, v: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """The filter under a fitted signal model (plan S1): y | regime i ~ N(w_i . v + d_i, sigma^2), switching matrix T
+    (filters/switching_linear.SwitchingLinear.as_tracker)."""
+    W, d, T = (np.asarray(tracker[k], dtype=float) for k in ("W", "d", "T"))
+    ll = -0.5 * ((y[:, None] - v @ W.T - d[None]) / float(tracker["sigma"])) ** 2
+    logq = np.log(np.clip(b, 1e-300, None)) + ll
+    logq -= logq.max(1, keepdims=True)
+    q = np.exp(logq)
+    q /= q.sum(1, keepdims=True)
+    return q @ T
+
+
 def make_env():
     import gymnasium as gym
     return gym.make("Ant-v5", terminate_when_unhealthy=False, include_cfrc_ext_in_observation=False)
@@ -79,6 +91,7 @@ class AntBatch:
         self.obs = np.zeros((n, OBS_DIM))
         self.z = np.zeros(n, dtype=np.int64)
         self.b = np.full((n, cfg.R), 1.0 / cfg.R)
+        self.tracker = None           # a fitted model (W, d, sigma, T) replaces the exact filter when set (S1)
 
     def reset(self, seeds, z0, b0=None):
         self.obs = np.stack([e.reset(seed=int(s))[0] for e, s in zip(self.envs, seeds)])
@@ -98,7 +111,7 @@ class AntBatch:
         progress = np.where(progress >= 0, progress, np.asarray(self.cfg.wrong_way)[self.z] * progress)
         reward = progress + rest
         y = (v * self.cfg.dirs[self.z]).sum(1) + self.cfg.sigma * eps
-        self.b = filter_update(self.cfg, self.b, v, y)
+        self.b = filter_update(self.cfg, self.b, v, y) if self.tracker is None else fitted_update(self.tracker, self.b, v, y)
         if not fixed and switch_u is not None:
             self.z = switch(self.cfg, self.z, switch_u, jump_u)
         return reward, v, y
@@ -135,10 +148,12 @@ def make_ant_tape(cfg: AntDir, n: int, seed: int, regime: int | None = None) -> 
     return AntTape(reset_seeds=rng.integers(0, 2**31 - 1, n), z=z, eps=rng.normal(0, 1, (cfg.horizon, n)))
 
 
-def ant_rollout(cfg: AntDir, tape: AntTape, policy, oracle: bool = False, batch: AntBatch | None = None):
+def ant_rollout(cfg: AntDir, tape: AntTape, policy, oracle: bool = False, batch: AntBatch | None = None,
+                tracker=None):
     """Undiscounted return per episode. policy(obs, b) -> torques (n, 8), or policy(obs, b, z) with oracle=True. The
-    belief starts uniform."""
+    belief starts uniform. `tracker`: a fitted signal model used instead of the exact filter (S1)."""
     batch = batch or AntBatch(cfg, tape.n)
+    batch.tracker = tracker
     obs = batch.reset(tape.reset_seeds, tape.z[0])
     ret = np.zeros(tape.n)
     for t in range(cfg.horizon):

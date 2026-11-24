@@ -16,6 +16,8 @@ import numpy as np
 import torch
 from torch import nn
 
+from ..utils.device import cpu_copy, soft_update, train_device
+
 
 @dataclass
 class VecTD3Config:
@@ -75,7 +77,7 @@ class CasePolicy(nn.Module):
         self.a_max, self.tau = float(a_max), float(tau)
 
     def forward(self, o):
-        return self.lib(o, torch.ones(len(o), 1, dtype=o.dtype))[:, None]
+        return self.lib(o, torch.ones(len(o), 1, dtype=o.dtype, device=o.device))[:, None]
 
     def rebuilt(self, cases: np.ndarray) -> "CasePolicy":
         """A copy with new cases, initialised with this policy's actions there (the policy is kept)."""
@@ -123,9 +125,12 @@ class ProjectedCasePolicy(nn.Module):
 
 def train_td3_vec(reset, observe, step, make_actor, A: int, a_max: float, cfg: VecTD3Config, seed: int,
                   eval_fn=None, log=None):
-    """Returns (actor, history). `make_actor(obs_sample)` builds the actor from warm-up observations."""
+    """Returns (actor, history). `make_actor(obs_sample)` builds the actor from warm-up observations. The networks
+    train on utils.device.train_device() (the CPU unless PROTORL_DEVICE says otherwise); the actor is returned on the
+    CPU."""
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
+    dev = train_device()
     n = cfg.n_env
     state = reset(n, rng)
     obs = observe(state)
@@ -142,7 +147,7 @@ def train_td3_vec(reset, observe, step, make_actor, A: int, a_max: float, cfg: V
             a = rng.uniform(-a_max, a_max, (n, A))
         else:
             with torch.no_grad():
-                a = actor(torch.as_tensor(obs, dtype=torch.float32)).numpy()
+                a = actor(torch.as_tensor(obs, dtype=torch.float32, device=dev)).cpu().numpy()
             a = np.clip(a + rng.normal(0, cfg.expl_noise * a_max, a.shape), -a_max, a_max)
         state, cost = step(state, a, rng)
         obs2 = observe(state)
@@ -154,9 +159,9 @@ def train_td3_vec(reset, observe, step, make_actor, A: int, a_max: float, cfg: V
             state, t_ep = reset(n, rng), 0
             obs = observe(state)
         if actor is None and ptr >= cfg.warmup:
-            actor = make_actor(O[:ptr])
+            actor = make_actor(O[:ptr]).to(dev)
             actor_t = copy.deepcopy(actor)
-            critic = Critic(d, A, cfg.hidden)
+            critic = Critic(d, A, cfg.hidden).to(dev)
             critic_t = copy.deepcopy(critic)
             opt_a = torch.optim.Adam(actor.parameters(), lr=cfg.lr_actor)
             opt_c = torch.optim.Adam(critic.parameters(), lr=cfg.lr_critic)
@@ -166,18 +171,20 @@ def train_td3_vec(reset, observe, step, make_actor, A: int, a_max: float, cfg: V
             refresh.pop(0)
             from ..actors import extract_medoids
             recent = O[max(0, ptr - cfg.refresh_window):ptr].astype(float)
+            actor = actor.cpu()                                     # rebuilding reads the cases as arrays
             if hasattr(actor, "refresh_cases"):                     # several libraries, each refreshed on its own data
                 actor = actor.refresh_cases(recent, seed + ptr, extract_medoids)
             else:
                 z = (recent - recent.mean(0)) / (recent.std(0) + 1e-8)
                 K = actor.lib.states.shape[1] if isinstance(actor, CasePolicy) else len(actor.cases)
                 actor = actor.rebuilt(recent[extract_medoids(z, K, seed=seed + ptr)])
+            actor = actor.to(dev)
             actor_t = copy.deepcopy(actor)
             opt_a = torch.optim.Adam(actor.parameters(), lr=cfg.lr_actor)
         for _ in range(n):                                         # one update per transition
             idx = rng.integers(0, ptr, cfg.batch)
-            o, aa = torch.as_tensor(O[idx]), torch.as_tensor(Aa[idx])
-            r, o2 = -torch.as_tensor(C[idx]), torch.as_tensor(O2[idx])
+            o, aa = torch.as_tensor(O[idx], device=dev), torch.as_tensor(Aa[idx], device=dev)
+            r, o2 = -torch.as_tensor(C[idx], device=dev), torch.as_tensor(O2[idx], device=dev)
             with torch.no_grad():
                 noise = (torch.randn_like(aa) * cfg.policy_noise * a_max).clamp(-cfg.noise_clip * a_max, cfg.noise_clip * a_max)
                 a2 = (actor_t(o2) + noise).clamp(-a_max, a_max)
@@ -192,11 +199,10 @@ def train_td3_vec(reset, observe, step, make_actor, A: int, a_max: float, cfg: V
                 opt_a.zero_grad(); loss_a.backward(); opt_a.step()
                 with torch.no_grad():
                     for net, tgt in ((actor, actor_t), (critic, critic_t)):
-                        for p, pt in zip(net.parameters(), tgt.parameters()):
-                            pt.mul_(1 - cfg.polyak).add_(cfg.polyak * p)
+                        soft_update(net, tgt, cfg.polyak, dev)
         if eval_fn is not None and ptr % cfg.eval_every < n:
-            val = float(eval_fn(actor))
+            val = float(eval_fn(cpu_copy(actor, dev)))
             hist.append({"steps": ptr, "eval": val, "secs": time.time() - t0})
             if log:
                 log(f"    step {ptr:7d}  eval {val:.2f}  ({time.time() - t0:.0f}s)")
-    return actor, {"history": hist, "secs": time.time() - t0, "updates": n_up}
+    return actor.cpu(), {"history": hist, "secs": time.time() - t0, "updates": n_up}

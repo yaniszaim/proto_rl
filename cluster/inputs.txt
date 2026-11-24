@@ -1,0 +1,24 @@
+# Existing results the S experiments read (trained models, tapes, frozen choices), uploaded once into the shared
+# results tree on CBS by `cluster/cbs.sh upload --inputs`. One path per line, relative to the repository.
+# Nothing licensed and nothing derived from SPY or WRDS: the finance folders (x*, r1, r3, r11, d3*) are never listed,
+# and cbs.sh refuses any path under them.
+results/x3
+results/x3b
+results/x3c
+results/x3d
+results/a5
+results/a1
+results/m3_confirm
+results/m3_dev
+results/e3
+results/a2_confirm
+results/a2_dev
+results/a6_netlib
+results/bl_dev
+results/r12
+results/r9
+results/r5c
+results/r5d
+results/r4c
+data_public/m5
+data_public/newsvendor
