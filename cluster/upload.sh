@@ -23,7 +23,7 @@ if [ -n "$(git status --porcelain -- "${CODE_ITEMS[@]}")" ]; then
 fi
 stage=$(mktemp -d); trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/code/$v" "$stage/results" "$stage/data_public" "$stage/runs" "$stage/exports" "$stage/venv"
-rsync -a --exclude '__pycache__/' --exclude '.DS_Store' --exclude '*.pyc' --exclude '*.stop' "${CODE_ITEMS[@]}" "$stage/code/$v/"
+rsync -a --exclude '__pycache__/' --exclude '.DS_Store' --exclude '*.pyc' --exclude '*.stop' --exclude '.last_upload' --exclude '.downloads/' "${CODE_ITEMS[@]}" "$stage/code/$v/"
 ln -s ../../results "$stage/code/$v/results"
 ln -s ../../data_public "$stage/code/$v/data_public"
 if [ "$inputs" = 1 ]; then
