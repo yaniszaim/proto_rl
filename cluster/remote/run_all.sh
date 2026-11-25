@@ -87,11 +87,15 @@ echo "jobs per GPU: $per_gpu"
 group="$PROTORL_BASE/runs/$(date +%Y%m%d-%H%M%S)-S_all"
 mkdir -p "$group/lists"; chmod 700 "$group"; echo "$version" > "$group/version.txt"
 [ "$lists" = S_smoke ] && touch "$group/smoke"
-split() {  # split <list> <n> <prefix>: job lines dealt round-robin into n parts
-  awk -v n="$2" -v p="$3" 'BEGIN{i=0} /^#/ || /^$/ {next} {print > (p "." (i % n) ".txt"); i++}' "$1"
+split() {  # split <list> <prefix> <weight> ...: job lines dealt in turn to the parts, in proportion to the weights
+  local list="$1" prefix="$2"; shift 2
+  awk -v w="$*" -v p="$prefix" 'BEGIN { n = split(w, W, " "); m = 0
+      for (j = 1; j <= n; j++) for (k = 0; k < W[j]; k++) C[m++] = j - 1; i = 0 }
+    /^#/ || /^$/ { next } { print > (p "." C[i % m] ".txt"); i++ }' "$list"
 }
-split "$gl" ${#GI[@]} "$group/lists/S_gpu"
-split "$cl" ${#NODE[@]} "$group/lists/S_cpu"
+# GPU jobs in proportion to each node's free GPUs (a 7-GPU node gets 7 of every 8 jobs); CPU jobs evenly
+split "$gl" "$group/lists/S_gpu" $(for i in "${GI[@]}"; do printf '%s ' "${NG[$i]}"; done)
+split "$cl" "$group/lists/S_cpu" $(for i in "${!NODE[@]}"; do printf '1 '; done)
 echo "plan: GPU runners on $(for i in "${GI[@]}"; do printf '%s ' "${NODE[$i]}"; done)($per_gpu jobs per GPU), CPU runners on ${NODE[*]}; group $group"
 [ "$dry" = 1 ] && { echo "dry run: nothing started"; exit 0; }
 start_runner() {  # start_runner <node> <list> <kind> <lanes args...>
