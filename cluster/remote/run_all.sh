@@ -125,7 +125,9 @@ for i in "${!NODE[@]}"; do
   start_runner "${NODE[$i]}" "$group/lists/S_cpu.$i.txt" cpu --workers "$w"
 done
 on_node "${NODE[0]}" bash -s -- "$code" "$group" <<'EOS'
-cd "$1" && nohup bash cluster/remote/finish.sh "$2" > "$2/finish.out" 2>&1 < /dev/null &
+cd "$1" || exit 1
+# only the nohup command goes to the background, with its own redirections: nothing keeps this SSH session open
+nohup bash cluster/remote/finish.sh "$2" > "$2/finish.out" 2>&1 < /dev/null &
 EOS
 cat <<EOF
 
