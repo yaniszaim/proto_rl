@@ -53,7 +53,7 @@ A = 6
 
 
 def write_atomic(path: Path, obj) -> None:
-    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp = path.with_suffix(path.suffix + f".{os.getpid()}.tmp")         # one temporary file per process
     tmp.write_text(json.dumps(obj, indent=1, default=float))
     tmp.replace(path)
 

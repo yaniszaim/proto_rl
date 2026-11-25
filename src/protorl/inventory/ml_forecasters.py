@@ -156,13 +156,18 @@ class ChronosForecaster:
         tau = self.tau if tau is None else tau
         lo = max(0, t - self.context)
         ctx = [torch.as_tensor(np.nan_to_num(h.y[i, lo:t], nan=0.0), dtype=torch.float32) for i in live]
-        try:                                                  # sample paths (chronos-forecasting 1.x and 2.x)
-            smp = self.pipe.predict(ctx, prediction_length=1, num_samples=self.samples)
-            smp = torch.as_tensor(smp)[:, :, 0].float().cpu().numpy()
-            return np.quantile(smp, tau, axis=1)
-        except TypeError:                                     # releases that only return quantiles
-            qs, _ = self.pipe.predict_quantiles(ctx, prediction_length=1, quantile_levels=[tau])
-            return torch.as_tensor(qs)[:, 0, 0].float().cpu().numpy()
+        chunk = max(1, 800 // self.samples)                   # series per call: bounded GPU memory (the cache grows
+        out = []                                              # with series x samples x context)
+        for j in range(0, len(ctx), chunk):
+            part = ctx[j:j + chunk]
+            try:                                              # sample paths (chronos-forecasting 1.x and 2.x)
+                smp = self.pipe.predict(part, prediction_length=1, num_samples=self.samples)
+                smp = torch.as_tensor(smp)[:, :, 0].float().cpu().numpy()
+                out.append(np.quantile(smp, tau, axis=1))
+            except TypeError:                                 # releases that only return quantiles
+                qs, _ = self.pipe.predict_quantiles(part, prediction_length=1, quantile_levels=[tau])
+                out.append(torch.as_tensor(qs)[:, 0, 0].float().cpu().numpy())
+        return np.concatenate(out)
 
 
 # ----------------------------------------------------------------------------------------------- the closed loop

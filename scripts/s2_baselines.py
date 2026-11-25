@@ -52,7 +52,7 @@ N_OBS, N_ACT = {"cheetah": 17, "ant": 27}, {"cheetah": 6, "ant": 8}
 
 
 def write_atomic(path: Path, obj) -> None:
-    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp = path.with_suffix(path.suffix + f".{os.getpid()}.tmp")         # one temporary file per process
     tmp.write_text(json.dumps(obj, indent=1, default=float))
     tmp.replace(path)
 
