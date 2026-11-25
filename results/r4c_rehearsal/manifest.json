@@ -1,5 +1,5 @@
 {
-  "git_commit": "aef235f667fae2acfb5b6cc52acff61d13aa47f4+dirty",
+  "git_commit": "777f059fca76ca3026c02d6d908817d589e7e7a9+dirty",
   "python": "3.12.2",
   "numpy": "1.26.4",
   "scipy": "1.13.1",
@@ -30,5 +30,5 @@
     "n": 400
   },
   "passed": true,
-  "wall_seconds": 494.37381410598755
+  "wall_seconds": 505.0889139175415
 }

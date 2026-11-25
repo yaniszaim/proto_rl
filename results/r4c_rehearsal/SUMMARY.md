@@ -1,4 +1,4 @@
-# R4c: inventory on the untouched M5 test period (2015-01-01 .. 2016-05-22), 400 series
+# R4c: inventory on M5, scored 2014-01-01 .. 2014-12-31 (fit 2012-01-01 .. 2013-12-31), 400 series
 
 **Primary (pre-registered):** case-library SIW vs gradient-boosted quantile forecasting, pooled over series and both cost ratios: **+11.1% [+8.5%, +13.6%]**, 268/400 series better -> **met**.
 
@@ -13,6 +13,15 @@
 | gbm | low | both | +5.1% | [+2.4%, +7.8%] | 118/200 |
 | gbm | low | 0.5 | +10.0% | [+6.9%, +13.3%] | 124/200 |
 | gbm | low | 0.8 | +2.7% | [-0.6%, +6.1%] | 93/200 |
+| gbm_cens | all | both | -2.7% | [-4.8%, -0.7%] | 162/400 |
+| gbm_cens | all | 0.5 | +2.9% | [-0.5%, +6.1%] | 203/400 |
+| gbm_cens | all | 0.8 | -5.6% | [-7.3%, -3.9%] | 130/400 |
+| gbm_cens | mid | both | -2.3% | [-5.1%, +0.1%] | 90/200 |
+| gbm_cens | mid | 0.5 | +3.5% | [-0.8%, +7.4%] | 105/200 |
+| gbm_cens | mid | 0.8 | -5.4% | [-7.6%, -3.3%] | 71/200 |
+| gbm_cens | low | both | -3.9% | [-6.1%, -1.9%] | 72/200 |
+| gbm_cens | low | 0.5 | +0.7% | [-2.2%, +3.8%] | 98/200 |
+| gbm_cens | low | 0.8 | -6.2% | [-8.5%, -4.2%] | 59/200 |
 | adaptive_quantile | all | both | +27.5% | [+24.5%, +30.4%] | 348/400 |
 | adaptive_quantile | all | 0.5 | +17.2% | [+14.4%, +20.0%] | 290/400 |
 | adaptive_quantile | all | 0.8 | +31.5% | [+28.3%, +34.6%] | 354/400 |
@@ -77,6 +86,7 @@
 | adaptive_quantile | 373,857 | 958,816 | 60.2% / 29.0% |
 | gbm | 440,041 | 647,074 | 83.1% / 8.8% |
 | gbm_belief | 306,063 | 624,627 | 39.0% / 0.7% |
+| gbm_cens | 318,493 | 622,563 | 48.4% / 0.2% |
 | es_cens | 405,219 | 836,935 | 59.9% / 21.0% |
 
 Case libraries: median 30 real days per (regime, weekday) library; 11.4% of libraries fall back to the Poisson model (< 5 days).

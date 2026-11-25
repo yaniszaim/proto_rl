@@ -1,15 +1,29 @@
 {
-  "git_commit": "5a9e9154a1fdb25569d825a747901b0f22afb5b3",
+  "git_commit": "1ec489adccfbaf872e1f818264465c41f633e0cc",
   "python": "3.12.2",
   "numpy": "1.26.4",
   "scipy": "1.13.1",
   "experiment": "baselines (cheetah)",
   "variants": {
-    "u1": {
-      "updates_per_step": 1
+    "rnn_td3": {
+      "u1": {
+        "updates_per_step": 1
+      },
+      "u2": {
+        "updates_per_step": 2
+      }
     },
-    "u2": {
-      "updates_per_step": 2
+    "varibad": {
+      "w16": {
+        "window": 16
+      },
+      "w16u2": {
+        "window": 16,
+        "updates_per_step": 2
+      }
+    },
+    "mlp_label": {
+      "td3": {}
     }
   },
   "worlds": {
@@ -26,8 +40,29 @@
         1.0,
         8.0
       ]
+    },
+    "lit": {
+      "sigma": 0.1,
+      "wrong_way": [
+        1.0,
+        1.0
+      ]
+    },
+    "lit_u": {
+      "sigma": 0.1,
+      "wrong_way": [
+        1.0,
+        8.0
+      ]
+    },
+    "slow": {
+      "sigma": 10.0,
+      "wrong_way": [
+        1.0,
+        1.0
+      ]
     }
   },
-  "runs": 4,
-  "wall_seconds": 41777.02358031273
+  "runs": 8,
+  "wall_seconds": 62939.83706688881
 }
