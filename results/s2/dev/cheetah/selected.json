@@ -1,0 +1,8 @@
+{
+ "mlp_belief_sac": "c1",
+ "mlp_belief_td3": "c2",
+ "rnn_td3": "c0",
+ "single_library_sac": "c2",
+ "single_library_td3": "c2",
+ "varibad_td3": "c0"
+}

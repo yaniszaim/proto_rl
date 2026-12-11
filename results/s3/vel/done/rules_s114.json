@@ -1,0 +1,29 @@
+[
+ {
+  "world": "vel",
+  "seed": 114,
+  "agent": "siw",
+  "return": -488.8304404595931,
+  "kappa": 4.0
+ },
+ {
+  "world": "vel",
+  "seed": 114,
+  "agent": "map",
+  "return": -497.38249907618496,
+  "kappa": 4.0
+ },
+ {
+  "world": "vel",
+  "seed": 114,
+  "agent": "avg",
+  "return": -491.5959787866411,
+  "kappa": 4.0
+ },
+ {
+  "world": "vel",
+  "seed": 114,
+  "agent": "oracle",
+  "return": -461.9489103961933
+ }
+]

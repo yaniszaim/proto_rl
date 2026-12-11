@@ -1,0 +1,12 @@
+{
+ "world": "vel",
+ "seed": 113,
+ "agent": "varibad_td3",
+ "return": -667.9261833126313,
+ "secs": 4025.445273399353,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-a25ea977-76c3-0752-8a78-90a47fd297c4"
+}

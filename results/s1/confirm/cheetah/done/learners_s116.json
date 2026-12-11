@@ -1,0 +1,26 @@
+[
+ {
+  "seed": 116,
+  "world": "hard",
+  "agent": "mlp_belief",
+  "return": 654.8030116024455
+ },
+ {
+  "seed": 116,
+  "world": "hard",
+  "agent": "single_library",
+  "return": 756.4974082719611
+ },
+ {
+  "seed": 116,
+  "world": "hard",
+  "agent": "rnn_td3",
+  "return": 597.8453543598084
+ },
+ {
+  "seed": 116,
+  "world": "hard",
+  "agent": "varibad",
+  "return": -150.37045626127113
+ }
+]

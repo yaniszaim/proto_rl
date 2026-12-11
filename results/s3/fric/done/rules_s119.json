@@ -1,0 +1,29 @@
+[
+ {
+  "world": "fric",
+  "seed": 119,
+  "agent": "siw",
+  "return": 1504.0531985847579,
+  "kappa": 8.0
+ },
+ {
+  "world": "fric",
+  "seed": 119,
+  "agent": "map",
+  "return": 1575.3445886054812,
+  "kappa": 8.0
+ },
+ {
+  "world": "fric",
+  "seed": 119,
+  "agent": "avg",
+  "return": 1018.2491808284266,
+  "kappa": 8.0
+ },
+ {
+  "world": "fric",
+  "seed": 119,
+  "agent": "oracle",
+  "return": 5354.970893448812
+ }
+]

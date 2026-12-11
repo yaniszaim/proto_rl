@@ -94,11 +94,11 @@ def grade() -> None:
                 f = OUT / panel / f"k{K}_cr{cr}.csv"
                 if f.exists():
                     x = pd.read_csv(f).set_index("id")
-                    ar[f"k{K}"] = (x[["h1"]], x[["h2"]])
+                    ar[f"k{K}"] = (x[["h1"]].rename(columns={"h1": f"k{K}"}), x[["h2"]].rename(columns={"h2": f"k{K}"}))
             f = S6.OUT / panel / f"{ch['method']}_{ch['variant']}_cr{cr}.csv"
             if f.exists():
                 x = pd.read_csv(f).set_index("id")
-                ar["forecaster"] = (x[["h1"]], x[["h2"]])
+                ar["forecaster"] = (x[["h1"]].rename(columns={"h1": "forecaster"}), x[["h2"]].rename(columns={"h2": "forecaster"}))
             seed = [20261124, 7, S6.FRESH.index(panel), int(round(cr * 100))]
             for a, c, tag in (("k4", "k1", "K=4 vs K=1 on the forecaster"), ("k4", "forecaster", "K=4 vs the forecaster alone"),
                               ("ours", "k4", "ours (R12 v2) vs K=4 on the forecaster")):

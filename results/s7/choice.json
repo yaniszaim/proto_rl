@@ -1,0 +1,6 @@
+{
+ "method": "deepar",
+ "variant": "v0",
+ "first_half_cost": 3090562.7712676944,
+ "rule": "lowest total first-half cost on m5_fresh_items at cr 0.95 among S6's variants"
+}

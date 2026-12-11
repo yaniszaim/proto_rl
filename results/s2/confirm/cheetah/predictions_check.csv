@@ -1,0 +1,3 @@
+id,pass,detail
+S2-1 hard: SIW beats the best tuned learner,True,"single_library_td3 726; SIW minus it +1038 [+846, +1229]"
+S2-2 lit: no tuned learner beats SIW,False,"mlp_belief_sac -246 [-594, +102]; mlp_belief_td3 +724 [+420, +1028]; rnn_td3 +1302 [+812, +1792]; rnn_td3_b3 +250 [-357, +856]; single_library_sac -114 [-518, +290]; single_library_td3 +688 [+240, +1137]; varibad_ppo +3846 [+3401, +4291]; varibad_td3 +585 [+28, +1143]; varibad_td3_b3 -437 [-772, -101]"

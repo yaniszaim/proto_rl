@@ -1,0 +1,19 @@
+{
+ "robot": "ant",
+ "agent": "mlp_belief_sac",
+ "world": "easy",
+ "config": "selected",
+ "config_actual": "c4",
+ "budget": 1,
+ "seed": 110,
+ "phase": "confirm",
+ "steps": 4000000,
+ "return": 3055.4116105844987,
+ "secs": 78113.06559634209,
+ "updates": 3990008,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-dfd5aff2-f66f-c45f-8881-b2f45d47398d"
+}

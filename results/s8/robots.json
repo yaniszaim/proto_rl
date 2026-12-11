@@ -1,0 +1,12 @@
+{
+ "siw_cases": {
+  "median_ratio": 12.733575820922852,
+  "mean_ratio": 91303.21875,
+  "n": 9999
+ },
+ "network_inputs": {
+  "median_ratio": 1.430427074432373,
+  "mean_ratio": 1.5179716348648071,
+  "n": 10000
+ }
+}

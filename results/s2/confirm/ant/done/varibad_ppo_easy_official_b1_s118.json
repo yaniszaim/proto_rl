@@ -1,0 +1,17 @@
+{
+ "robot": "ant",
+ "agent": "varibad_ppo",
+ "world": "easy",
+ "config": "official",
+ "budget": 1,
+ "seed": 118,
+ "phase": "confirm",
+ "return": 991.6242791845566,
+ "frames": 100000000,
+ "secs": 77837.4331138134,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-ca1c6920-45bb-e2da-3d80-681abcd2d7d2"
+}

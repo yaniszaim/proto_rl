@@ -1,0 +1,1 @@
+{"panel": "m5_fresh_items", "cr": 0.7, "method": "lgbm", "variant": "v2", "series": 600, "secs": 802.4275929927826, "device": "cpu", "torch": "2.10.0+cu126"}

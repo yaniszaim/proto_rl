@@ -1,0 +1,15 @@
+{
+ "robot": "ant",
+ "seed": 2,
+ "variant": "v2",
+ "actual_variant": "v2",
+ "steps": 4000000,
+ "secs": 52042.45108342171,
+ "updates": 3900008,
+ "n_fits": 40,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-8af5483d-33b7-818d-7eda-223f28536460"
+}

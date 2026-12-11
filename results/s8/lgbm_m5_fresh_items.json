@@ -1,0 +1,7 @@
+{
+ "panel": "m5_fresh_items",
+ "decisions": 4967,
+ "deletion_ratio_median": 3.66405755223105,
+ "deletion_ratio_mean": 4.088675189795386,
+ "stability_jaccard_consecutive": 0.8657613168724281
+}

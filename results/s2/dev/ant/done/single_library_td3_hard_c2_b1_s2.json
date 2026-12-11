@@ -1,0 +1,19 @@
+{
+ "robot": "ant",
+ "agent": "single_library_td3",
+ "world": "hard",
+ "config": "c2",
+ "config_actual": "c2",
+ "budget": 1,
+ "seed": 2,
+ "phase": "dev",
+ "steps": 4000000,
+ "return": 978.8466058577205,
+ "secs": 42491.83412075043,
+ "updates": 3990008,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-dfd5aff2-f66f-c45f-8881-b2f45d47398d"
+}

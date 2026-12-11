@@ -1,0 +1,1 @@
+{"panel": "owid_countries", "cr": 0.7, "method": "lgbm", "variant": "v0", "series": 55, "secs": 11.95095705986023, "device": "cpu", "torch": "2.10.0+cu126"}

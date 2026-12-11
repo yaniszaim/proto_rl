@@ -1,0 +1,26 @@
+[
+ {
+  "seed": 119,
+  "world": "easy",
+  "agent": "mlp_belief",
+  "return": 977.9841101450348
+ },
+ {
+  "seed": 119,
+  "world": "hard",
+  "agent": "mlp_belief",
+  "return": 548.8639424012152
+ },
+ {
+  "seed": 119,
+  "world": "easy",
+  "agent": "single_library",
+  "return": 1010.0340986431198
+ },
+ {
+  "seed": 119,
+  "world": "hard",
+  "agent": "single_library",
+  "return": 978.9888585181179
+ }
+]

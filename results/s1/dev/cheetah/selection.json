@@ -1,0 +1,14 @@
+{
+ "robot": "cheetah",
+ "variant": "v2",
+ "best_filter_free": "v2",
+ "oracle_easy_mean": {
+  "v1": 2264.6934250892355,
+  "v2": 2394.8348488711727
+ },
+ "floor": 1991.3999999999999,
+ "seeds": {
+  "v1": 3,
+  "v2": 3
+ }
+}

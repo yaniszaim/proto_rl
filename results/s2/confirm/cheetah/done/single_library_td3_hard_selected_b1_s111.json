@@ -1,0 +1,19 @@
+{
+ "robot": "cheetah",
+ "agent": "single_library_td3",
+ "world": "hard",
+ "config": "selected",
+ "config_actual": "c2",
+ "budget": 1,
+ "seed": 111,
+ "phase": "confirm",
+ "steps": 600000,
+ "return": 833.1550319606795,
+ "secs": 10251.670305490494,
+ "updates": 590008,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-ca1c6920-45bb-e2da-3d80-681abcd2d7d2"
+}

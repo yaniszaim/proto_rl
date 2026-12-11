@@ -1,0 +1,1 @@
+{"panel": "m5_item_state", "cr": 0.95, "method": "deepar", "variant": "v1", "series": 600, "secs": 122.76162385940552, "device": "cuda", "torch": "2.10.0+cu126", "gpu": "NVIDIA A100-SXM4-80GB", "cuda": "12.6", "cuda_visible_devices": "GPU-8af5483d-33b7-818d-7eda-223f28536460"}

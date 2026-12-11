@@ -1,0 +1,140 @@
+[
+ {
+  "seed": 119,
+  "world": "easy",
+  "agent": "siw_labelled",
+  "return": 3333.9434197043565,
+  "kappa": 1.0,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "easy",
+  "agent": "map_labelled",
+  "return": 3521.0170366260113,
+  "kappa": 1.0,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "easy",
+  "agent": "map_stakes_labelled",
+  "return": 3521.0170366260113,
+  "kappa": 1.0,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "easy",
+  "agent": "avg_labelled",
+  "return": 3756.632568393556,
+  "kappa": 1.0,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "easy",
+  "agent": "stakes_blend_labelled",
+  "return": 3756.632568393556,
+  "kappa": 1.0,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "easy",
+  "agent": "oracle_labelled",
+  "return": 3516.395480965404
+ },
+ {
+  "seed": 119,
+  "world": "hard",
+  "agent": "siw_labelled",
+  "return": 1796.2705275140243,
+  "kappa": 8.0,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "hard",
+  "agent": "map_labelled",
+  "return": 1209.732393903724,
+  "kappa": 8.0,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "hard",
+  "agent": "map_stakes_labelled",
+  "return": 1333.5676487077656,
+  "kappa": 8.0,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "hard",
+  "agent": "avg_labelled",
+  "return": 743.1763959483459,
+  "kappa": 8.0,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "hard",
+  "agent": "stakes_blend_labelled",
+  "return": 1735.3800966175797,
+  "kappa": 8.0,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "hard",
+  "agent": "oracle_labelled",
+  "return": 2086.679342208592
+ },
+ {
+  "seed": 119,
+  "world": "lit",
+  "agent": "siw_labelled",
+  "return": 3208.885798369937,
+  "kappa": 0.5,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "lit",
+  "agent": "map_labelled",
+  "return": 3551.804265682534,
+  "kappa": 0.5,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "lit",
+  "agent": "map_stakes_labelled",
+  "return": 3551.804265682534,
+  "kappa": 0.5,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "lit",
+  "agent": "avg_labelled",
+  "return": 3478.985054061234,
+  "kappa": 0.5,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "lit",
+  "agent": "stakes_blend_labelled",
+  "return": 3478.985054061234,
+  "kappa": 0.5,
+  "H": 1
+ },
+ {
+  "seed": 119,
+  "world": "lit",
+  "agent": "oracle_labelled",
+  "return": 3516.395480965404
+ }
+]

@@ -1,0 +1,26 @@
+{
+ "pass": true,
+ "means": {
+  "rollout1": {
+   "varibad_ppo": 1802.7,
+   "varibad_ppo_expert": 2058.4
+  },
+  "rollout2": {
+   "varibad_ppo": 1807.5,
+   "varibad_ppo_expert": 2040.1
+  }
+ },
+ "seeds": {
+  "varibad_ppo": [
+   0,
+   1,
+   2
+  ],
+  "varibad_ppo_expert": [
+   0,
+   1,
+   2
+  ]
+ },
+ "rule": "VariBAD rollout 2 >= 0.8 x expert rollout 2"
+}

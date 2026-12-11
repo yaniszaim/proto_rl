@@ -1,0 +1,4 @@
+id,pass,detail
+"S6-1: m5_fresh_items, cr 0.95: ours beats the best ML baseline",True,"+7.1% [+1.7%, +11.7%] (0.1 / deepar_v0)"
+"S6-2: m5_fresh_item_state, cr 0.95: ours beats the best ML baseline",False,"-6.0% [-7.0%, -5.1%] (0.3 / deepar_v1)"
+"S6-3: both fresh panels, cr 0.95: ours beats the best of all baselines (classical and ML)",False,"m5_fresh_items +3.9% [-3.1%, +10.5%]; m5_fresh_item_state -6.0% [-7.0%, -5.1%]"

@@ -1,0 +1,15 @@
+{
+ "robot": "cheetah",
+ "seed": 0,
+ "variant": "v1",
+ "actual_variant": "v1",
+ "steps": 600000,
+ "secs": 7928.480450868607,
+ "updates": 590008,
+ "n_fits": 12,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-8af5483d-33b7-818d-7eda-223f28536460"
+}

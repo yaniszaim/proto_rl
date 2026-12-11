@@ -1,0 +1,17 @@
+{
+ "robot": "cheetah",
+ "agent": "varibad_ppo",
+ "world": "bamdp",
+ "seed": 0,
+ "phase": "repro",
+ "rollout1": 1640.6479277579037,
+ "rollout2": 1630.1661327366667,
+ "return": 1630.1661327366667,
+ "frames": 100006400,
+ "secs": 41678.70695066452,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-860daa0e-4767-9964-5ccd-2c73e0c297f3"
+}

@@ -1,0 +1,12 @@
+{
+ "world": "vel",
+ "seed": 112,
+ "agent": "mlp_belief",
+ "return": -1591.8847493393716,
+ "secs": 14250.272077322006,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-860daa0e-4767-9964-5ccd-2c73e0c297f3"
+}

@@ -1,0 +1,29 @@
+[
+ {
+  "world": "rev",
+  "seed": 116,
+  "agent": "siw",
+  "return": 5793.0028165898,
+  "kappa": 4.0
+ },
+ {
+  "world": "rev",
+  "seed": 116,
+  "agent": "map",
+  "return": 5785.729612335501,
+  "kappa": 4.0
+ },
+ {
+  "world": "rev",
+  "seed": 116,
+  "agent": "avg",
+  "return": 5729.811658105948,
+  "kappa": 4.0
+ },
+ {
+  "world": "rev",
+  "seed": 116,
+  "agent": "oracle",
+  "return": 6540.503934416009
+ }
+]

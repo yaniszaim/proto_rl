@@ -1,0 +1,12 @@
+{
+ "world": "fric",
+ "regime": 1,
+ "seed": 115,
+ "return_regime_known": 8757.475323118739,
+ "secs": 3601.3735163211823,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-8af5483d-33b7-818d-7eda-223f28536460"
+}

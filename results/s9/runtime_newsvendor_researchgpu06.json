@@ -1,0 +1,28 @@
+{
+ "host": "researchgpu06",
+ "machine": "x86_64",
+ "processor": "x86_64",
+ "threads": 1,
+ "n100": {
+  "series": 100,
+  "decisions": 172682,
+  "secs": 2525.18,
+  "ms_per_series": 25251.8,
+  "us_per_decision": 14623.3,
+  "peak_rss_mb": 1949.6,
+  "rss_growth_mb": 0.0
+ },
+ "n1000": {
+  "series": 1000,
+  "decisions": 1627214,
+  "secs": 23785.51,
+  "ms_per_series": 23785.5,
+  "us_per_decision": 14617.3,
+  "peak_rss_mb": 2731.5,
+  "rss_growth_mb": 781.9
+ },
+ "extrapolated_50000_series": {
+  "cpu_hours": 330.35,
+  "note": "per-series method; linear in the number of series; parallel over series"
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "git_commit": "unknown",
+ "python": "3.12.7",
+ "numpy": "1.26.4",
+ "scipy": "1.13.1",
+ "protocol": "configs/s1/s1_confirm.yaml",
+ "phase": "confirm",
+ "code_version": "20261125-af43082",
+ "smoke": false,
+ "device": "cpu",
+ "torch": "2.10.0+cu126"
+}

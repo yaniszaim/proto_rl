@@ -1,0 +1,12 @@
+{
+ "world": "rev",
+ "seed": 118,
+ "agent": "varibad_td3",
+ "return": 3849.4187078230375,
+ "secs": 2589.553373336792,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-ca1c6920-45bb-e2da-3d80-681abcd2d7d2"
+}

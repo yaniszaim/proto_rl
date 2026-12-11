@@ -1,0 +1,128 @@
+[
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "easy",
+  "agent": "siw",
+  "return": 2512.3087562964793
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "easy",
+  "agent": "siw_blend",
+  "return": 2592.0714952211247
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "easy",
+  "agent": "siw_privileged",
+  "return": 2473.9959860495087
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "easy",
+  "agent": "map",
+  "return": 2529.4949636327
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "easy",
+  "agent": "map_stakes",
+  "return": 2548.982847632931
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "easy",
+  "agent": "avg",
+  "return": 2575.47788346765
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "easy",
+  "agent": "stakes_blend",
+  "return": 2478.9034420370363
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "easy",
+  "agent": "map_stakes_privileged",
+  "return": 2515.203075736267
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "easy",
+  "agent": "oracle",
+  "return": 2583.03509806651
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "hard",
+  "agent": "siw",
+  "return": 1234.577865817338
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "hard",
+  "agent": "siw_blend",
+  "return": 1105.4310506673987
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "hard",
+  "agent": "siw_privileged",
+  "return": 1279.8530270689882
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "hard",
+  "agent": "map",
+  "return": 750.7669312428599
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "hard",
+  "agent": "map_stakes",
+  "return": 1188.2212264041334
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "hard",
+  "agent": "avg",
+  "return": 656.754285540606
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "hard",
+  "agent": "stakes_blend",
+  "return": 1181.472774711254
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "hard",
+  "agent": "map_stakes_privileged",
+  "return": 1291.771843712395
+ },
+ {
+  "seed": 2,
+  "variant": "v1",
+  "world": "hard",
+  "agent": "oracle",
+  "return": 2168.5021384616853
+ }
+]

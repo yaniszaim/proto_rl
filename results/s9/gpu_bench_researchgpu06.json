@@ -1,0 +1,23 @@
+{
+ "host": "researchgpu06",
+ "torch": "2.10.0+cu126",
+ "cpu_threads": 1,
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "ms_per_update": {
+  "td3_cpu": 8.004,
+  "rtd3_cpu": 167.304,
+  "varibad_cpu": 339.152,
+  "td3_cuda": 4.668,
+  "rtd3_cuda": 14.51,
+  "varibad_cuda": 17.815
+ },
+ "speedup_td3": 1.71,
+ "speedup_rtd3": 11.53,
+ "speedup_varibad": 19.04,
+ "shared_td3_updates_per_s": {
+  "1": 286.6,
+  "2": 375.0,
+  "4": 638.3,
+  "8": 1251.6
+ }
+}

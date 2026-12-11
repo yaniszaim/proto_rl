@@ -1,0 +1,3 @@
+id,pass,detail
+S1-1 hard: SIW beats the best learner,False,"best learner s2:single_library_td3 (726); SIW minus it -6 [-377, +364]"
+S1-2 hard: SIW beats MAP and averaging,True,"MAP +270 [+55, +485]; averaging +715 [+378, +1052]"

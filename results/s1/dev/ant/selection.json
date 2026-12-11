@@ -1,0 +1,14 @@
+{
+ "robot": "ant",
+ "variant": "v2",
+ "best_filter_free": "v2",
+ "oracle_easy_mean": {
+  "v1": 2544.7639574472137,
+  "v2": 2600.816478968343
+ },
+ "floor": 1437.0,
+ "seeds": {
+  "v1": 3,
+  "v2": 3
+ }
+}

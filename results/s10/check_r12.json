@@ -1,0 +1,10 @@
+{
+ "check": "r12",
+ "series": 1115,
+ "ours_total_rel_diff": 0.00013757294074670005,
+ "km_saa_total_rel_diff": 0.0,
+ "ours_max_series_rel_diff": 0.06783596012851917,
+ "ours_series_identical": 0.2932735426008969,
+ "km_saa_max_series_rel_diff": 2.95139010466993e-16,
+ "pass": true
+}

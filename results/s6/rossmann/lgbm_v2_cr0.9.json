@@ -1,0 +1,1 @@
+{"panel": "rossmann", "cr": 0.9, "method": "lgbm", "variant": "v2", "series": 1115, "secs": 545.389387845993, "device": "cpu", "torch": "2.10.0+cu126"}

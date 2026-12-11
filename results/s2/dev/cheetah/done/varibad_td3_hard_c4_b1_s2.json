@@ -1,0 +1,19 @@
+{
+ "robot": "cheetah",
+ "agent": "varibad_td3",
+ "world": "hard",
+ "config": "c4",
+ "config_actual": "c4",
+ "budget": 1,
+ "seed": 2,
+ "phase": "dev",
+ "steps": 600000,
+ "return": -106.61585991688386,
+ "secs": 2422.7357478141785,
+ "updates": 73751,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-8af5483d-33b7-818d-7eda-223f28536460"
+}

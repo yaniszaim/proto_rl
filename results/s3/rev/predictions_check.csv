@@ -1,0 +1,3 @@
+id,pass,detail
+S3-rev-1: averaging trapped (< 25% of the oracle) and SIW beats it,False,"averaging 5159, oracle 5811; SIW minus averaging +18 [-62, +98]"
+S3-rev-2: SIW reaches 80% of the oracle,True,"SIW 5177, oracle 5811"

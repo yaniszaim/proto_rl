@@ -1,0 +1,12 @@
+{
+ "world": "rev",
+ "regime": 0,
+ "seed": 119,
+ "return_regime_known": 7414.605279263783,
+ "secs": 7482.1137726306915,
+ "device": "cuda",
+ "torch": "2.10.0+cu126",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "cuda": "12.6",
+ "cuda_visible_devices": "GPU-d9c6ebc8-d33c-df73-9eaf-d1fd2e4978c8"
+}
